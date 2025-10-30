@@ -221,9 +221,9 @@ either run the install script:
 or clone manually step by step:
 
 ```sh
-git clone https://github.com/dennisppaul/umfeld
-git clone https://github.com/dennisppaul/umfeld-examples
-git clone --recurse-submodules https://github.com/dennisppaul/umfeld-libraries.git # clone with submodules
+git clone https://codeberg.org/Umfeld/umfeld
+git clone https://codeberg.org/Umfeld/umfeld-examples
+git clone --recurse-submodules https://codeberg.org/Umfeld/umfeld-libraries.git # clone with submodules
 ```
 
 ## Building *Umfeld* Example Applications

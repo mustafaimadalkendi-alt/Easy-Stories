@@ -154,10 +154,10 @@ for d in umfeld umfeld-examples umfeld-libraries; do
 done
 
 # ---- clone -----------------------------------------------------------------
-git clone "${UMFELD_CLONE_ARGS[@]}"      https://github.com/dennisppaul/umfeld
-git clone "${EXAMPLES_CLONE_ARGS[@]}"    https://github.com/dennisppaul/umfeld-examples
-git clone "${LIBRARIES_CLONE_ARGS[@]}"   https://github.com/dennisppaul/umfeld-libraries
-git clone "${ARDUINO_CLONE_ARGS[@]}"     https://github.com/dennisppaul/umfeld-arduino
+git clone "${UMFELD_CLONE_ARGS[@]}"      https://codeberg.org/Umfeld/umfeld
+git clone "${EXAMPLES_CLONE_ARGS[@]}"    https://codeberg.org/Umfeld/umfeld-examples
+git clone "${LIBRARIES_CLONE_ARGS[@]}"   https://codeberg.org/Umfeld/umfeld-libraries
+git clone "${ARDUINO_CLONE_ARGS[@]}"     https://codeberg.org/Umfeld/umfeld-arduino
 
 echo "-------------------------------"
 echo "--- download complete"

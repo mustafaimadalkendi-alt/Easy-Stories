@@ -1,7 +1,7 @@
 /*
  * Umfeld
  *
- * This file is part of the *Umfeld* library (https://github.com/dennisppaul/umfeld).
+ * This file is part of the *Umfeld* library (https://codeberg.org/Umfeld/umfeld).
  * Copyright (c) 2023 Dennis P Paul.
  *
  * This library is free software: you can redistribute it and/or modify

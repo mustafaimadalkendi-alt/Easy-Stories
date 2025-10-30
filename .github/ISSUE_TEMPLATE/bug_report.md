@@ -12,7 +12,7 @@ Thank you for helping improve **Umfeld**! Please complete the checklist and prov
 
 ## Checklist (please confirm before submitting)
 
-- [ ] I have searched [existing issues](https://github.com/dennisppaul/umfeld/issues) and this has not been reported yet.
+- [ ] I have searched [existing issues](https://codeberg.org/Umfeld/umfeld/issues) and this has not been reported yet.
 - [ ] I have provided a minimal example or clear steps to reproduce the issue.
 - [ ] I have included any relevant logs, screenshots, or error messages.
 - [ ] I have described the environment and backend I'm using (e.g. OpenGL, renderer, OS).

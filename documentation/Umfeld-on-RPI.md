@@ -133,12 +133,12 @@ now the system is fully set up to build SDL3-based applications with KMSDRM supp
 
 ## Setting up Umfeld
 
-first clone [umfeld](https://github.com/dennisppaul/umfeld) and the [umfeld-examples](https://github.com/dennisppaul/umfeld-examples) repositories with submodules from GitHub:
+first clone [umfeld](https://codeberg.org/Umfeld/umfeld) and the [umfeld-examples](https://codeberg.org/Umfeld/umfeld-examples) repositories with submodules from GitHub:
 
 ```sh
-git clone https://github.com/dennisppaul/umfeld
-git clone https://github.com/dennisppaul/umfeld-examples
-git clone --recurse-submodules https://github.com/dennisppaul/umfeld-libraries.git # clone with submodules
+git clone https://codeberg.org/Umfeld/umfeld
+git clone https://codeberg.org/Umfeld/umfeld-examples
+git clone --recurse-submodules https://codeberg.org/Umfeld/umfeld-libraries.git # clone with submodules
 ```
 
 now enter the example directory, to build and run an example e.g a basic minimal example:

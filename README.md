@@ -2,7 +2,7 @@
 
 *Umfeld* is a C++ environment for audio- and graphics-based applications, inspired by the [Processing.org](https://processing.org/) environment.
 
-⚠️ *Umfeld* is a *Work in Progress* (WIP) ⚠️ please keep this in mind. if you find a bug, issue, or something missing, or have an idea for improvements or a feature request, please use GitHub’s [Issue Tracking System](https://github.com/dennisppaul/umfeld/issues).
+⚠️ *Umfeld* is a *Work in Progress* (WIP) ⚠️ please keep this in mind. if you find a bug, issue, or something missing, or have an idea for improvements or a feature request, please use GitHub’s [Issue Tracking System](https://codeberg.org/Umfeld/umfeld/issues).
 
 ## Features
 
@@ -76,7 +76,7 @@ and finally, although C and especially C++ is known for its horrific errors, con
 
 PS note the character of this project is that features will be added as they are needed. it might partly replicate but not fully emulate the original [Processing.org](https://processing.org) environment.
 
-see [DOCUMENTATION](documentation/DOCUMENTATION.md) for usage information and [examples](https://github.com/dennisppaul/umfeld-examples) for applications.
+see [DOCUMENTATION](documentation/DOCUMENTATION.md) for usage information and [examples](https://codeberg.org/Umfeld/umfeld-examples) for applications.
 
 ## Credits
 
@@ -134,13 +134,13 @@ and as mentioned before of course [Processing.org](https://processing.org)
 
 ## Umfeld Repositories
 
-- [Umfeld](https://github.com/dennisppaul/umfeld) :: this repository, containing the *Umfeld* library
-- [Umfeld Examples](https://github.com/dennisppaul/umfeld-examples) :: a repository containing all the examples. note, that the examples assume that `umfeld` and `umfeld-examples` are located in the same folder.
+- [Umfeld](https://codeberg.org/Umfeld/umfeld) :: this repository, containing the *Umfeld* library
+- [Umfeld Examples](https://codeberg.org/Umfeld/umfeld-examples) :: a repository containing all the examples. note, that the examples assume that `umfeld` and `umfeld-examples` are located in the same folder.
     ```
     .
     ├── umfeld
     ├── umfeld-examples
     └── umfeld-libraries
     ```
-- [Umfeld Libraries](https://github.com/dennisppaul/umfeld-libraries) :: a repository containing some libraries ( e.g Dear ImGui ) to extend *Umfeld*
-- [Umfeld Arduino](https://github.com/dennisppaul/umfeld-arduino) :: an ( experimental ) *board definition* to run *Umfeld* applications from Arduino IDE or `arduino-cli`
+- [Umfeld Libraries](https://codeberg.org/Umfeld/umfeld-libraries) :: a repository containing some libraries ( e.g Dear ImGui ) to extend *Umfeld*
+- [Umfeld Arduino](https://codeberg.org/Umfeld/umfeld-arduino) :: an ( experimental ) *board definition* to run *Umfeld* applications from Arduino IDE or `arduino-cli`
