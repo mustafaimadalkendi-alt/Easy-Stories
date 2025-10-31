@@ -39,23 +39,59 @@ namespace umfeld {
         return 0;
     }
 
+    static void interpret_color_mode(glm::vec4& color, const float v1, const float v2, const float v3, const float alpha) {
+        // internal color mode is RGBA normalized i.e `colorMode(RGB, 1.0, 1.0, 1.0, 1.0)`
+        if (DEFAULT_COLOR_MODE == RGB || DEFAULT_COLOR_MODE == RGBA) {
+            // normalize RGBA color
+            color.r = map(v1, 0.0, DEFAULT_COLOR_RANGE, 0.0, 1.0);
+            color.g = map(v2, 0.0, DEFAULT_COLOR_RANGE, 0.0, 1.0);
+            color.b = map(v3, 0.0, DEFAULT_COLOR_RANGE, 0.0, 1.0);
+            color.a = map(alpha, 0.0, DEFAULT_COLOR_RANGE, 0.0, 1.0);
+            return;
+        }
+        if (DEFAULT_COLOR_MODE == HSB) {
+            // *normalize* HSB + alpha color
+            const float h = map(v1, 0.0, DEFAULT_COLOR_RANGE, 0.0, 360.0);  // h
+            const float s = map(v2, 0.0, DEFAULT_COLOR_RANGE, 0.0, 1.0);    // s
+            const float v = map(v3, 0.0, DEFAULT_COLOR_RANGE, 0.0, 1.0);    // b
+            color.a       = map(alpha, 0.0, DEFAULT_COLOR_RANGE, 0.0, 1.0); // a
+            hsb_to_rgb_f(h, s, v, color.r, color.g, color.b);
+        }
+    }
+
     color_t color(const float gray) {
-        if (g == nullptr) { return color_pack_f(gray, gray, gray, DEFAULT_BACKGROUND_COLOR); }
+        if (g == nullptr) {
+            glm::vec4 _color;
+            interpret_color_mode(_color, gray, gray, gray, DEFAULT_COLOR_RANGE);
+            return color_pack_f(_color.r, _color.g, _color.b, _color.a);
+        }
         return g->color(gray);
     }
 
     color_t color(const float gray, const float alpha) {
-        if (g == nullptr) { return color_pack_f(gray, gray, gray, alpha); }
+        if (g == nullptr) {
+            glm::vec4 _color;
+            interpret_color_mode(_color, gray, gray, gray, alpha);
+            return color_pack_f(_color.r, _color.g, _color.b, _color.a);
+        }
         return g->color(gray, alpha);
     }
 
     color_t color(const float v1, const float v2, const float v3) {
-        if (g == nullptr) { return color_pack_f(v1, v2, v3, DEFAULT_BACKGROUND_COLOR); }
+        if (g == nullptr) {
+            glm::vec4 _color;
+            interpret_color_mode(_color, v1, v2, v3, DEFAULT_COLOR_RANGE);
+            return color_pack_f(_color.r, _color.g, _color.b, _color.a);
+        }
         return g->color(v1, v2, v3);
     }
 
     color_t color(const float v1, const float v2, const float v3, const float alpha) {
-        if (g == nullptr) { return color_pack_f(v1, v2, v3, alpha); }
+        if (g == nullptr) {
+            glm::vec4 _color;
+            interpret_color_mode(_color, v1, v2, v3, alpha);
+            return color_pack_f(_color.r, _color.g, _color.b, _color.a);
+        }
         return g->color(v1, v2, v3, alpha);
     }
 

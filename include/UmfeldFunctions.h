@@ -151,18 +151,6 @@ namespace umfeld {
 
     PImage* loadImage(const std::string& file);
 
-    // ## Math
-
-    float noise(float x);
-    float noise(float x, float y);
-    float noise(float x, float y, float z);
-    void  noiseSeed(int seed);
-    float randomGaussian();
-    float random(float max = 1.0f);
-    float random(float min, float max);
-
-    // ### Random
-
     // ## Output
 
     // ### Files
@@ -287,6 +275,16 @@ namespace umfeld {
 
     float degrees(float radians);
     float radians(float degrees);
+
+    // ### Random
+
+    void  noiseSeed(int seed);
+    float noise(float x);
+    float noise(float x, float y);
+    float noise(float x, float y, float z);
+    float randomGaussian();
+    float random(float max = 1.0f);
+    float random(float min, float max);
 
     // ## Structure
 

@@ -44,12 +44,12 @@ namespace umfeld {
          * ( i.e. samples for each channel are contiguous in memory ).
          */
         float* input_buffer{nullptr};
-        int8_t input_channels{0};
+        int8_t input_channels{DEFAULT_INPUT_CHANNELS};
         /** buffer for audio output samples. buffer is interleaved by default
          * ( i.e. samples for each channel are contiguous in memory ).
          */
         float* output_buffer{nullptr};
-        int8_t output_channels{0};
+        int8_t output_channels{DEFAULT_OUTPUT_CHANNELS};
         /** number of *frame* ( i.e samples per channel )
          * e.g for a device with 2 output channels (`output_channels = 2`) and
          * 256 buffer size (`buffer_size = 256`) the length of `output_buffer`

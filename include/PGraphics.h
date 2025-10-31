@@ -392,7 +392,7 @@ namespace umfeld {
         bool current_force_transparent{false};
 
         struct ColorModeState {
-            ColorMode mode  = RGB;
+            ColorMode mode  = DEFAULT_COLOR_MODE;
             glm::vec4 range = glm::vec4(DEFAULT_COLOR_RANGE);
         };
         ColorModeState color_mode_state;
