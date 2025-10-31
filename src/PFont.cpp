@@ -237,7 +237,9 @@ void PFont::draw(PGraphics* g, const std::string& text, const float x, const flo
     g->push_texture_id();
     g->push_force_transparent();
     g->set_shape_force_transparent(true);
+    g->push_stroke_state();
 
+    g->noStroke();
     g->texture(this);
 
     for (std::size_t i = 0; i < lines.size(); ++i) {
@@ -273,6 +275,7 @@ void PFont::draw(PGraphics* g, const std::string& text, const float x, const flo
 
     g->pop_texture_id();
     g->pop_force_transparent();
+    g->pop_stroke_state();
     g->popMatrix();
 }
 

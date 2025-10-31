@@ -347,6 +347,8 @@ namespace umfeld {
         PImage*                          texture_stack_top{nullptr}; // NOTE not really a stack yet ;)
         bool                             texture_stack_used{false};
         StrokeState                      current_stroke_state;
+        ColorState                       stack_color_stroke{};
+        bool                             stack_color_stroke_used{false};
         BlendMode                        current_blend_mode{BLEND};
         std::stack<StyleState>           style_stack;
         LightingState                    lightingState;
@@ -427,6 +429,24 @@ namespace umfeld {
                 texture_stack_used = false;
             } else {
                 warning("unbalanced texture id push/*pop*");
+            }
+        }
+
+        void push_stroke_state() {
+            if (!stack_color_stroke_used) {
+                stack_color_stroke      = color_stroke;
+                stack_color_stroke_used = true;
+            } else {
+                warning("unbalanced stroke stack *push*/pop");
+            }
+        }
+
+        void pop_stroke_state() {
+            if (stack_color_stroke_used) {
+                color_stroke            = stack_color_stroke;
+                stack_color_stroke_used = false;
+            } else {
+                warning("unbalanced stroke stack *push*/pop");
             }
         }
 
