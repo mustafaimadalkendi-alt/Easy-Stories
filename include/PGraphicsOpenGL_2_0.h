@@ -28,10 +28,6 @@ namespace umfeld {
 
         /* --- OpenGL 2.0 specific implementation of shared methods --- */
 
-        void IMPL_emit_shape_stroke_line_strip(std::vector<Vertex>& line_strip_vertices, bool line_strip_closed) ;
-        void IMPL_emit_shape_fill_triangles(std::vector<Vertex>& triangle_vertices) ;
-        void IMPL_emit_shape_stroke_points(std::vector<Vertex>& point_vertices, float point_size) ;
-
         void render_framebuffer_to_screen(bool use_blit = false) override;
         bool read_framebuffer(std::vector<unsigned char>& pixels) override;
         void store_fbo_state() override;

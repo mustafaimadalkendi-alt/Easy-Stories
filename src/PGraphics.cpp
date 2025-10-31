@@ -1689,21 +1689,19 @@ void PGraphics::debug_text(const std::string& text, const float x, const float y
     }
 }
 
-void PGraphics::emit_shape_fill_triangles(std::vector<Vertex>& triangle_vertices) {
+void PGraphics::emit_shape_fill_triangles(const UShape& shape) {
     if (triangle_emitter_callback) {
-        triangle_emitter_callback(triangle_vertices);
+        triangle_emitter_callback(shape, *this);
     }
-    // IMPL_emit_shape_fill_triangles(triangle_vertices);
 }
 
-void PGraphics::emit_shape_stroke_line_strip(std::vector<Vertex>& line_strip_vertices, const bool line_strip_closed) {
+void PGraphics::emit_shape_stroke_line_strip(const UShape& shape) {
     if (stroke_emitter_callback) {
-        stroke_emitter_callback(line_strip_vertices, line_strip_closed);
+        stroke_emitter_callback(shape, *this);
     }
-    // IMPL_emit_shape_stroke_line_strip(line_strip_vertices, line_strip_closed);
 }
 
-void PGraphics::emit_shape_stroke_points(std::vector<Vertex>& point_vertices, const float point_size) {
+void PGraphics::emit_shape_stroke_points(const UShape& shape, const float point_size) {
     warning_in_function_once("emit_shape_stroke_points() is not implemented yet!");
     // TODO maybe add a callback for points or send strokes with one vertex TBD?
     // if (point_emitter_callback) {

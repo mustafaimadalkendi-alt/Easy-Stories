@@ -40,8 +40,8 @@ namespace umfeld {
     static std::vector<Vertex> recorded_triangles;
     static std::vector<Vertex> recorded_lines;
     static bool                is_recording = false;
-    static void (*_tmp_triangle_emitter_callback)(std::vector<Vertex>&){nullptr};
-    static void (*_tmp_stroke_emitter_callback)(std::vector<Vertex>&, bool){nullptr};
+    static void (*_tmp_triangle_emitter_callback)(const UShape& shape, const PGraphics& graphics){nullptr};
+    static void (*_tmp_stroke_emitter_callback)(const UShape& shape, const PGraphics& graphics){nullptr};
 
 #ifndef DISABLE_PDF
     inline void savePDF(const std::vector<Vertex>& triangles,
@@ -174,16 +174,16 @@ namespace umfeld {
         return glm::vec2(x, y);
     }
 
-    static void triangle_emitter_listener(std::vector<Vertex>& triangle_vertices) {
-        std::vector<Vertex> transformed_triangles = triangle_vertices; // NOTE make copy
+    static void triangle_emitter_listener(const UShape& shape, const PGraphics& graphics) {
+        std::vector<Vertex> transformed_triangles = shape.vertices; // NOTE make copy
         if (recording_exporter == PDF) {
-            const glm::mat4 mvp = g->projection_matrix * g->view_matrix * g->model_matrix;
+            const glm::mat4 mvp = graphics.projection_matrix * graphics.view_matrix * shape.model_matrix;
             for (auto& p: transformed_triangles) {
-                p.position = glm::vec4(projectToPDF(p.position, mvp, g->width, g->height), 0.0f, 1.0f);
+                p.position = glm::vec4(projectToPDF(p.position, mvp, graphics.width, graphics.height), 0.0f, 1.0f);
             }
         }
         if (recording_exporter == OBJ) {
-            const glm::mat4 modelview = g->model_matrix;
+            const glm::mat4 modelview = shape.model_matrix;
             for (auto& p: transformed_triangles) {
                 p.position = glm::vec4(modelview * p.position);
             }
@@ -191,32 +191,40 @@ namespace umfeld {
         recorded_triangles.insert(recorded_triangles.end(), transformed_triangles.begin(), transformed_triangles.end());
     }
 
-    static void stroke_emitter_listener(std::vector<Vertex>& line_strip_vertices, const bool line_strip_closed) {
-        std::vector<Vertex> transformed_lines = line_strip_vertices; // NOTE make copy
+    static void stroke_emitter_listener(const UShape& shape, const PGraphics& graphics) {
+        std::vector<Vertex> transformed_lines = shape.vertices; // NOTE make copy
         if (recording_exporter == PDF) {
-            const glm::mat4 mvp = g->projection_matrix * g->view_matrix * g->model_matrix;
+            const glm::mat4 mvp = graphics.projection_matrix * graphics.view_matrix * shape.model_matrix;
             for (auto& p: transformed_lines) {
-                p.position = glm::vec4(projectToPDF(p.position, mvp, g->width, g->height), 0.0f, 1.0f);
+                p.position = glm::vec4(projectToPDF(p.position, mvp, graphics.width, graphics.height), 0.0f, 1.0f);
             }
         }
         if (recording_exporter == OBJ) {
-            const glm::mat4 modelview = g->model_matrix;
+            const glm::mat4 modelview = shape.model_matrix;
             for (auto& p: transformed_lines) {
                 p.position = glm::vec4(modelview * p.position);
             }
         }
 
-        for (size_t i = 0; i < transformed_lines.size() - 1; ++i) {
-            recorded_lines.push_back(transformed_lines[i]);
-            recorded_lines.push_back(transformed_lines[i + 1]);
+        if (transformed_lines.size() > 1) {
+            for (size_t i = 0; i < transformed_lines.size() - 1; ++i) {
+                recorded_lines.push_back(transformed_lines[i]);
+                recorded_lines.push_back(transformed_lines[i + 1]);
+            }
         }
-        if (line_strip_closed) {
-            recorded_lines.push_back(transformed_lines.back());
-            recorded_lines.push_back(transformed_lines.front());
+        if (transformed_lines.size() > 2) {
+            if (shape.closed) {
+                recorded_lines.push_back(transformed_lines.back());
+                recorded_lines.push_back(transformed_lines.front());
+            }
         }
     }
 
     inline void beginRecord(const int exporter, const std::string& filename) {
+        if (g == nullptr) {
+            error("graphics subsystem not initialized! cannot record.");
+            return;
+        }
         if (is_recording) {
             warning("already recording! Please stop the current recording before starting a new one.");
             return;
@@ -233,7 +241,18 @@ namespace umfeld {
     }
 
     inline void endRecord() {
+        if (g == nullptr) {
+            error("graphics subsystem not initialized! cannot record.");
+            return;
+        }
+        if (!is_recording) {
+            warning("recording has not been started! Please start recording before stopping.");
+            return;
+        }
         is_recording = false;
+
+        g->flush();
+
         if (recording_exporter == PDF) {
 #ifndef DISABLE_PDF
             savePDF(recorded_triangles, recorded_lines, recording_filename);

@@ -55,17 +55,17 @@ namespace umfeld {
         PGraphics();
         ~PGraphics() override = default;
 
-        void set_triangle_emitter_callback(void (*callback)(std::vector<Vertex>& triangle_vertices)) {
+        void set_triangle_emitter_callback(void (*callback)(const UShape& shape, const PGraphics& graphics)) {
             this->triangle_emitter_callback = callback;
         }
-        void (*get_triangle_emitter_callback() const)(std::vector<Vertex>&) {
+        void (*get_triangle_emitter_callback() const)(const UShape&, const PGraphics&) {
             return this->triangle_emitter_callback;
         }
 
-        void set_stroke_emitter_callback(void (*callback)(std::vector<Vertex>& triangle_vertices, bool line_strip_closed)) {
+        void set_stroke_emitter_callback(void (*callback)(const UShape& shape, const PGraphics& graphics)) {
             this->stroke_emitter_callback = callback;
         }
-        void (*get_stroke_emitter_callback() const)(std::vector<Vertex>&, bool) {
+        void (*get_stroke_emitter_callback() const)(const UShape&, const PGraphics&) {
             return this->stroke_emitter_callback;
         }
 
@@ -81,18 +81,15 @@ namespace umfeld {
          *        and transforming vertices needs to happen here. any drawing should use this method.
          * @param triangle_vertices
          */
-        virtual void emit_shape_fill_triangles(std::vector<Vertex>& triangle_vertices); // REMOVE asashrimp
-        // virtual void IMPL_emit_shape_fill_triangles(std::vector<Vertex>& triangle_vertices) = 0; // REMOVE asashrimp
+        virtual void emit_shape_fill_triangles(const UShape& shape);
         /**
          * @brief method should emit the stroke vertices to the rendering backend. recording, collecting,
          *        and transforming vertices needs to happen here. any drawing should use this method.
          * @param line_strip_vertices
          * @param line_strip_closed
          */
-        virtual void emit_shape_stroke_line_strip(std::vector<Vertex>& line_strip_vertices, bool line_strip_closed); // REMOVE asashrimp
-        // virtual void IMPL_emit_shape_stroke_line_strip(std::vector<Vertex>& line_strip_vertices, bool line_strip_closed) = 0; // REMOVE asashrimp
-        virtual void emit_shape_stroke_points(std::vector<Vertex>& point_vertices, float point_size); // REMOVE asashrimp
-        // virtual void IMPL_emit_shape_stroke_points(std::vector<Vertex>& point_vertices, float point_size) = 0;                // REMOVE asashrimp
+        virtual void emit_shape_stroke_line_strip(const UShape& shape);               // REMOVE asashrimp
+        virtual void emit_shape_stroke_points(const UShape& shape, float point_size); // REMOVE asashrimp
         virtual void beginDraw();
         virtual void endDraw();
         virtual void reset_mvp_matrices();
@@ -294,11 +291,11 @@ namespace umfeld {
         void                to_world_space(glm::vec3& model_position) const;  // NOTE: convert from model space to works space
         void                linse(const float x1, const float y1, const float x2, const float y2) { line(x1, y1, x2, y2); }
         int                 getPixelDensity() const { return pixel_density; }
-        void                set_point_render_mode(const int point_render_mode) { this->point_render_mode = point_render_mode; }
-        int                 get_point_render_mode() const { return point_render_mode; }
+        void                set_point_render_mode(const PointRenderMode point_render_mode) { this->point_render_mode = point_render_mode; }
+        PointRenderMode     get_point_render_mode() const { return point_render_mode; }
         int                 get_point_size() const { return current_stroke_state.point_weight; }
-        void                set_stroke_render_mode(const int stroke_render_mode) { this->stroke_render_mode = stroke_render_mode; }
-        int                 get_stroke_render_mode() const { return stroke_render_mode; }
+        void                set_stroke_render_mode(const StrokeRenderMode stroke_render_mode) { this->stroke_render_mode = stroke_render_mode; }
+        StrokeRenderMode    get_stroke_render_mode() const { return stroke_render_mode; }
         void                stroke_properties(float stroke_join_round_resolution, float stroke_cap_round_resolution, float stroke_join_miter_max_angle);
         void                triangulate_line_strip_vertex(const glm::mat4&           model_matrix,
                                                           const std::vector<Vertex>& line_strip,
@@ -367,8 +364,8 @@ namespace umfeld {
         uint8_t                          pixel_density{1};
         bool                             shape_force_transparent{false};
         int                              polygon_triangulation_strategy{POLYGON_TRIANGULATION_BETTER};
-        int                              stroke_render_mode{STROKE_RENDER_MODE_TRIANGULATE_2D};
-        int                              point_render_mode{POINT_RENDER_MODE_TRIANGULATE};
+        StrokeRenderMode                 stroke_render_mode{STROKE_RENDER_MODE_TRIANGULATE_2D};
+        PointRenderMode                  point_render_mode{POINT_RENDER_MODE_TRIANGULATE};
         inline static const Triangulator triangulator{};
         std::vector<ColorState>          color_stroke_stack{};
         std::vector<ColorState>          color_fill_stack{};
@@ -387,8 +384,8 @@ namespace umfeld {
         RenderMode                       render_mode{RENDER_MODE_SORTED_BY_SUBMISSION_ORDER};
         bool                             in_camera_block{false};
         const UFont*                     debug_font{nullptr};
-        void (*triangle_emitter_callback)(std::vector<Vertex>&){nullptr};
-        void (*stroke_emitter_callback)(std::vector<Vertex>&, bool){nullptr};
+        void (*triangle_emitter_callback)(const UShape& shape, const PGraphics& graphics){nullptr};
+        void (*stroke_emitter_callback)(const UShape& shape, const PGraphics& graphics){nullptr};
         bool current_force_transparent{false};
 
         struct ColorModeState {

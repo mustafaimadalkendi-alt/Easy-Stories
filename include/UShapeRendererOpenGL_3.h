@@ -147,6 +147,7 @@ namespace umfeld {
         static void          convert_stroke_shape_for_line_shader(std::vector<UShape>& processed_line_shapes, UShape& stroke_shape);
         static void          convert_stroke_shape_for_barycentric_shader(std::vector<UShape>& processed_line_shapes, UShape& stroke_shape);
         static void          convert_stroke_shape_for_geometry_shader(std::vector<UShape>& processed_line_shapes, UShape& stroke_shape);
+        void                 emit_stroke_shapes(UShape& stroke_shape, StrokeRenderMode stroke_render_mode) const;
         void                 process_stroke_shapes_z_order(std::vector<UShape>& processed_triangle_shapes, std::vector<UShape>& processed_stroke_shapes, UShape& stroke_shape) const;
         static void          process_stroke_shape_for_native(std::vector<UShape>& processed_shape_batch, UShape& stroke_shape);
         void                 process_stroke_shapes_submission_order(std::vector<UShape>& processed_stroke_shapes, UShape& stroke_shape) const;

@@ -1036,6 +1036,7 @@ namespace umfeld {
                 /* convert filled shapes to triangles */
                 graphics->convert_fill_shape_to_triangles(s);
                 s.mode = TRIANGLES; // TODO better use `draw_as` property
+                if (graphics->get_triangle_emitter_callback() != nullptr) { graphics->emit_shape_fill_triangles(s); }
                 processed_triangle_shapes.push_back(std::move(s));
             }
         }
@@ -1079,6 +1080,7 @@ namespace umfeld {
                         warning_in_function_once("shape mode should be of type TRIANGLES. this should never happen ...");
                     }
                 }
+                if (graphics->get_triangle_emitter_callback() != nullptr) { graphics->emit_shape_fill_triangles(s); }
                 processed_shapes.push_back(std::move(s));
             }
         }
@@ -1489,10 +1491,39 @@ namespace umfeld {
         warning_in_function_once("unsupported stroke render mode 'STROKE_RENDER_MODE_GEOMETRY_SHADER'");
     }
 
+    void UShapeRendererOpenGL_3::emit_stroke_shapes(UShape& stroke_shape, const StrokeRenderMode stroke_render_mode) const {
+        if (graphics == nullptr) { return; }
+        if (graphics->get_stroke_emitter_callback() != nullptr) {
+            if (stroke_render_mode == STROKE_RENDER_MODE_NATIVE ||
+                stroke_render_mode == STROKE_RENDER_MODE_GEOMETRY_SHADER ||
+                stroke_render_mode == STROKE_RENDER_MODE_LINE_SHADER ||
+                stroke_render_mode == STROKE_RENDER_MODE_BARYCENTRIC_SHADER) {
+                graphics->emit_shape_stroke_line_strip(stroke_shape);
+            }
+        }
+        if (graphics->get_triangle_emitter_callback() != nullptr) {
+            if (stroke_render_mode == STROKE_RENDER_MODE_TUBE_3D) {
+                std::vector<UShape> triangle_shapes;
+                convert_stroke_shape_to_triangles_3D_tube(triangle_shapes, stroke_shape);
+                for (auto& ts: triangle_shapes) {
+                    graphics->emit_shape_fill_triangles(ts);
+                }
+            }
+            if (stroke_render_mode == STROKE_RENDER_MODE_TRIANGULATE_2D) {
+                std::vector<UShape> triangle_shapes;
+                convert_stroke_shape_to_triangles_2D(triangle_shapes, stroke_shape);
+                for (auto& ts: triangle_shapes) {
+                    graphics->emit_shape_fill_triangles(ts);
+                }
+            }
+        }
+    }
+
     void UShapeRendererOpenGL_3::process_stroke_shapes_z_order(std::vector<UShape>& processed_triangle_shapes, std::vector<UShape>& processed_stroke_shapes, UShape& stroke_shape) const {
         // NOTE make sure that this is somewhat aligned with `process_stroke_shapes_submission_order`
         if (graphics == nullptr) { return; }
-        const int stroke_render_mode = graphics->get_stroke_render_mode();
+        const StrokeRenderMode stroke_render_mode = graphics->get_stroke_render_mode();
+        emit_stroke_shapes(stroke_shape, stroke_render_mode);
         switch (stroke_render_mode) {
             case STROKE_RENDER_MODE_TUBE_3D: {
                 convert_stroke_shape_to_triangles_3D_tube(processed_triangle_shapes, stroke_shape);
@@ -1504,7 +1535,7 @@ namespace umfeld {
                 convert_stroke_shape_for_line_shader(processed_stroke_shapes, stroke_shape);
             } break;
             case STROKE_RENDER_MODE_BARYCENTRIC_SHADER: {
-                convert_stroke_shape_for_barycentric_shader(processed_stroke_shapes, stroke_shape);
+                convert_stroke_shape_for_barycentric_shader(processed_stroke_shapes, stroke_shape); // TODO implement
             } break;
             case STROKE_RENDER_MODE_GEOMETRY_SHADER: {
                 convert_stroke_shape_for_geometry_shader(processed_stroke_shapes, stroke_shape);
@@ -1514,7 +1545,7 @@ namespace umfeld {
                 convert_stroke_shape_to_triangles_2D(processed_triangle_shapes, stroke_shape);
             } break;
         }
-        // TODO maybe ,erge with 'process_stroke_shapes_submission_order'
+        // TODO maybe merge with 'process_stroke_shapes_submission_order'
     }
 
     void UShapeRendererOpenGL_3::process_stroke_shape_for_native(std::vector<UShape>& processed_shape_batch, UShape& stroke_shape) {
@@ -1547,7 +1578,8 @@ namespace umfeld {
     void UShapeRendererOpenGL_3::process_stroke_shapes_submission_order(std::vector<UShape>& processed_stroke_shapes, UShape& stroke_shape) const {
         // NOTE make sure that this is somewhat aligned with `process_stroke_shapes_z_order`
         if (graphics == nullptr) { return; }
-        const int stroke_render_mode = graphics->get_stroke_render_mode();
+        const StrokeRenderMode stroke_render_mode = graphics->get_stroke_render_mode();
+        emit_stroke_shapes(stroke_shape, stroke_render_mode);
         switch (stroke_render_mode) {
             case STROKE_RENDER_MODE_TUBE_3D: {
                 convert_stroke_shape_to_triangles_3D_tube(processed_stroke_shapes, stroke_shape);
@@ -1559,7 +1591,7 @@ namespace umfeld {
                 convert_stroke_shape_for_line_shader(processed_stroke_shapes, stroke_shape);
             } break;
             case STROKE_RENDER_MODE_BARYCENTRIC_SHADER: {
-                convert_stroke_shape_for_barycentric_shader(processed_stroke_shapes, stroke_shape); // TODO
+                convert_stroke_shape_for_barycentric_shader(processed_stroke_shapes, stroke_shape); // TODO implement
             } break;
             case STROKE_RENDER_MODE_GEOMETRY_SHADER: {
                 convert_stroke_shape_for_geometry_shader(processed_stroke_shapes, stroke_shape); // TODO
