@@ -9,6 +9,6 @@ URL: https://codeberg.org/Umfeld/umfeld
 Version: @PROJECT_VERSION@
 Requires: @UMFELD_PKGCONFIG_REQUIRES@
 Requires.private: @UMFELD_PKGCONFIG_REQUIRES_PRIVATE@
-Libs: -L${libdir} -lumfeld-lib
+Libs: -L${libdir} @UMFELD_PKGCONFIG_LIBS@
 Libs.private: @UMFELD_PKGCONFIG_LIBS_PRIVATE@
 Cflags: -I${includedir} -I${includedir}/libraries -I${includedir}/shaders

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(umfeld-lib VERSION 2.6.1)
+project(umfeld-lib VERSION 2.6.2)
 
 message(STATUS "----------------------------------------")
 message(STATUS "UMFELD LIBRARY")
@@ -285,9 +285,8 @@ if (NOT TARGET umfeld-lib)
     add_library(umfeld-lib ${UMFELD_SOURCE_FILES})
     target_compile_features(umfeld-lib PUBLIC ${UMFELD_CXX_VERSION})
     target_link_libraries(umfeld-lib
-            PUBLIC umfeld-lib-interface   # ← gives umfeld-lib the include/ path
-            PRIVATE glad                   # keep glad private
-            # ... other private deps here
+            PUBLIC umfeld-lib-interface # ← gives umfeld-lib the include/ path
+            PRIVATE glad                # ← keep glad private
     )
 endif ()
 
@@ -543,7 +542,7 @@ discover_library(
         CURL
         "curl"
         "curl/curl.h"
-        PUBLIC
+        PRIVATE
 )
 
 # GRAPHICS + FONT + OPENGL
@@ -571,7 +570,7 @@ if (NOT DISABLE_GRAPHICS)
             SDL3            # variable prefix
             "SDL3"          # manual lib names
             "SDL3/SDL.h"    # manual header
-            PUBLIC          # link scope
+            PRIVATE         # link scope
     )
 
     if (NOT DISABLE_FONT)
@@ -583,7 +582,7 @@ if (NOT DISABLE_GRAPHICS)
                 FREETYPE
                 "freetype"
                 "ft2build.h"
-                PUBLIC
+                PRIVATE
         )
         discover_library(
                 umfeld-lib
@@ -593,7 +592,7 @@ if (NOT DISABLE_GRAPHICS)
                 HARFBUZZ
                 "harfbuzz"
                 "harfbuzz/hb.h"
-                PUBLIC
+                PRIVATE
         )
     endif (NOT DISABLE_FONT)
 
@@ -606,7 +605,7 @@ if (NOT DISABLE_GRAPHICS)
                 OPENGL
                 "GL"
                 "GL/gl.h"
-                PUBLIC
+                PRIVATE
         )
     endif (NOT DISABLE_OPENGL)
 endif (NOT DISABLE_GRAPHICS)
@@ -622,7 +621,7 @@ if (NOT DISABLE_AUDIO)
             SDL3            # variable prefix
             "SDL3"          # manual lib names
             "SDL3/SDL.h"    # manual header
-            PUBLIC          # link scope
+            PRIVATE         # link scope
     )
     if (ENABLE_PORTAUDIO)
         discover_library(
@@ -633,7 +632,7 @@ if (NOT DISABLE_AUDIO)
                 PORTAUDIO
                 "portaudio"
                 "portaudio.h"
-                PUBLIC
+                PRIVATE
         )
     endif (ENABLE_PORTAUDIO)
 endif (NOT DISABLE_AUDIO)
@@ -649,7 +648,7 @@ if (NOT DISABLE_PDF)
             CAIRO
             "cairo"
             "cairo/cairo-pdf.h"
-            PUBLIC
+            PRIVATE
     )
 endif (NOT DISABLE_PDF)
 
@@ -665,7 +664,7 @@ if (NOT DISABLE_NCURSES)
                 PDCURSES
                 "pdcurses"
                 "curses.h"
-                PUBLIC
+                PRIVATE
         )
     else ()
         discover_library(
@@ -676,7 +675,7 @@ if (NOT DISABLE_NCURSES)
                 NCURSES
                 "ncurses"
                 "curses.h"
-                PUBLIC
+                PRIVATE
         )
     endif ()
 endif (NOT DISABLE_NCURSES)
@@ -693,11 +692,11 @@ if (NOT DISABLE_VIDEO)
             libswresample
             libavdevice
     )
-    target_link_directories(umfeld-lib PUBLIC ${FFMPEG_LIBRARY_DIRS})
-    target_include_directories(umfeld-lib PUBLIC ${FFMPEG_INCLUDE_DIRS})
-    target_link_libraries(umfeld-lib PUBLIC ${FFMPEG_LIBRARIES})
+    target_link_directories(umfeld-lib PRIVATE ${FFMPEG_LIBRARY_DIRS})
+    target_include_directories(umfeld-lib PRIVATE ${FFMPEG_INCLUDE_DIRS})
+    target_link_libraries(umfeld-lib PRIVATE ${FFMPEG_LIBRARIES})
     if (APPLE)
-        target_link_libraries(umfeld-lib PUBLIC
+        target_link_libraries(umfeld-lib PRIVATE
                 "-framework AVFoundation"
                 "-framework Foundation"
                 "-framework CoreMedia"
@@ -720,17 +719,20 @@ if (NOT DISABLE_MIDI)
     #    )
     # NOTE rtmidi requires some manual handling somehow `pkg_check_modules` seems to fail
     pkg_search_module(RTMIDI REQUIRED rtmidi)
-    target_link_directories(umfeld-lib PUBLIC ${RTMIDI_LIBRARY_DIRS})
-    target_link_libraries(umfeld-lib PUBLIC ${RTMIDI_LIBRARIES})
-    target_include_directories(umfeld-lib PUBLIC ${RTMIDI_INCLUDE_DIRS})
+    target_link_directories(umfeld-lib PRIVATE ${RTMIDI_LIBRARY_DIRS})
+    target_link_libraries(umfeld-lib PRIVATE ${RTMIDI_LIBRARIES})
+    target_include_directories(umfeld-lib PRIVATE ${RTMIDI_INCLUDE_DIRS})
     foreach (flag ${RTMIDI_CFLAGS_OTHER})
         if (flag MATCHES "^-D[^=]+(=.+)?$")  # only pass valid -D macros
-            target_compile_definitions(umfeld-lib PUBLIC "${flag}")
+            target_compile_definitions(umfeld-lib PRIVATE "${flag}")
         elseif (flag STREQUAL "-pthread")
-            target_compile_options(umfeld-lib PUBLIC "${flag}")
+            target_compile_options(umfeld-lib PRIVATE "${flag}")
         endif ()
     endforeach ()
 endif (NOT DISABLE_MIDI)
+
+# @optional add libraries to interface target as well
+#target_link_libraries(umfeld-lib-interface INTERFACE Freetype::Freetype HarfBuzz::harfbuzz)
 
 ##########################################################################################################
 ### PROFILING                                                                                          ###
@@ -925,7 +927,7 @@ install(TARGETS
         umfeld-lib
         umfeld-lib-interface
         glad
-        EXPORT UmfeldTargets
+        #        EXPORT UmfeldTargets
         ARCHIVE DESTINATION lib
         LIBRARY DESTINATION lib
         RUNTIME DESTINATION bin
@@ -944,121 +946,60 @@ write_basic_package_version_file(
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/cmake/UmfeldHelpers.cmake
         DESTINATION ${UMFELD_INSTALL_CMAKEDIR})
 
-## right before the file(WRITE ...):
-#set(UMFELD_WITH_PORTAUDIO $<BOOL:${ENABLE_PORTAUDIO}>)
-#set(UMFELD_WITH_PDF       $<NOT:$<BOOL:${DISABLE_PDF}>>)
-#set(UMFELD_WITH_VIDEO     $<NOT:$<BOOL:${DISABLE_VIDEO}>>)
-#
-## configure_file is usually nicer for embedding those, but since we write a raw file:
-#string(REPLACE "@UMFELD_WITH_PORTAUDIO@" "${UMFELD_WITH_PORTAUDIO}" _cfg "${_cfg}")
-
-# generate the installed package config
+# generate the installed package config with proper dependency handling
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/UmfeldConfig.cmake" [=[
-include(CMakeFindDependencyMacro)
+# Umfeld CMake config - recommend using pkg-config instead
+# Usage: pkg_check_modules(UMFELD REQUIRED IMPORTED_TARGET umfeld)
+#        target_link_libraries(your_target PRIVATE PkgConfig::UMFELD)
 
-# declare all PUBLIC/INTERFACE dependencies here
-# (use CONFIG for deps that provide CMake packages; omit for Find<Package>.cmake)
-find_dependency(CURL)            # provides CURL::libcurl
-find_dependency(glm CONFIG)
-find_dependency(SDL3 CONFIG)     # CMake package from Homebrew
-find_dependency(Freetype)        # FindFreetype provides Freetype::Freetype
-find_dependency(HarfBuzz CONFIG) # Homebrew provides a config package
-find_dependency(OpenGL)          # provides OpenGL::GL / OpenGL::OpenGL
+if(NOT TARGET Umfeld::umfeld-lib)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(UMFELD REQUIRED IMPORTED_TARGET umfeld)
 
-# if your interface exposes any of these publicly, you can add them as well:
-find_dependency(PkgConfig)       # not needed unless you run pkg_check_modules here
+    # Create convenient aliases
+    add_library(Umfeld::umfeld-lib INTERFACE IMPORTED)
+    set_target_properties(Umfeld::umfeld-lib PROPERTIES
+        INTERFACE_LINK_LIBRARIES PkgConfig::UMFELD
+    )
 
-## TODO exposing 3rd party libs? check which is better … or `target_link_libraries(umfeld-lib PRIVATE ...`
-# PortAudio (creates PkgConfig::PORTAUDIO)
-pkg_check_modules(PORTAUDIO REQUIRED IMPORTED_TARGET portaudio-2.0)
-# Cairo (creates PkgConfig::CAIRO if you used that name; adjust if different)
-pkg_check_modules(CAIRO     REQUIRED IMPORTED_TARGET cairo)
-# FFmpeg (only if any of these leaked PUBLIC/INTERFACE; otherwise omit)
-pkg_check_modules(AVCODEC     REQUIRED IMPORTED_TARGET libavcodec)
-pkg_check_modules(AVFORMAT    REQUIRED IMPORTED_TARGET libavformat)
-pkg_check_modules(AVUTIL      REQUIRED IMPORTED_TARGET libavutil)
-pkg_check_modules(SWSCALE     REQUIRED IMPORTED_TARGET libswscale)
-pkg_check_modules(SWRESAMPLE  REQUIRED IMPORTED_TARGET libswresample)
-pkg_check_modules(AVDEVICE    REQUIRED IMPORTED_TARGET libavdevice)
+    add_library(Umfeld::umfeld-lib-interface INTERFACE IMPORTED)
+    set_target_properties(Umfeld::umfeld-lib-interface PROPERTIES
+        INTERFACE_LINK_LIBRARIES PkgConfig::UMFELD
+    )
+endif()
 
-## TODO
-## pkg-config deps that your wrappers rely on
-#find_dependency(PkgConfig)
-#
-## PortAudio wrapper (guard if optional at build time)
-## @UMFELD_WITH_PORTAUDIO@
-#if(@UMFELD_WITH_PORTAUDIO@)
-#  pkg_check_modules(PORTAUDIO REQUIRED IMPORTED_TARGET portaudio-2.0)
-#  add_library(Umfeld::portaudio INTERFACE IMPORTED)
-#  set_property(TARGET Umfeld::portaudio PROPERTY
-#    INTERFACE_LINK_LIBRARIES PkgConfig::PORTAUDIO)
-#endif()
-#
-## Cairo wrapper (guard by your build option)
-## @UMFELD_WITH_PDF@
-#if(@UMFELD_WITH_PDF@)
-#  pkg_check_modules(CAIRO REQUIRED IMPORTED_TARGET cairo)
-#  add_library(Umfeld::cairo INTERFACE IMPORTED)
-#  set_property(TARGET Umfeld::cairo PROPERTY
-#    INTERFACE_LINK_LIBRARIES PkgConfig::CAIRO)
-#endif()
-#
-## FFmpeg wrapper (guard by your build option)
-## @UMFELD_WITH_VIDEO@
-#if(@UMFELD_WITH_VIDEO@)
-#  pkg_check_modules(AVCODEC    REQUIRED IMPORTED_TARGET libavcodec)
-#  pkg_check_modules(AVFORMAT   REQUIRED IMPORTED_TARGET libavformat)
-#  pkg_check_modules(AVUTIL     REQUIRED IMPORTED_TARGET libavutil)
-#  pkg_check_modules(SWSCALE    REQUIRED IMPORTED_TARGET libswscale)
-#  pkg_check_modules(SWRESAMPLE REQUIRED IMPORTED_TARGET libswresample)
-#  # pkg_check_modules(AVDEVICE REQUIRED IMPORTED_TARGET libavdevice) # if needed
-#
-#  add_library(Umfeld::ffmpeg INTERFACE IMPORTED)
-#  set_property(TARGET Umfeld::ffmpeg PROPERTY
-#    INTERFACE_LINK_LIBRARIES
-#      PkgConfig::AVCODEC PkgConfig::AVFORMAT PkgConfig::AVUTIL
-#      PkgConfig::SWSCALE PkgConfig::SWRESAMPLE
-#      # PkgConfig::AVDEVICE
-#  )
-#endif()
-
-include("${CMAKE_CURRENT_LIST_DIR}/UmfeldTargets.cmake")
-# helpers (only if you install it)
 include("${CMAKE_CURRENT_LIST_DIR}/UmfeldHelpers.cmake")
 ]=])
-
-# # generate a tiny Config that includes exported targets (and helper if you ship it)
-# file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/UmfeldConfig.cmake"
-#     "include(\"\${CMAKE_CURRENT_LIST_DIR}/UmfeldTargets.cmake\")
-#     include(\"\${CMAKE_CURRENT_LIST_DIR}/UmfeldHelpers.cmake\")
-# ")
-# file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/UmfeldConfig.cmake"
-#     "include(\"\${CMAKE_CURRENT_LIST_DIR}/UmfeldTargets.cmake\")
-#     include(\"\${CMAKE_CURRENT_LIST_DIR}/UmfeldHelpers.cmake\")
-#     add_library(Umfeld::umfeld-lib ALIAS umfeld-lib)
-#     add_library(Umfeld::umfeld-lib-interface ALIAS umfeld-lib-interface)
-# ")
-
-install(EXPORT UmfeldTargets
-        NAMESPACE Umfeld::
-        DESTINATION ${UMFELD_INSTALL_CMAKEDIR})
 
 install(FILES
         "${CMAKE_CURRENT_BINARY_DIR}/UmfeldConfig.cmake"
         "${CMAKE_CURRENT_BINARY_DIR}/UmfeldConfigVersion.cmake"
         DESTINATION ${UMFELD_INSTALL_CMAKEDIR})
 
-# 4) pkg-config (expects packaging/umfeld.pc.in to exist)
-set(UMFELD_PKGCONFIG_REQUIRES \"sdl3, freetype2, harfbuzz, cairo\")
-set(UMFELD_PKGCONFIG_REQUIRES_PRIVATE \"libavcodec, libavformat, libavutil, libswresample, libswscale, portaudio-2.0\")
-set(UMFELD_PKGCONFIG_LIBS_PRIVATE \"\")
+# 4) pkg-config - Define library list ONCE
+set(UMFELD_PKGCONFIG_LIBS "-lumfeld-lib -lglad")
+set(UMFELD_PKGCONFIG_REQUIRES "sdl3 glm freetype2 harfbuzz cairo libcurl")
+set(UMFELD_PKGCONFIG_REQUIRES_PRIVATE "libavcodec libavformat libavutil libswresample libswscale libavdevice portaudio-2.0 rtmidi")
+set(_LIBS_PRIVATE_LIST "${UMFELD_PKGCONFIG_LIBS}")
+
 if (APPLE)
-    list(APPEND UMFELD_PKGCONFIG_LIBS_PRIVATE
-            \"-framework Cocoa -framework IOKit -framework CoreVideo -framework CoreFoundation\"
-            \"-framework CoreAudio -framework AudioToolbox -framework AVFoundation -framework CoreMedia\"
-            \"-framework VideoToolbox\")
+    list(APPEND _LIBS_PRIVATE_LIST
+            "-framework OpenGL"
+            "-framework Cocoa"
+            "-framework IOKit"
+            "-framework CoreVideo"
+            "-framework CoreFoundation"
+            "-framework CoreAudio"
+            "-framework AudioToolbox"
+            "-framework AVFoundation"
+            "-framework CoreMedia"
+            "-framework VideoToolbox")
+else ()
+    list(APPEND _LIBS_PRIVATE_LIST "-lGL")
 endif ()
-string(REPLACE \";\" \" \" UMFELD_PKGCONFIG_LIBS_PRIVATE \"${UMFELD_PKGCONFIG_LIBS_PRIVATE}\")
+
+# Convert list to space-separated string for configure_file
+string(REPLACE ";" " " UMFELD_PKGCONFIG_LIBS_PRIVATE "${_LIBS_PRIVATE_LIST}")
 
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/packaging/umfeld.pc.in
         ${CMAKE_CURRENT_BINARY_DIR}/umfeld.pc @ONLY)
