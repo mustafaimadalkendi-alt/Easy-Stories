@@ -882,7 +882,7 @@ namespace umfeld {
     }
 
     PImage* loadImage(const std::string& file) {
-        // NOTE if the file starts with "http://", "https://",  etcetera assume it's a URL
+        // NOTE if the file starts with "http://", "https://", etcetera assume it's a URL
         if (is_protocol_supported(file)) {
             const std::vector<uint8_t> data = loadBytes(file);
             return new PImage(data.data(), data.size());
@@ -890,7 +890,7 @@ namespace umfeld {
 
         const std::string absolute_path = resolve_data_path(file);
         if (!file_exists(absolute_path)) {
-            error("loadImage() failed! file not found: '", file, "'. the 'sketchPath()' is currently set to '", sketchPath(), "'. looking for file at: '", absolute_path, "'");
+            error_in_function("loading image failed! file not found: '", file, "'. the 'sketchPath()' is currently set to '", sketchPath(), "'. looking for file at: '", absolute_path, "'");
             return nullptr;
         }
         return new PImage(absolute_path);

@@ -90,6 +90,9 @@
 /* --- TOOLS --- */
 
 // TODO move to UmfeldAdditionalFunctions.h
+#ifndef ABGRi
+#define ABGRi(r, g, b, a) (((uint32_t) (a) << 24) | ((uint32_t) (b) << 16) | ((uint32_t) (g) << 8) | ((uint32_t) (r)))
+#endif
 #ifndef RGBAi
 #define RGBAi(r, g, b, a) (((uint32_t) (r) << 24) | ((uint32_t) (g) << 16) | ((uint32_t) (b) << 8) | ((uint32_t) (a)))
 #endif

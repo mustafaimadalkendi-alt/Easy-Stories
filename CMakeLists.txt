@@ -40,13 +40,6 @@ configure_file(
 )
 
 ##########################################################################################################
-### HOMEBREW                                                                                           ###
-##########################################################################################################
-
-add_library(Umfeld::umfeld-lib ALIAS umfeld-lib)
-add_library(Umfeld::umfeld-lib-interface ALIAS umfeld-lib-interface)
-
-##########################################################################################################
 ### LIBRARY FUNCTIONS                                                                                  ###
 ##########################################################################################################
 
@@ -873,6 +866,9 @@ endif (NOT DISABLE_GRAPHICS)
 ##########################################################################################################
 ### HOMEBREW                                                                                           ###
 ##########################################################################################################
+
+add_library(Umfeld::umfeld-lib ALIAS umfeld-lib)
+add_library(Umfeld::umfeld-lib-interface ALIAS umfeld-lib-interface)
 
 # --- install rules (add near the end, before END OF SCRIPT block) ---
 include(CMakePackageConfigHelpers)
