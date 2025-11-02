@@ -11,4 +11,4 @@ Requires: @UMFELD_PKGCONFIG_REQUIRES@
 Requires.private: @UMFELD_PKGCONFIG_REQUIRES_PRIVATE@
 Libs: -L${libdir} -lumfeld-lib
 Libs.private: @UMFELD_PKGCONFIG_LIBS_PRIVATE@
-Cflags: -I${includedir}
+Cflags: -I${includedir} -I${includedir}/libraries -I${includedir}/shaders
