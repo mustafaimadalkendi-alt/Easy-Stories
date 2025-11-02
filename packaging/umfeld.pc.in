@@ -1,0 +1,14 @@
+prefix=@CMAKE_INSTALL_PREFIX@
+exec_prefix=${prefix}
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: Umfeld
+Description: C++ environment for audio- and graphics-based applications
+URL: https://codeberg.org/Umfeld/umfeld
+Version: @PROJECT_VERSION@
+Requires: @UMFELD_PKGCONFIG_REQUIRES@
+Requires.private: @UMFELD_PKGCONFIG_REQUIRES_PRIVATE@
+Libs: -L${libdir} -lumfeld-lib
+Libs.private: @UMFELD_PKGCONFIG_LIBS_PRIVATE@
+Cflags: -I${includedir}

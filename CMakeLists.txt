@@ -40,6 +40,13 @@ configure_file(
 )
 
 ##########################################################################################################
+### HOMEBREW                                                                                           ###
+##########################################################################################################
+
+add_library(Umfeld::umfeld-lib ALIAS umfeld-lib)
+add_library(Umfeld::umfeld-lib-interface ALIAS umfeld-lib-interface)
+
+##########################################################################################################
 ### LIBRARY FUNCTIONS                                                                                  ###
 ##########################################################################################################
 
@@ -862,6 +869,96 @@ if (NOT DISABLE_GRAPHICS)
         message(WARNING "OpenGL ES 3.0 requires `ENABLE_ANGLE` set to `ON` on macOS")
     endif ()
 endif (NOT DISABLE_GRAPHICS)
+
+##########################################################################################################
+### HOMEBREW                                                                                           ###
+##########################################################################################################
+
+# --- install rules (add near the end, before END OF SCRIPT block) ---
+include(CMakePackageConfigHelpers)
+
+# 1) install headers
+install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/include/
+        DESTINATION include)
+
+# 2) install libraries (and export them)
+install(TARGETS
+    umfeld-lib
+    umfeld-lib-interface
+    glad
+    EXPORT UmfeldTargets
+    ARCHIVE DESTINATION lib
+    LIBRARY DESTINATION lib
+    RUNTIME DESTINATION bin
+)
+
+# 3) generate package config files
+set(UMFELD_INSTALL_CMAKEDIR lib/cmake/Umfeld)
+
+write_basic_package_version_file(
+    "${CMAKE_CURRENT_BINARY_DIR}/UmfeldConfigVersion.cmake"
+    VERSION ${PROJECT_VERSION}
+    COMPATIBILITY SameMajorVersion
+)
+
+# a super-lightweight Config file that just includes the exported targets
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/UmfeldConfig.cmake"
+"include(\"\${CMAKE_CURRENT_LIST_DIR}/UmfeldTargets.cmake\")
+# keep convenient aliases for users
+add_library(Umfeld::umfeld-lib ALIAS umfeld-lib)
+add_library(Umfeld::umfeld-lib-interface ALIAS umfeld-lib-interface)
+")
+
+# 4) install the export set + Config files
+install(EXPORT UmfeldTargets
+        NAMESPACE Umfeld::
+        DESTINATION ${UMFELD_INSTALL_CMAKEDIR})
+
+install(FILES
+        "${CMAKE_CURRENT_BINARY_DIR}/UmfeldConfig.cmake"
+        "${CMAKE_CURRENT_BINARY_DIR}/UmfeldConfigVersion.cmake"
+        DESTINATION ${UMFELD_INSTALL_CMAKEDIR})
+
+# ---------------- pkg-config (.pc) ----------------
+# public deps: consumers typically need these headers/lib flags when linking dynamically
+set(UMFELD_PKGCONFIG_REQUIRES "sdl3, freetype2, harfbuzz, cairo")
+
+# private deps: only needed when statically linking umfeld or for transitive internals
+set(UMFELD_PKGCONFIG_REQUIRES_PRIVATE
+    "libavcodec, libavformat, libavutil, libswresample, libswscale, portaudio-2.0")
+
+set(UMFELD_PKGCONFIG_LIBS_PRIVATE "")
+if(APPLE)
+  # frameworks your lib links against internally
+  list(APPEND UMFELD_PKGCONFIG_LIBS_PRIVATE
+    "-framework Cocoa -framework IOKit -framework CoreVideo -framework CoreFoundation"
+    "-framework CoreAudio -framework AudioToolbox -framework AVFoundation -framework CoreMedia"
+    "-framework VideoToolbox")
+endif()
+string(REPLACE ";" " " UMFELD_PKGCONFIG_LIBS_PRIVATE "${UMFELD_PKGCONFIG_LIBS_PRIVATE}")
+
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/packaging/umfeld.pc.in
+               ${CMAKE_CURRENT_BINARY_DIR}/umfeld.pc @ONLY)
+
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/umfeld.pc
+        DESTINATION lib/pkgconfig)
+        
+# in your top-level CMakeLists.txt, near your other install() calls
+
+# install helper module with the package
+install(FILES
+  ${CMAKE_CURRENT_SOURCE_DIR}/cmake/UmfeldHelpers.cmake
+  DESTINATION ${UMFELD_INSTALL_CMAKEDIR}
+)
+
+# when you generate UmfeldConfig.cmake, make sure it includes the helper:
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/UmfeldConfig.cmake"
+"include(\"\${CMAKE_CURRENT_LIST_DIR}/UmfeldTargets.cmake\")
+include(\"\${CMAKE_CURRENT_LIST_DIR}/UmfeldHelpers.cmake\")
+# keep convenient aliases (if you use them)
+add_library(Umfeld::umfeld-lib ALIAS umfeld-lib)
+add_library(Umfeld::umfeld-lib-interface ALIAS umfeld-lib-interface)
+")
 
 ##########################################################################################################
 ### END OF SCRIPT                                                                                      ###
