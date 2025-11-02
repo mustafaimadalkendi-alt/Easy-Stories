@@ -1,5 +1,9 @@
 # RELEASE NOTES
 
+## v2.6.1 (2025-11-02)
+
+- hotfix: repaired broken color conversion in PImage
+
 ## v2.6.0 (2025-11-01)
 
 - moved entire [Umfeld project](https://codeberg.org/Umfeld) to [codeberg.org](https://codeberg.org) ( away from GitHub 👋 )
