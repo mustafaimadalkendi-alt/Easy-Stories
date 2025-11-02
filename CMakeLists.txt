@@ -582,7 +582,7 @@ if (NOT DISABLE_GRAPHICS)
                 FREETYPE
                 "freetype"
                 "ft2build.h"
-                PRIVATE
+                PUBLIC           # TODO check if it causes problems with Homebrew to set this to PUBLIC ( it is reqired by HarfBuzz ).
         )
         discover_library(
                 umfeld-lib

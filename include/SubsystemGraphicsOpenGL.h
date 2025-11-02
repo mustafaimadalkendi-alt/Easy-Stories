@@ -86,7 +86,7 @@ namespace umfeld {
         SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, info.depth_buffer_depth);
         SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, info.stencil_buffer_depth);
 
-        if (antialiasing > 0) {
+        if (antialiasing > 1) {
             // TODO querry number of available buffers and samples code below this always returns 0 :(
             // GLint available_buffers, available_samples;
             // SDL_GL_GetAttribute(SDL_GL_MULTISAMPLEBUFFERS, &available_buffers);
@@ -98,7 +98,7 @@ namespace umfeld {
             SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, antialiasing);
             console(fl("antialiasing"), antialiasing, "x");
         } else {
-            console(fl("antialiasing"), "disabled");
+            console(fl("antialiasing"), "disabled ( set to < 2x )");
         }
 
         /* window */

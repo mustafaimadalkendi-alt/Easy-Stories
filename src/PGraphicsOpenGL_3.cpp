@@ -371,7 +371,7 @@ void PGraphicsOpenGL_3::init(uint32_t* pixels, const int width, const int height
     this->height       = height;
     framebuffer.width  = width;
     framebuffer.height = height;
-    framebuffer.msaa   = render_to_offscreen && msaa_samples > 0;
+    framebuffer.msaa   = render_to_offscreen && msaa_samples > 1;
 
     constexpr uint32_t internal_target_format = CREATE_SRGB_FBO ? GL_SRGB8_ALPHA8 : UMFELD_DEFAULT_INTERNAL_PIXEL_FORMAT;
 
