@@ -261,31 +261,58 @@ file(GLOB UMFELD_SOURCE_FILES CONFIGURE_DEPENDS ${_UMF_PATTERNS})
 if (NOT TARGET umfeld-lib-interface)
     add_library(umfeld-lib-interface INTERFACE)
     target_compile_features(umfeld-lib-interface INTERFACE ${UMFELD_CXX_VERSION})
+    target_include_directories(umfeld-lib-interface INTERFACE
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/shaders>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/libraries>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/libraries/dr_libs>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/libraries/ip>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/libraries/libtess2>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/libraries/osc>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/libraries/pffft>
+        $<INSTALL_INTERFACE:include>
+    )
 endif ()
+
+if(NOT TARGET umfeld-lib)
+    add_library(umfeld-lib ${UMFELD_SOURCE_FILES})
+    target_compile_features(umfeld-lib PUBLIC ${UMFELD_CXX_VERSION})
+    target_link_libraries(umfeld-lib
+        PUBLIC   umfeld-lib-interface   # ← gives umfeld-lib the include/ path
+        PRIVATE  glad                   # keep glad private
+        # ... other private deps here
+    )
+endif()
 
 if (BUILD_STANDALONE)
     add_executable(umfeld-main ${UMFELD_SOURCE_FILES})
     target_compile_definitions(umfeld-main PUBLIC UMFELD_STANDALONE)
     target_compile_features(umfeld-main PUBLIC ${UMFELD_CXX_VERSION})
-else ()
-    if (NOT TARGET umfeld-lib)
-        add_library(umfeld-lib ${UMFELD_SOURCE_FILES})
-        target_compile_features(umfeld-lib PUBLIC ${UMFELD_CXX_VERSION})
-    endif ()
+    target_link_libraries(umfeld-main PRIVATE umfeld-lib umfeld-lib-interface)
+# else ()
+#     if (NOT TARGET umfeld-lib)
+#         add_library(umfeld-lib ${UMFELD_SOURCE_FILES})
+#         target_compile_features(umfeld-lib PUBLIC ${UMFELD_CXX_VERSION})
+#         target_include_directories(umfeld-lib-interface
+#           INTERFACE
+#             $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+#             $<INSTALL_INTERFACE:include>
+#         )
+#     endif ()
 endif ()
 
 # specify include directories incl vendored libraries
 
-target_include_directories(umfeld-lib PUBLIC
-        ${CMAKE_CURRENT_SOURCE_DIR}/include
-        ${CMAKE_CURRENT_SOURCE_DIR}/include/shaders
-        ${CMAKE_CURRENT_SOURCE_DIR}/include/libraries
-        ${CMAKE_CURRENT_SOURCE_DIR}/include/libraries/dr_libs
-        ${CMAKE_CURRENT_SOURCE_DIR}/include/libraries/ip
-        ${CMAKE_CURRENT_SOURCE_DIR}/include/libraries/libtess2
-        ${CMAKE_CURRENT_SOURCE_DIR}/include/libraries/osc
-        ${CMAKE_CURRENT_SOURCE_DIR}/include/libraries/pffft
-)
+# target_include_directories(umfeld-lib PUBLIC
+#         ${CMAKE_CURRENT_SOURCE_DIR}/include
+#         ${CMAKE_CURRENT_SOURCE_DIR}/include/shaders
+#         ${CMAKE_CURRENT_SOURCE_DIR}/include/libraries
+#         ${CMAKE_CURRENT_SOURCE_DIR}/include/libraries/dr_libs
+#         ${CMAKE_CURRENT_SOURCE_DIR}/include/libraries/ip
+#         ${CMAKE_CURRENT_SOURCE_DIR}/include/libraries/libtess2
+#         ${CMAKE_CURRENT_SOURCE_DIR}/include/libraries/osc
+#         ${CMAKE_CURRENT_SOURCE_DIR}/include/libraries/pffft
+# )
 
 ##########################################################################################################
 ### GLOBAL VARIABLES + EN/DISABLE LIBRARIES/MODULES                                                    ###
@@ -462,9 +489,14 @@ if (NOT DISABLE_GRAPHICS)
         else ()
             message(WARNING "OPENGL_VERSION not defined. for GLAD to work it must be either OPENGL_2_0, OPENGL_ES_3_0 or OPENGL_3_3_CORE.")
         endif ()
-        target_include_directories(glad PUBLIC "${GLAD_DIR}/include")
-
-        target_link_libraries(umfeld-lib PUBLIC glad)
+        target_include_directories(glad
+          PUBLIC
+            $<BUILD_INTERFACE:${GLAD_DIR}/include>
+            $<INSTALL_INTERFACE:include>
+        )
+        target_link_libraries(umfeld-lib PRIVATE glad)
+#         target_include_directories(glad PUBLIC "${GLAD_DIR}/include")
+#         target_link_libraries(umfeld-lib PUBLIC glad)
     endif (NOT DISABLE_OPENGL)
 endif (NOT DISABLE_GRAPHICS)
 
@@ -867,17 +899,21 @@ endif (NOT DISABLE_GRAPHICS)
 ### HOMEBREW                                                                                           ###
 ##########################################################################################################
 
-add_library(Umfeld::umfeld-lib ALIAS umfeld-lib)
-add_library(Umfeld::umfeld-lib-interface ALIAS umfeld-lib-interface)
+if(TARGET umfeld-lib AND NOT TARGET Umfeld::umfeld-lib)
+  add_library(Umfeld::umfeld-lib ALIAS umfeld-lib)
+endif()
+if(TARGET umfeld-lib-interface AND NOT TARGET Umfeld::umfeld-lib-interface)
+  add_library(Umfeld::umfeld-lib-interface ALIAS umfeld-lib-interface)
+endif()
 
-# --- install rules (add near the end, before END OF SCRIPT block) ---
+# --- INSTALL + CMake package export ---
 include(CMakePackageConfigHelpers)
 
-# 1) install headers
-install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/include/
-        DESTINATION include)
+# 1) public headers
+install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/include/ DESTINATION include)
+install(DIRECTORY "${GLAD_DIR}/include/"               DESTINATION include)
 
-# 2) install libraries (and export them)
+# 2) libs
 install(TARGETS
     umfeld-lib
     umfeld-lib-interface
@@ -888,7 +924,7 @@ install(TARGETS
     RUNTIME DESTINATION bin
 )
 
-# 3) generate package config files
+# 3) package config files
 set(UMFELD_INSTALL_CMAKEDIR lib/cmake/Umfeld)
 
 write_basic_package_version_file(
@@ -897,64 +933,43 @@ write_basic_package_version_file(
     COMPATIBILITY SameMajorVersion
 )
 
-# a super-lightweight Config file that just includes the exported targets
+# optional helper module to kept 'add_umfeld_libs()' for consumers
+install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/cmake/UmfeldHelpers.cmake
+        DESTINATION ${UMFELD_INSTALL_CMAKEDIR})
+
+# generate a tiny Config that includes exported targets (and helper if you ship it)
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/UmfeldConfig.cmake"
-"include(\"\${CMAKE_CURRENT_LIST_DIR}/UmfeldTargets.cmake\")
-# keep convenient aliases for users
-add_library(Umfeld::umfeld-lib ALIAS umfeld-lib)
-add_library(Umfeld::umfeld-lib-interface ALIAS umfeld-lib-interface)
+    "include(\"\${CMAKE_CURRENT_LIST_DIR}/UmfeldTargets.cmake\")
+    include(\"\${CMAKE_CURRENT_LIST_DIR}/UmfeldHelpers.cmake\")
+    add_library(Umfeld::umfeld-lib ALIAS umfeld-lib)
+    add_library(Umfeld::umfeld-lib-interface ALIAS umfeld-lib-interface)
 ")
 
-# 4) install the export set + Config files
 install(EXPORT UmfeldTargets
         NAMESPACE Umfeld::
         DESTINATION ${UMFELD_INSTALL_CMAKEDIR})
 
 install(FILES
-        "${CMAKE_CURRENT_BINARY_DIR}/UmfeldConfig.cmake"
-        "${CMAKE_CURRENT_BINARY_DIR}/UmfeldConfigVersion.cmake"
-        DESTINATION ${UMFELD_INSTALL_CMAKEDIR})
+  \"${CMAKE_CURRENT_BINARY_DIR}/UmfeldConfig.cmake\"
+  \"${CMAKE_CURRENT_BINARY_DIR}/UmfeldConfigVersion.cmake\"
+  DESTINATION ${UMFELD_INSTALL_CMAKEDIR})
 
-# ---------------- pkg-config (.pc) ----------------
-# public deps: consumers typically need these headers/lib flags when linking dynamically
-set(UMFELD_PKGCONFIG_REQUIRES "sdl3, freetype2, harfbuzz, cairo")
-
-# private deps: only needed when statically linking umfeld or for transitive internals
-set(UMFELD_PKGCONFIG_REQUIRES_PRIVATE
-    "libavcodec, libavformat, libavutil, libswresample, libswscale, portaudio-2.0")
-
-set(UMFELD_PKGCONFIG_LIBS_PRIVATE "")
+# 4) pkg-config (expects packaging/umfeld.pc.in to exist)
+set(UMFELD_PKGCONFIG_REQUIRES        \"sdl3, freetype2, harfbuzz, cairo\")
+set(UMFELD_PKGCONFIG_REQUIRES_PRIVATE \"libavcodec, libavformat, libavutil, libswresample, libswscale, portaudio-2.0\")
+set(UMFELD_PKGCONFIG_LIBS_PRIVATE \"\")
 if(APPLE)
-  # frameworks your lib links against internally
   list(APPEND UMFELD_PKGCONFIG_LIBS_PRIVATE
-    "-framework Cocoa -framework IOKit -framework CoreVideo -framework CoreFoundation"
-    "-framework CoreAudio -framework AudioToolbox -framework AVFoundation -framework CoreMedia"
-    "-framework VideoToolbox")
+    \"-framework Cocoa -framework IOKit -framework CoreVideo -framework CoreFoundation\"
+    \"-framework CoreAudio -framework AudioToolbox -framework AVFoundation -framework CoreMedia\"
+    \"-framework VideoToolbox\")
 endif()
-string(REPLACE ";" " " UMFELD_PKGCONFIG_LIBS_PRIVATE "${UMFELD_PKGCONFIG_LIBS_PRIVATE}")
+string(REPLACE \";\" \" \" UMFELD_PKGCONFIG_LIBS_PRIVATE \"${UMFELD_PKGCONFIG_LIBS_PRIVATE}\")
 
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/packaging/umfeld.pc.in
                ${CMAKE_CURRENT_BINARY_DIR}/umfeld.pc @ONLY)
-
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/umfeld.pc
         DESTINATION lib/pkgconfig)
-        
-# in your top-level CMakeLists.txt, near your other install() calls
-
-# install helper module with the package
-install(FILES
-  ${CMAKE_CURRENT_SOURCE_DIR}/cmake/UmfeldHelpers.cmake
-  DESTINATION ${UMFELD_INSTALL_CMAKEDIR}
-)
-
-# when you generate UmfeldConfig.cmake, make sure it includes the helper:
-file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/UmfeldConfig.cmake"
-"include(\"\${CMAKE_CURRENT_LIST_DIR}/UmfeldTargets.cmake\")
-include(\"\${CMAKE_CURRENT_LIST_DIR}/UmfeldHelpers.cmake\")
-# keep convenient aliases (if you use them)
-add_library(Umfeld::umfeld-lib ALIAS umfeld-lib)
-add_library(Umfeld::umfeld-lib-interface ALIAS umfeld-lib-interface)
-")
 
 ##########################################################################################################
 ### END OF SCRIPT                                                                                      ###
