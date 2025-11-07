@@ -1,5 +1,9 @@
 # RELEASE NOTES
 
+## v2.6.2 (2025-11-02)
+
+- on macOS *Umfeld* can now be installed with [Homebrew](https://brew.sh) ( see [umfeld-examples/Advanced/homebrew](https://codeberg.org/Umfeld/umfeld-examples/src/branch/main/Advanced/homebrew) ).
+
 ## v2.6.1 (2025-11-02)
 
 - hotfix: repaired broken color conversion in PImage
