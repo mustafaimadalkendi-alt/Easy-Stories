@@ -3,7 +3,7 @@ set -euo pipefail
 IFS=$'\n\t'
 
 COMMON_TMP=$(mktemp)
-curl -fsSL "https://raw.githubusercontent.com/${REPO:-dennisppaul/umfeld}/${UMFELD_REF:-main}/installation/common.sh" -o "$COMMON_TMP"
+curl -fsSL "https://codeberg.org/${REPO:-Umfeld/umfeld}/raw/${REF_KIND:-branch}/${UMFELD_REF:-main}/installation/common.sh" -o "$COMMON_TMP"
 # shellcheck source=/dev/null
 . "$COMMON_TMP"
 rm -f "$COMMON_TMP"

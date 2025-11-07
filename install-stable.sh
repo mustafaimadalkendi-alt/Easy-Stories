@@ -3,8 +3,8 @@
 set -euo pipefail
 IFS=$'\n\t'
 
-readonly BASE_URL="https://raw.githubusercontent.com/dennisppaul/umfeld/main/installation"
-readonly UMFELD_VERSION="v2.6.1"
+readonly BASE_URL="https://codeberg.org/Umfeld/umfeld/raw/branch/main/installation"
+readonly UMFELD_VERSION="v2.6.2"
 
 # Always clean up temp files, even on error/CTRL-C
 TMP_DEP=$(mktemp) ; TMP_UMF=$(mktemp)

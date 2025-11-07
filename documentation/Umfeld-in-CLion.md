@@ -29,7 +29,7 @@ if MSYS2 has been installed correctly and the *Quickstart* guide has been follow
 3. in the `Open Project Wizard` just press `OK`, optionally tick the `Reload CMake project on …`
 4. *CLion* now opens all related resources ( if the CMake script is configured correctly )
 5. find the CMake script `CMakeLists.txt` of the project in the `Project` view ( e.g `CMD+1` on macOS )
-6. if necessary open `CMakeLists.txt` and adapt `set(UMFELD_PATH "[PATH_TO_UMFELD_FOLDER]")` to the folder containing *Umfeld* ( e.g the folder cloned from GitHub containing files like `install.sh`, `README.md` etcetera )
+6. if necessary open `CMakeLists.txt` and adapt `set(UMFELD_PATH "[PATH_TO_UMFELD_FOLDER]")` to the folder containing *Umfeld* ( e.g the cloned folder containing files like `install.sh`, `README.md` etcetera )
 7. right-click on `CMakeLists.txt` and select `Load CMake Project` ( or `Reload CMake Project` if CLion already found the script automatically )
 8. build and execute project by selecting `Run > Run 'my_project_name'` from the menu or by simply pressing the play button in the toolbar
 

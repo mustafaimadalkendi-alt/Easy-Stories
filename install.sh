@@ -1,10 +1,5 @@
 #!/usr/bin/env bash
 
-# examples:
-# - install dev branch with '--ref'         : /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/dennisppaul/umfeld/main/install.sh)" -- --ref dev
-# - install dev branch with env var override: UMFELD_REF=dev /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/dennisppaul/umfeld/main/install.sh)"
-# - install specific tag                    : /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/dennisppaul/umfeld/main/install.sh)" -- --ref v2.4.0
-
 set -euo pipefail
 IFS=$'\n\t'
 
@@ -19,12 +14,12 @@ if [[ $# -ge 2 && "$1" == "--ref" ]]; then
   UMFELD_REF="$2"
   shift 2
 fi
-: "${REPO:=dennisppaul/umfeld}"      # allow override via env
+: "${REPO:=Umfeld/umfeld}"      # allow override via env
 : "${UMFELD_REF:=main}"
 
 # --- load common config (builds BASE_URL/BUNDLE_URL) --------------------------
 COMMON_TMP=$(mktemp)
-curl -fsSL "https://raw.githubusercontent.com/${REPO}/${UMFELD_REF}/installation/common.sh" -o "$COMMON_TMP"
+curl -fsSL "https://codeberg.org/${REPO:-Umfeld/umfeld}/raw/${REF_KIND:-branch}/${UMFELD_REF:-main}/installation/common.sh" -o "$COMMON_TMP"
 # shellcheck source=/dev/null
 . "$COMMON_TMP"
 rm -f "$COMMON_TMP"
