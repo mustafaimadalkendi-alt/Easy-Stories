@@ -1,8 +1,8 @@
 /*
- * AudioUtilities
+ * Umfeld
  *
- * This file is part of the *AudioUtilities* library (https://github.com/dennisppaul/AudioUtilities).
- * Copyright (c) 2024 Dennis P Paul
+ * This file is part of the *Umfeld* library (https://codeberg.org/Umfeld/umfeld).
+ * Copyright (c) 2025 Dennis P Paul.
  *
  * This library is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by

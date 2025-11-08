@@ -543,7 +543,7 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
     }
 
     // TODO make this configurable
-    SDL_SetAppMetadata("Umfeld Application", "1.0", "de.dennisppaul.umfeld.application");
+    SDL_SetAppMetadata("Umfeld Application", "1.0", "org.umfeld.application");
 
     for (const umfeld::Subsystem* subsystem: umfeld::subsystems) {
         if (subsystem != nullptr) {
