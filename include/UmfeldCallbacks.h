@@ -54,6 +54,9 @@ bool sdl_event(const SDL_Event& event);
 } // extern "C"
 #endif
 
+class OscMessage;
+
+void oscEvent(const OscMessage message);
 void shutdown();                              // NOTE cannot be `extern "C"` due to conflict with function in `socket.h`
 void audioEvent(const umfeld::PAudio& audio); // NOTE cannot be `extern "C"` due to overloading
 void audioEvent(float& left, float& right);   // NOTE cannot be `extern "C"` due to overloading
@@ -70,6 +73,7 @@ namespace umfeld {
     using FnFloatRef_4   = void(const float&, const float&, float&, float&);
     using FnConstCharPtr = void(const char*);
     using FnSDLEvent     = bool(const SDL_Event& event);
+    using FnOSCEvent     = void(const OscMessage& event);
     void set_settings_callback(FnVoid* f);
     void run_settings_callback();
     void set_arguments_callback(FnStrings* f);
@@ -110,4 +114,6 @@ namespace umfeld {
     void run_dropped_callback(const char* dropped_filedir);
     void set_sdl_event_callback(FnSDLEvent* f);
     bool run_sdl_event_callback(const SDL_Event& event);
+    void set_osc_event_callback(FnOSCEvent* f);
+    void run_osc_event_callback(const OscMessage& message);
 }; // namespace umfeld

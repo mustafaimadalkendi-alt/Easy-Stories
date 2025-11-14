@@ -29,6 +29,7 @@
 #include <any>
 #include <iostream>
 
+#include "UmfeldCallbacks.h"
 #include "ip/UdpSocket.h"
 #include "osc/OscOutboundPacketStream.h"
 #include "osc/OscPacketListener.h"
@@ -215,16 +216,15 @@ public:
             ++arg;
         }
 
-        if (fInstance == nullptr) {
-            std::cerr << "+++ OSC error: no callback instance" << std::endl;
-            return;
+        umfeld::run_osc_event_callback(msg_);
+
+        if (fInstance != nullptr) {
+            // std::cerr << "+++ OSC error: no callback instance" << std::endl;
+            msg_.set_type_tag(msg.TypeTags());
+            (fInstance->*callback_)(msg_);
+            /* also send native message … for debugging */
+            (fInstance->*callback_native)(msg);
         }
-
-        msg_.set_type_tag(msg.TypeTags());
-        (fInstance->*callback_)(msg_);
-
-        /* also send native message … for debugging */
-        (fInstance->*callback_native)(msg);
     }
 
     /* send */
