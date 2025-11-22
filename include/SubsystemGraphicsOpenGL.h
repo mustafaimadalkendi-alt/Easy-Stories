@@ -157,7 +157,24 @@ namespace umfeld {
         PGraphicsOpenGL::OGL_check_error("SUBSYSTEM_GRAPHICS_OPENGL::init(end)");
 
         if (info.sRGB) {
+#if defined(OPENGL_3_3_CORE)
+#ifdef GL_FRAMEBUFFER_SRGB
             glEnable(GL_FRAMEBUFFER_SRGB);
+#endif
+#elif defined(OPENGL_2_0)
+#ifdef GL_FRAMEBUFFER_SRGB
+            glEnable(GL_FRAMEBUFFER_SRGB);
+#elif defined(GL_FRAMEBUFFER_SRGB_EXT)
+            glEnable(GL_FRAMEBUFFER_SRGB_EXT);
+#endif
+#elif defined(OPENGL_ES_3_0)
+            // GLES: only if the extension exists
+#ifdef GL_FRAMEBUFFER_SRGB_EXT
+            glEnable(GL_FRAMEBUFFER_SRGB_EXT);
+#endif
+#else
+#error "Unsupported OpenGL version. Please define OPENGL_3_3_CORE or OPENGL_2_0 or OPENGL_ES_3_0."
+#endif
         }
 
         return true;
