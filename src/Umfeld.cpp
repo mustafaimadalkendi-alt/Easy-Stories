@@ -28,6 +28,7 @@
 
 #include "UmfeldDefines.h"
 #include "Umfeld.h"
+#include "OSC.h"
 #include "PAudio.h"
 #include "UmfeldFunctionsAdditional.h"
 
@@ -62,6 +63,7 @@ UMFELD_FUNC_WEAK bool sdl_event(const SDL_Event& event) {
     LOG_CALLBACK_MSG(umfeld::to_string("default: ", __func__));
     return false;
 }
+UMFELD_FUNC_WEAK void oscEvent(const OscMessage& message) { LOG_CALLBACK_MSG(umfeld::to_string("default: ", __func__)); }
 #endif
 
 namespace umfeld {
@@ -367,6 +369,7 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
     umfeld::set_mouseWheel_callback(mouseWheel);
     umfeld::set_dropped_callback(dropped);
     umfeld::set_sdl_event_callback(sdl_event);
+    umfeld::set_osc_event_callback(oscEvent);
 #else
     // NOTE application is required to set callbacks in `umfeld_set_callbacks()`
     umfeld_set_callbacks();

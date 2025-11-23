@@ -156,6 +156,7 @@ namespace umfeld {
         PGraphicsOpenGL::OGL_query_capabilities(open_gl_capabilities);
         PGraphicsOpenGL::OGL_check_error("SUBSYSTEM_GRAPHICS_OPENGL::init(end)");
 
+        if (info.sRGB) {
 #if defined(OPENGL_3_3_CORE)
 #ifdef GL_FRAMEBUFFER_SRGB
             glEnable(GL_FRAMEBUFFER_SRGB);
@@ -174,6 +175,7 @@ namespace umfeld {
 #else
 #error "Unsupported OpenGL version. Please define OPENGL_3_3_CORE or OPENGL_2_0 or OPENGL_ES_3_0."
 #endif
+        }
 
         return true;
     }

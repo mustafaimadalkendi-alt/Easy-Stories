@@ -24,22 +24,22 @@
 
 namespace umfeld {
     namespace {
-        void            callback_settings_default() {}
-        FnVoid*         callback_settings_fn = callback_settings_default;
-        void            callback_arguments_default(const std::vector<std::string>&) {}
-        FnStrings*      callback_arguments_fn = callback_arguments_default;
-        void            callback_setup_default() {}
-        FnVoid*         callback_setup_fn = callback_setup_default;
-        void            callback_draw_default() {}
-        FnVoid*         callback_draw_fn = callback_draw_default;
-        void            callback_update_default() {}
-        FnVoid*         callback_update_fn = callback_update_default;
-        void            callback_windowResized_default(int, int) {}
-        FnIntInt*       callback_windowResized_fn = callback_windowResized_default;
-        void            callback_post_default() {}
-        FnVoid*         callback_post_fn = callback_post_default;
-        void            callback_shutdown_default() {}
-        FnVoid*         callback_shutdown_fn = callback_shutdown_default;
+        void       callback_settings_default() {}
+        FnVoid*    callback_settings_fn = callback_settings_default;
+        void       callback_arguments_default(const std::vector<std::string>&) {}
+        FnStrings* callback_arguments_fn = callback_arguments_default;
+        void       callback_setup_default() {}
+        FnVoid*    callback_setup_fn = callback_setup_default;
+        void       callback_draw_default() {}
+        FnVoid*    callback_draw_fn = callback_draw_default;
+        void       callback_update_default() {}
+        FnVoid*    callback_update_fn = callback_update_default;
+        void       callback_windowResized_default(int, int) {}
+        FnIntInt*  callback_windowResized_fn = callback_windowResized_default;
+        void       callback_post_default() {}
+        FnVoid*    callback_post_fn = callback_post_default;
+        void       callback_shutdown_default() {}
+        FnVoid*    callback_shutdown_fn = callback_shutdown_default;
         // void            callback_audioEvent_default() {}
         // FnVoid*         callback_audioEvent_fn = callback_audioEvent_default;
         void            callback_audioEventPAudio_default(const PAudio&) {}
@@ -66,6 +66,8 @@ namespace umfeld {
         FnConstCharPtr* callback_dropped_fn = callback_dropped_default;
         bool            callback_sdl_event_default(const SDL_Event&) { return false; }
         FnSDLEvent*     callback_sdl_event_fn = callback_sdl_event_default;
+        void            callback_osc_event_default(const OscMessage&) {}
+        FnOSCEvent*     callback_osc_event_fn = callback_osc_event_default;
     } // namespace
 } // namespace umfeld
 
@@ -113,3 +115,5 @@ void umfeld::set_dropped_callback(FnConstCharPtr* f) { callback_dropped_fn = f ?
 void umfeld::run_dropped_callback(const char* dropped_filedir) { callback_dropped_fn(dropped_filedir); }
 void umfeld::set_sdl_event_callback(FnSDLEvent* f) { callback_sdl_event_fn = f ? f : callback_sdl_event_default; }
 bool umfeld::run_sdl_event_callback(const SDL_Event& event) { return callback_sdl_event_fn(event); }
+void umfeld::set_osc_event_callback(FnOSCEvent* f) { callback_osc_event_fn = f ? f : callback_osc_event_default; }
+void umfeld::run_osc_event_callback(const OscMessage& message) { callback_osc_event_fn(message); }
