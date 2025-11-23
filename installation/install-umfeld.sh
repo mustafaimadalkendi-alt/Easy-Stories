@@ -154,11 +154,11 @@ for d in umfeld umfeld-examples umfeld-libraries; do
 done
 
 # ---- clone -----------------------------------------------------------------
-SILENCE_BRANCH_ADVICE="-c advice.detachedHead=false"
-git $SILENCE_BRANCH_ADVICE clone "${UMFELD_CLONE_ARGS[@]}"      https://codeberg.org/Umfeld/umfeld
-git $SILENCE_BRANCH_ADVICE clone "${EXAMPLES_CLONE_ARGS[@]}"    https://codeberg.org/Umfeld/umfeld-examples
-git $SILENCE_BRANCH_ADVICE clone "${LIBRARIES_CLONE_ARGS[@]}"   https://codeberg.org/Umfeld/umfeld-libraries
-git $SILENCE_BRANCH_ADVICE clone "${ARDUINO_CLONE_ARGS[@]}"     https://codeberg.org/Umfeld/umfeld-arduino
+GIT_CLONE_CMD="git -c advice.detachedHead=false clone"
+$GIT_CLONE_CMD "${UMFELD_CLONE_ARGS[@]}"      https://codeberg.org/Umfeld/umfeld
+$GIT_CLONE_CMD "${EXAMPLES_CLONE_ARGS[@]}"    https://codeberg.org/Umfeld/umfeld-examples
+$GIT_CLONE_CMD "${LIBRARIES_CLONE_ARGS[@]}"   https://codeberg.org/Umfeld/umfeld-libraries
+$GIT_CLONE_CMD "${ARDUINO_CLONE_ARGS[@]}"     https://codeberg.org/Umfeld/umfeld-arduino
 
 echo "-------------------------------"
 echo "--- download complete"
