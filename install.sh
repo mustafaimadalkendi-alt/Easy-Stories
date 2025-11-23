@@ -9,11 +9,20 @@ if ! command -v curl >/dev/null 2>&1; then
   exit 1
 fi
 
-# --- optional: parse --ref <ref> before loading common.sh ---------------------
+# --- optional: parse ref before loading common.sh -----------------------------
+# supported:
+#   ./install.sh --ref v2.6.3
+#   ./install.sh v2.6.3
+#   bash -c "$(curl -fsSL .../install.sh)" _ v2.6.3
 if [[ $# -ge 2 && "$1" == "--ref" ]]; then
   UMFELD_REF="$2"
   shift 2
+elif [[ $# -ge 1 && "$1" != "--" && "$1" != "-" && "$1" != -* ]]; then
+  # first non-option positional argument is treated as ref
+  UMFELD_REF="$1"
+  shift 1
 fi
+
 : "${REPO:=Umfeld/umfeld}"      # allow override via env
 : "${UMFELD_REF:=main}"
 
