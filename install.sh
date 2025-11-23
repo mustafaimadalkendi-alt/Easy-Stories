@@ -13,7 +13,7 @@ fi
 # supported:
 #   ./install.sh --ref feature-branch
 #   ./install.sh --tag v2.6.3
-#   ./install.sh v2.6.3          # treated as tag
+#   ./install.sh v2.6.3          # treated as tag (release)
 #   bash -c "$(curl -fsSL .../install.sh)" _ v2.6.3
 
 if [[ $# -ge 2 && "$1" == "--ref" ]]; then
@@ -31,15 +31,10 @@ elif [[ $# -ge 1 && "$1" != "--" && "$1" != "-" && "$1" != -* ]]; then
   shift 1
 fi
 
-: "${REPO:=Umfeld/umfeld}"      # allow override via env
-: "${UMFELD_REF:=main}"
-: "${REF_KIND:=branch}"
-
-# --- load common config (builds BASE_URL/BUNDLE_URL) --------------------------
+# --- load common config from main (defines BASE_URL/BUNDLE_URL using UMFELD_REF/REF_KIND) ---
 COMMON_TMP=$(mktemp)
-SCRIPT_URL="https://codeberg.org/${REPO:-Umfeld/umfeld}/raw/${REF_KIND:-branch}/${UMFELD_REF:-main}/installation/"
-curl -fsSL "$SCRIPT_URL/common.sh" -o "$COMMON_TMP"
-# curl -fsSL "https://codeberg.org/${REPO:-Umfeld/umfeld}/raw/${REF_KIND:-branch}/${UMFELD_REF:-main}/installation/common.sh" -o "$COMMON_TMP"
+COMMON_URL="https://codeberg.org/Umfeld/umfeld/raw/branch/main/installation/common.sh"
+curl -fsSL "$COMMON_URL" -o "$COMMON_TMP"
 # shellcheck source=/dev/null
 . "$COMMON_TMP"
 rm -f "$COMMON_TMP"
@@ -121,7 +116,7 @@ echo "-------------------------------"
 echo "--- installing dependencies"
 echo "-------------------------------"
 echo 
-echo "--- script URL: $SCRIPT_URL" 
+echo "--- common URL: $COMMON_URL" 
 echo "--- base URL  : $BASE_URL" 
 fetch "${BASE_URL}/install-dependencies.sh" "$TMP_DEP"
 run_script "$TMP_DEP"
