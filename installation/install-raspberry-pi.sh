@@ -23,15 +23,89 @@ apt_run update
 apt_run -f install
 
 # --- Base toolchain & deps ----------------------------------------------------
+
+# TODO unify + clean up install mechanism(s)
+
 log "--- installing base dependencies"
 apt_run install --no-install-recommends \
-  build-essential git cmake ninja-build curl pkg-config \
-  libx11-dev libegl1-mesa-dev libgles2-mesa-dev \
-  ffmpeg libavcodec-dev libavformat-dev libavutil-dev \
-  libswscale-dev libavdevice-dev \
-  libharfbuzz-dev libfreetype6-dev librtmidi-dev \
-  libglm-dev portaudio19-dev libcairo2-dev libcurl4-openssl-dev libncurses-dev \
-  libdrm-dev libgbm-dev libudev-dev libegl-dev libgl-dev
+  build-essential \
+  git \
+  cmake \
+  ninja-build \
+  curl \
+  pkg-config \
+  libx11-dev \
+  libegl1-mesa-dev \
+  libgles2-mesa-dev \
+  ffmpeg \
+  libavcodec-dev \
+  libavformat-dev \
+  libavutil-dev \
+  libswscale-dev \
+  libavdevice-dev \
+  libharfbuzz-dev \
+  libfreetype6-dev \
+  librtmidi-dev \
+  libglm-dev \
+  portaudio19-dev \
+  libcairo2-dev \
+  libcurl4-openssl-dev \
+  libncurses-dev \
+  libdrm-dev \
+  libgbm-dev \
+  libudev-dev \
+  libegl-dev \
+  libgl-dev
+
+SDL_BUILD_DEPS=(
+#  build-essential
+#  git
+#  cmake
+#  ninja-build
+#  curl
+#  pkg-config
+#  libx11-dev
+#  libegl1-mesa-dev
+#  libgles2-mesa-dev
+  libxext-dev
+  libxrandr-dev
+  libxcursor-dev
+  libxi-dev
+  libxinerama-dev
+#  libdrm-dev
+#  libgbm-dev
+  libxfixes-dev
+  libxss-dev
+  libxtst-dev
+  libasound2-dev
+  libpulse-dev
+  libaudio-dev
+  libfribidi-dev
+  libjack-dev
+  libsndio-dev
+  libdbus-1-dev
+  libibus-1.0-dev
+#  libudev-dev
+  libpipewire-0.3-dev
+  libdecor-0-dev
+  liburing-dev
+  libxkbcommon-dev
+  wayland-protocols
+)
+
+apt_install_if_available(){
+  for pkg in "$@"; do
+    if apt-cache show "$pkg" >/dev/null 2>&1; then
+      log "--- installing $pkg"
+      apt_run install --no-install-recommends "$pkg"
+    else
+      log "--- skipping $pkg (not available)"
+    fi
+  done
+}
+
+log "--- installing base dependencies"
+apt_install_if_available "${SDL_BUILD_DEPS[@]}"
 
 hash -r
 

@@ -28,6 +28,9 @@ pacman -Syu --noconfirm || true
 # and run this script again; it's safe and idempotent.
 
 # --- Base toolchain & core deps ----------------------------------------------
+
+# TODO unify + clean up install mechanism(s)
+
 log "--- installing base toolchain and core dependencies"
 pacman -S --noconfirm --needed \
   ucrt64/mingw-w64-ucrt-x86_64-toolchain \
@@ -37,6 +40,25 @@ pacman -S --noconfirm --needed \
   ucrt64/mingw-w64-ucrt-x86_64-curl \
   ucrt64/mingw-w64-ucrt-x86_64-mesa \
   ucrt64/mingw-w64-ucrt-x86_64-pkgconf
+
+WIN_CANDIDATES=(
+  ucrt64/mingw-w64-ucrt-x86_64-libusb
+  ucrt64/mingw-w64-ucrt-x86_64-libdrm
+  ucrt64/mingw-w64-ucrt-x86_64-libgbm
+  ucrt64/mingw-w64-ucrt-x86_64-libxkbcommon
+  ucrt64/mingw-w64-ucrt-x86_64-vulkan-headers
+  ucrt64/mingw-w64-ucrt-x86_64-pipewire
+)
+
+log "--- attempting to install additional (best-effort)"
+for pkg in "${WIN_CANDIDATES[@]}"; do
+  if pacman -Si "$pkg" >/dev/null 2>&1; then
+    log "--- installing $pkg"
+    pacman -S --noconfirm --needed "$pkg"
+  else
+    log "--- skipping $pkg (not available in this MSYS2 DB)"
+  fi
+done
 
 # --- Umfeld deps --------------------------------------------------------------
 log "--- installing Umfeld dependencies"

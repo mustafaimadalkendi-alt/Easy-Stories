@@ -25,16 +25,83 @@ log "--- updating pacman"
 sudo pacman -Syu --noconfirm
 
 # --- Base toolchain & deps (idempotent)
+
+# TODO unify + clean up install mechanism(s)
+
+#log "--- installing dependencies (Arch Linux)"
+#sudo pacman -S --noconfirm --needed \
+#  base-devel git clang cmake ninja pkgconf curl \
+#  mesa libxext libxrandr libxcursor libxi libxinerama \
+#  wayland libxkbcommon wayland-protocols
+
+ARCH_PKGS=(
+  base-devel
+  git
+  clang
+  cmake
+  ninja
+  pkgconf
+  curl
+  mesa
+  libxext
+  libxrandr
+  libxcursor
+  libxi
+  libxinerama
+  wayland
+  libxkbcommon
+  wayland-protocols
+  mesa-utils
+#  ffmpeg
+#  harfbuzz
+#  freetype2
+#  rtmidi
+#  glm
+#  portaudio
+#  cairo
+#  libcurl-gnutls
+#  ncurses
+# NOTE ^^^ these are installed later as umfeld deps
+  alsa-lib
+  hidapi
+  ibus
+  jack
+  libdecor
+  libpulse
+  libusb
+  libxfixes
+  libxrender
+  libxss
+  libxtst
+  libdrm
+  libgbm
+  vulkan-headers
+  vulkan-tools
+  pipewire
+  sndio
+)
+
 log "--- installing dependencies (Arch Linux)"
-sudo pacman -S --noconfirm --needed \
-  base-devel git clang cmake ninja pkgconf curl \
-  mesa libxext libxrandr libxcursor libxi libxinerama \
-  wayland libxkbcommon wayland-protocols
+for pkg in "${ARCH_PKGS[@]}"; do
+  if pacman -Si "$pkg" >/dev/null 2>&1; then
+    log "--- installing $pkg"
+    sudo pacman -S --noconfirm --needed "$pkg"
+  else
+    log "--- skipping $pkg (not in repo)"
+  fi
+done
 
 log "--- installing umfeld dependencies"
 sudo pacman -S --noconfirm --needed \
-  ffmpeg harfbuzz freetype2 rtmidi glm portaudio cairo \
-  libcurl-gnutls ncurses
+  ffmpeg \
+  harfbuzz \
+  freetype2 \
+  rtmidi \
+  glm \
+  portaudio \
+  cairo \
+  libcurl-gnutls \
+  ncurses
 
 hash -r
 

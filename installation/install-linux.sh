@@ -35,21 +35,89 @@ log "--- upgrading system (dist-upgrade)"
 sudo apt-get dist-upgrade -y || sudo apt-get -f install -y
 
 # --- Base toolchain & deps ----------------------------------------------------
+
+# TODO unify + clean up install mechanism(s)
+
 log "--- installing dependencies (Debian/Ubuntu)"
-# TODO consider dropping clang package to increase install speed?
-# TODO removed 'clang' temporarily
-sudo apt-get install -y --no-install-recommends \
-  build-essential git cmake ninja-build curl pkg-config \
-  libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxinerama-dev \
-  libgl1-mesa-dev libglu1-mesa-dev \
-  libwayland-dev libxkbcommon-dev wayland-protocols \
+
+## TODO consider dropping clang package to increase install speed?
+## TODO removed 'clang' temporarily
+#sudo apt-get install -y --no-install-recommends \
+#  build-essential git cmake ninja-build curl pkg-config \
+#  libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxinerama-dev \
+#  libgl1-mesa-dev libglu1-mesa-dev \
+#  libwayland-dev libxkbcommon-dev wayland-protocols \
+#  mesa-utils
+
+SDL_BUILD_DEPS=(
+  build-essential
+  git
+  cmake
+  ninja-build
+  curl
+  pkg-config
+  libx11-dev
+  libxext-dev
+  libxrandr-dev
+  libxcursor-dev
+  libxi-dev
+  libxinerama-dev
+  libgl1-mesa-dev
+  libglu1-mesa-dev
+  libgles2-mesa-dev
+  libegl1-mesa-dev
+  libxfixes-dev
+  libxss-dev
+  libxtst-dev
+  libdrm-dev
+  libgbm-dev
+  libusb-1.0-0-dev
+  libasound2-dev
+  libpulse-dev
+  libaudio-dev
+  libfribidi-dev
+  libjack-dev
+  libsndio-dev
+  libdbus-1-dev
+  libibus-1.0-dev
+  libudev-dev
+  libpipewire-0.3-dev
+  libdecor-0-dev
+  liburing-dev
+  libxkbcommon-dev
+  wayland-protocols
   mesa-utils
+)
+
+apt_install_if_available(){
+  for pkg in "$@"; do
+    if apt-cache show "$pkg" >/dev/null 2>&1; then
+      log "--- installing $pkg"
+      sudo apt-get install -y --no-install-recommends "$pkg"
+    else
+      log "--- skipping $pkg (not available)"
+    fi
+  done
+}
+
+apt_install_if_available "${SDL_BUILD_DEPS[@]}"
 
 log "--- installing 'umfeld' dependencies"
 sudo apt-get install -y --no-install-recommends \
-  ffmpeg libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libavdevice-dev \
-  libharfbuzz-dev libfreetype6-dev librtmidi-dev libglm-dev portaudio19-dev \
-  libcairo2-dev libcurl4-openssl-dev libncurses-dev
+  ffmpeg \
+  libavcodec-dev \
+  libavformat-dev \
+  libavutil-dev \
+  libswscale-dev \
+  libavdevice-dev \
+  libharfbuzz-dev \
+  libfreetype6-dev \
+  librtmidi-dev \
+  libglm-dev \
+  portaudio19-dev \
+  libcairo2-dev \
+  libcurl4-openssl-dev \
+  libncurses-dev
 
 hash -r
 
