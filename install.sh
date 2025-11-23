@@ -38,7 +38,6 @@ fi
 # --- load common config (builds BASE_URL/BUNDLE_URL) --------------------------
 COMMON_TMP=$(mktemp)
 SCRIPT_URL="https://codeberg.org/${REPO:-Umfeld/umfeld}/raw/${REF_KIND:-branch}/${UMFELD_REF:-main}/installation/"
-echo "--- script URL: $SCRIPT_URL" 
 curl -fsSL "$SCRIPT_URL/common.sh" -o "$COMMON_TMP"
 # curl -fsSL "https://codeberg.org/${REPO:-Umfeld/umfeld}/raw/${REF_KIND:-branch}/${UMFELD_REF:-main}/installation/common.sh" -o "$COMMON_TMP"
 # shellcheck source=/dev/null
@@ -122,6 +121,8 @@ echo "-------------------------------"
 echo "--- installing dependencies"
 echo "-------------------------------"
 echo 
+echo "--- script URL: $SCRIPT_URL" 
+echo "--- base URL  : $BASE_URL" 
 fetch "${BASE_URL}/install-dependencies.sh" "$TMP_DEP"
 run_script "$TMP_DEP"
 echo
