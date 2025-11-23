@@ -154,11 +154,10 @@ for d in umfeld umfeld-examples umfeld-libraries; do
 done
 
 # ---- clone -----------------------------------------------------------------
-GIT_CLONE_CMD="git -c advice.detachedHead=false clone"
-$GIT_CLONE_CMD "${UMFELD_CLONE_ARGS[@]}"      https://codeberg.org/Umfeld/umfeld
-$GIT_CLONE_CMD "${EXAMPLES_CLONE_ARGS[@]}"    https://codeberg.org/Umfeld/umfeld-examples
-$GIT_CLONE_CMD "${LIBRARIES_CLONE_ARGS[@]}"   https://codeberg.org/Umfeld/umfeld-libraries
-$GIT_CLONE_CMD "${ARDUINO_CLONE_ARGS[@]}"     https://codeberg.org/Umfeld/umfeld-arduino
+git clone "${UMFELD_CLONE_ARGS[@]}"      https://codeberg.org/Umfeld/umfeld
+git clone "${EXAMPLES_CLONE_ARGS[@]}"    https://codeberg.org/Umfeld/umfeld-examples
+git clone "${LIBRARIES_CLONE_ARGS[@]}"   https://codeberg.org/Umfeld/umfeld-libraries
+git clone "${ARDUINO_CLONE_ARGS[@]}"     https://codeberg.org/Umfeld/umfeld-arduino
 
 echo "-------------------------------"
 echo "--- download complete"
@@ -181,7 +180,6 @@ RUN_DURATION=3
 
 cd $REL_PATH
 cmake -B build ; cmake --build build
-
 
 # start and capture PID (send stdout/stderr somewhere predictable; nohup defaults to nohup.out)
 nohup "$EXECUTABLE" > /dev/null 2> /dev/tty &
