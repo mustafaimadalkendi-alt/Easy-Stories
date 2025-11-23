@@ -11,24 +11,36 @@ fi
 
 # --- optional: parse ref before loading common.sh -----------------------------
 # supported:
-#   ./install.sh --ref v2.6.3
-#   ./install.sh v2.6.3
+#   ./install.sh --ref feature-branch
+#   ./install.sh --tag v2.6.3
+#   ./install.sh v2.6.3          # treated as tag
 #   bash -c "$(curl -fsSL .../install.sh)" _ v2.6.3
+
 if [[ $# -ge 2 && "$1" == "--ref" ]]; then
   UMFELD_REF="$2"
+  REF_KIND=branch
+  shift 2
+elif [[ $# -ge 2 && "$1" == "--tag" ]]; then
+  UMFELD_REF="$2"
+  REF_KIND=tag
   shift 2
 elif [[ $# -ge 1 && "$1" != "--" && "$1" != "-" && "$1" != -* ]]; then
-  # first non-option positional argument is treated as ref
+  # first non-option positional argument is treated as tag (release)
   UMFELD_REF="$1"
+  REF_KIND=tag
   shift 1
 fi
 
 : "${REPO:=Umfeld/umfeld}"      # allow override via env
 : "${UMFELD_REF:=main}"
+: "${REF_KIND:=branch}"
 
 # --- load common config (builds BASE_URL/BUNDLE_URL) --------------------------
 COMMON_TMP=$(mktemp)
-curl -fsSL "https://codeberg.org/${REPO:-Umfeld/umfeld}/raw/${REF_KIND:-branch}/${UMFELD_REF:-main}/installation/common.sh" -o "$COMMON_TMP"
+SCRIPT_URL="https://codeberg.org/${REPO:-Umfeld/umfeld}/raw/${REF_KIND:-branch}/${UMFELD_REF:-main}/installation/"
+echo "--- script URL: $SCRIPT_URL" 
+curl -fsSL "$SCRIPT_URL/common.sh" -o "$COMMON_TMP"
+# curl -fsSL "https://codeberg.org/${REPO:-Umfeld/umfeld}/raw/${REF_KIND:-branch}/${UMFELD_REF:-main}/installation/common.sh" -o "$COMMON_TMP"
 # shellcheck source=/dev/null
 . "$COMMON_TMP"
 rm -f "$COMMON_TMP"
