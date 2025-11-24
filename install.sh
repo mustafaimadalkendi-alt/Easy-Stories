@@ -55,13 +55,13 @@ print_umfeld_logotype
 #   ./install.sh v2.6.3                                   # treated as tag (release)
 #   bash -c "$(curl -fsSL .../install.sh)" --tag v2.6.0   # remote
 
-# echo "---"
-# echo -n "--- args            : "
-# for arg in "$@"; do
-#     echo "$arg"
-#     echo -n "---                   "
-# done
-# echo
+echo "---"
+echo -n "--- args            : "
+for arg in "$@"; do
+    echo "$arg"
+    echo -n "---                   "
+done
+echo
 
 echo
 if [[ $# -ge 1 && "$1" == "--latest" ]]; then
