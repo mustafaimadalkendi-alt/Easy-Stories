@@ -65,13 +65,22 @@ fi
 
 # ---- confirm/install-dir ----------------------------------------------------
 if [[ "$AUTO_YES" == false ]]; then
-  countdown=10
+  countdown=20
   confirm=""
-
-  printf "Install Umfeld into: '%s' ? [Y/n]\n" "$TARGET_DIR"
+  
+  printf "this script will download the Umfeld repositories:\n\n"
+  printf "    umfeld\n"
+  printf "    umfeld-examples\n"
+  printf "    umfeld-libraries\n"
+  printf "    umfeld-arduino\n\n"
+  printf "into this folder:\n\n"
+  printf "    '%s'\n\n" "$(pwd)"
+  
+  printf "press 'n' to enter a different absolute installation path, 'y' to continue, or wait %d seconds... " "$countdown"
+  printf "\n\n"
 
   while [ $countdown -gt 0 ]; do
-    printf "\rwaiting %2d seconds... (Y/n) " "$countdown"
+    printf "\rcontinuing in %2d seconds... (Y/n) " "$countdown"
 
     # wait 1s for a single keypress (no Enter needed)
     if read -r -t 1 -n 1 key; then
@@ -200,6 +209,7 @@ RUN_DURATION=3
 
 cd $REL_PATH
 cmake -B build ; cmake --build build
+
 
 # start and capture PID (send stdout/stderr somewhere predictable; nohup defaults to nohup.out)
 nohup "$EXECUTABLE" > /dev/null 2> /dev/tty &
