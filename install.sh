@@ -76,25 +76,25 @@ if [[ $# -ge 1 && "$1" == "--latest" ]]; then
   UMFELD_REF="$LATEST_TAG"
   REF_KIND=tag
   shift 1
-  echo "Version: $UMFELD_REF ( latest release )"
+  echo "version: $UMFELD_REF ( latest release )"
 elif [[ $# -ge 2 && "$1" == "--branch" ]]; then
   UMFELD_REF="$2"
   REF_KIND=branch
   shift 2
-  echo "Version: branch ($UMFELD_REF)"
+  echo "version: branch ($UMFELD_REF)"
 elif [[ $# -ge 2 && "$1" == "--tag" ]]; then
   UMFELD_REF="$2"
   REF_KIND=tag
   shift 2
-  echo "Version: $UMFELD_REF"
+  echo "version: $UMFELD_REF"
 elif [[ $# -ge 1 && "$1" != "--" && "$1" != "-" && "$1" != -* ]]; then
   # first non-option positional argument is treated as tag (release)
   UMFELD_REF="$1"
   REF_KIND=tag
   shift 1
-  echo "Version: $UMFELD_REF"
+  echo "version: $UMFELD_REF"
 else
-  echo "Version: current development"
+  echo "version: current development"
 fi
 
 # --- load common config from main (defines BASE_URL/BUNDLE_URL using UMFELD_REF/REF_KIND) ---
@@ -131,12 +131,48 @@ run_script() {
   bash "$path"
 }
 
-echo 
-echo "⚠️ IMPORTANT ⚠️"
-echo "this script will download the umfeld repositories into this folder:"
-echo "'$(pwd)'"
-echo 
-sleep 3
+# --- installation warning -----------------------------------------------------
+
+countdown=10
+confirm=""
+
+printf "\n⚠️  IMPORTANT ⚠️\n\n"
+printf "this script will download the Umfeld repositories:\n\n"
+printf "    umfeld\n"
+printf "    umfeld-examples\n"
+printf "    umfeld-libraries\n"
+printf "    umfeld-arduino\n\n"
+printf "into this folder:\n\n"
+printf "    '%s'\n\n" "$(pwd)"
+
+printf "press 'n' to cancel, 'y' to continue, or wait %d seconds... " "$countdown"
+printf "\n\n"
+
+while [ $countdown -gt 0 ]; do
+    printf "\rcontinuing in %2d seconds... (Y/n) " "$countdown"
+    if read -r -t 1 -n 1 key; then
+        case "$key" in
+          "")  confirm="y"; break ;;   # <-- ENTER = yes
+          [Yy]) confirm="y"; break ;;
+          [Nn]) confirm="n"; break ;;
+        esac
+    fi
+    countdown=$((countdown - 1))
+done
+
+# default if timeout and no key was pressed
+if [ -z "$confirm" ]; then
+    confirm="y"
+fi
+
+printf "\n"
+
+if [ "$confirm" = "n" ]; then
+    printf "\ninstallation cancelled\n\n"
+    exit 0
+fi
+
+# --- installation -------------------------------------------------------------
 
 echo
 echo "-------------------------------"

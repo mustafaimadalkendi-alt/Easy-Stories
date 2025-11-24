@@ -3,12 +3,26 @@
 set -euo pipefail
 IFS=$'\n\t'
 
-echo "⚠️ IMPORTANT ⚠️"
-echo "on Windows ( MSYS2 UCRT64 ), the console might close when running the script above."
-echo "this is expected behavior ( part of the self-updating process )."
-echo "just run the script again. it should work fine the second time."
-echo
-sleep 2
+# --- installation warning -----------------------------------------------------
+
+countdown=10
+confirm=""
+
+printf "\n⚠️  IMPORTANT ⚠️\n\n"
+printf "on Windows ( MSYS2 UCRT64 ), the console might close when running the script above. "
+printf "this is expected behavior and part of the self-updating process. "
+printf "if this happens, just run the script again. it should work fine the second time.\n\n"
+while [ $countdown -gt 0 ]; do
+    printf "\rpress 'RETURN' to continue or wait %2d seconds..." "$countdown"
+    if read -r -t 1 -n 1 key; then
+        case "$key" in
+          "")  break ;;   # <-- ENTER = yes
+        esac
+    fi
+    countdown=$((countdown - 1))
+done
+
+printf "\n"
 
 log(){ printf "%s\n" "$*"; }
 

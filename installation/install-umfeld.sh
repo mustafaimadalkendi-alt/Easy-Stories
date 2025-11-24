@@ -65,13 +65,33 @@ fi
 
 # ---- confirm/install-dir ----------------------------------------------------
 if [[ "$AUTO_YES" == false ]]; then
-  printf "Install Umfeld into: '%s' ? [Y/n] ( waiting for 20sec )" "$TARGET_DIR"
-  if read -r -t 20 confirm; then
-    confirm=$(printf "%s" "${confirm:-}" | tr '[:upper:]' '[:lower:]')
-  else
+  countdown=10
+  confirm=""
+
+  printf "Install Umfeld into: '%s' ? [Y/n]\n" "$TARGET_DIR"
+
+  while [ $countdown -gt 0 ]; do
+    printf "\rwaiting %2d seconds... (Y/n) " "$countdown"
+
+    # wait 1s for a single keypress (no Enter needed)
+    if read -r -t 1 -n 1 key; then
+      case "$key" in
+        "")    confirm="y"; break ;;          # Enter → yes
+        [Yy])  confirm="y"; break ;;
+        [Nn])  confirm="n"; break ;;
+        *)     ;;                             # ignore other keys
+      esac
+    fi
+
+    countdown=$((countdown - 1))
+  done
+
+  # default to yes if nothing pressed until timeout
+  if [ -z "$confirm" ]; then
     confirm="y"
-    echo    # move to next line after timeout
   fi
+
+  printf "\n"
 
   if [[ "$confirm" =~ ^(n|no)$ ]]; then
     # -e (readline) if available on this bash
