@@ -16,7 +16,18 @@ fi
 #   ./install.sh v2.6.3          # treated as tag (release)
 #   bash -c "$(curl -fsSL .../install.sh)" _ v2.6.3
 
-if [[ $# -ge 2 && "$1" == "--ref" ]]; then
+if [[ $# -ge 1 && "$1" == "--latest" ]]; then
+  REPO_URL="https://codeberg.org/Umfeld/umfeld-arduino.git"
+  LATEST_TAG=$(
+    git ls-remote --tags "$REPO_URL" \
+    | awk '{print $2}' \
+    | sed -e 's#refs/tags/##' -e 's#\^{}##' \
+    | sort -u -V \
+    | tail -n 1
+  )
+  echo "Latest tag is: $LATEST_TAG"
+  UMFELD_REF="$LATEST_TAG"
+elif [[ $# -ge 2 && "$1" == "--ref" ]]; then
   UMFELD_REF="$2"
   REF_KIND=branch
   shift 2
