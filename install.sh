@@ -9,83 +9,7 @@ if ! command -v curl >/dev/null 2>&1; then
   exit 1
 fi
 
-# --- optional: parse ref before loading common.sh -----------------------------
-echo "---"
-echo -n "--- args            : "
-for arg in "$@"; do
-    echo "$arg"
-    echo -n "---                   "
-done
-echo
-# supported:
-#   ./install.sh --ref feature-branch
-#   ./install.sh --tag v2.6.3
-#   ./install.sh v2.6.3                                   # treated as tag (release)
-#   bash -c "$(curl -fsSL .../install.sh)" --tag v2.6.0   # remote
-
-if [[ $# -ge 1 && "$1" == "--latest" ]]; then
-  REPO_URL="https://codeberg.org/Umfeld/umfeld-arduino.git"
-  LATEST_TAG=$(
-    git ls-remote --tags "$REPO_URL" \
-    | awk '{print $2}' \
-    | sed -e 's#refs/tags/##' -e 's#\^{}##' \
-    | sort -u -V \
-    | tail -n 1
-  )
-  echo "--- latest tag is   : $LATEST_TAG"
-  UMFELD_REF="$LATEST_TAG"
-  REF_KIND=tag
-  shift 1
-  echo "--- getting tag     : $UMFELD_REF"
-elif [[ $# -ge 2 && "$1" == "--ref" ]]; then
-  UMFELD_REF="$2"
-  REF_KIND=branch
-  shift 2
-elif [[ $# -ge 2 && "$1" == "--tag" ]]; then
-  UMFELD_REF="$2"
-  REF_KIND=tag
-  shift 2
-  echo "--- getting tag     : $UMFELD_REF"
-elif [[ $# -ge 1 && "$1" != "--" && "$1" != "-" && "$1" != -* ]]; then
-  # first non-option positional argument is treated as tag (release)
-  UMFELD_REF="$1"
-  REF_KIND=tag
-  shift 1
-fi
-
-# --- load common config from main (defines BASE_URL/BUNDLE_URL using UMFELD_REF/REF_KIND) ---
-COMMON_TMP=$(mktemp)
-COMMON_URL="https://codeberg.org/Umfeld/umfeld/raw/branch/main/installation/common.sh"
-curl -fsSL "$COMMON_URL" -o "$COMMON_TMP"
-# shellcheck source=/dev/null
-. "$COMMON_TMP"
-rm -f "$COMMON_TMP"
-
-echo "--- environment vars: UMFELD_REF $UMFELD_REF"
-echo "---                   REF_KIND   $REF_KIND"
-echo "---                   COMMON_URL $COMMON_URL"
-
-# --- temp files + cleanup -----------------------------------------------------
-TMP_DEP=$(mktemp)
-TMP_UMF=$(mktemp)
-cleanup() { rm -f "$TMP_DEP" "$TMP_UMF"; }
-trap cleanup EXIT
-
-fetch() {
-  local url=$1 out=$2
-  curl --fail --show-error --silent --location \
-       --connect-timeout 10 --max-time 300 \
-       --retry 3 --retry-delay 2 --retry-connrefused \
-       -o "$out" "$url"
-  [[ -s "$out" ]] || { echo "ERROR: downloaded file is empty: $url" >&2; exit 1; }
-  head -n1 "$out" | grep -qE '^#!' || { echo "ERROR: not a script (missing shebang): $url" >&2; exit 1; }
-}
-
-run_script() {
-  local path=$1
-  hash -r
-  bash "$path"
-}
+# --- print logotype -----------------------------------------------------------
 
 print_umfeld_logotype() {
     cat <<'EOF'
@@ -124,18 +48,95 @@ EOF
 
 print_umfeld_logotype
 
+# --- parse ref before loading common.sh ---------------------------------------
+# supported:
+#   ./install.sh --branch feature-branch
+#   ./install.sh --tag v2.6.3
+#   ./install.sh v2.6.3                                   # treated as tag (release)
+#   bash -c "$(curl -fsSL .../install.sh)" --tag v2.6.0   # remote
+
+# echo "---"
+# echo -n "--- args            : "
+# for arg in "$@"; do
+#     echo "$arg"
+#     echo -n "---                   "
+# done
+# echo
+
+echo
+if [[ $# -ge 1 && "$1" == "--latest" ]]; then
+  REPO_URL="https://codeberg.org/Umfeld/umfeld-arduino.git"
+  LATEST_TAG=$(
+    git ls-remote --tags "$REPO_URL" \
+    | awk '{print $2}' \
+    | sed -e 's#refs/tags/##' -e 's#\^{}##' \
+    | sort -u -V \
+    | tail -n 1
+  )
+  UMFELD_REF="$LATEST_TAG"
+  REF_KIND=tag
+  shift 1
+  echo "Version: $UMFELD_REF ( latest release )"
+elif [[ $# -ge 2 && "$1" == "--branch" ]]; then
+  UMFELD_REF="$2"
+  REF_KIND=branch
+  shift 2
+  echo "Version: branch ($UMFELD_REF)"
+elif [[ $# -ge 2 && "$1" == "--tag" ]]; then
+  UMFELD_REF="$2"
+  REF_KIND=tag
+  shift 2
+  echo "Version: $UMFELD_REF"
+elif [[ $# -ge 1 && "$1" != "--" && "$1" != "-" && "$1" != -* ]]; then
+  # first non-option positional argument is treated as tag (release)
+  UMFELD_REF="$1"
+  REF_KIND=tag
+  shift 1
+  echo "Version: $UMFELD_REF"
+else
+  echo "Version: current development"
+fi
+
+# --- load common config from main (defines BASE_URL/BUNDLE_URL using UMFELD_REF/REF_KIND) ---
+COMMON_TMP=$(mktemp)
+COMMON_URL="https://codeberg.org/Umfeld/umfeld/raw/branch/main/installation/common.sh"
+curl -fsSL "$COMMON_URL" -o "$COMMON_TMP"
+# shellcheck source=/dev/null
+. "$COMMON_TMP"
+rm -f "$COMMON_TMP"
+
+# echo "--- environment vars: UMFELD_REF $UMFELD_REF"
+# echo "---                   REF_KIND   $REF_KIND"
+# echo "---                   COMMON_URL $COMMON_URL"
+
+# --- temp files + cleanup -----------------------------------------------------
+TMP_DEP=$(mktemp)
+TMP_UMF=$(mktemp)
+cleanup() { rm -f "$TMP_DEP" "$TMP_UMF"; }
+trap cleanup EXIT
+
+fetch() {
+  local url=$1 out=$2
+  curl --fail --show-error --silent --location \
+       --connect-timeout 10 --max-time 300 \
+       --retry 3 --retry-delay 2 --retry-connrefused \
+       -o "$out" "$url"
+  [[ -s "$out" ]] || { echo "ERROR: downloaded file is empty: $url" >&2; exit 1; }
+  head -n1 "$out" | grep -qE '^#!' || { echo "ERROR: not a script (missing shebang): $url" >&2; exit 1; }
+}
+
+run_script() {
+  local path=$1
+  hash -r
+  bash "$path"
+}
+
 echo 
 echo "⚠️ IMPORTANT ⚠️"
 echo "this script will download the umfeld repositories into this folder:"
 echo "'$(pwd)'"
 echo 
-sleep 2
-echo "⚠️ IMPORTANT ⚠️"
-echo "on Windows ( MSYS2 UCRT64 ), the console might close when running the script above."
-echo "this is expected behavior ( part of the self-updating process )."
-echo "just run the script again. it should work fine the second time."
-echo
-sleep 2
+sleep 3
 
 echo
 echo "-------------------------------"

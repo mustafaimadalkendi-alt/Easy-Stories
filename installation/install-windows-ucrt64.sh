@@ -3,6 +3,13 @@
 set -euo pipefail
 IFS=$'\n\t'
 
+echo "⚠️ IMPORTANT ⚠️"
+echo "on Windows ( MSYS2 UCRT64 ), the console might close when running the script above."
+echo "this is expected behavior ( part of the self-updating process )."
+echo "just run the script again. it should work fine the second time."
+echo
+sleep 2
+
 log(){ printf "%s\n" "$*"; }
 
 # --- Environment check --------------------------------------------------------
