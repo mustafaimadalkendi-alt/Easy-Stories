@@ -10,6 +10,13 @@ if ! command -v curl >/dev/null 2>&1; then
 fi
 
 # --- optional: parse ref before loading common.sh -----------------------------
+echo "---"
+echo -n "--- args            : "
+for arg in "$@"; do
+    echo "$arg"
+    echo -n "---                   "
+done
+echo
 # supported:
 #   ./install.sh --ref feature-branch
 #   ./install.sh --tag v2.6.3
@@ -25,11 +32,11 @@ if [[ $# -ge 1 && "$1" == "--latest" ]]; then
     | sort -u -V \
     | tail -n 1
   )
-  echo "--- latest tag is: $LATEST_TAG"
+  echo "--- latest tag is   : $LATEST_TAG"
   UMFELD_REF="$LATEST_TAG"
   REF_KIND=tag
   shift 1
-  echo "--- getting tag  : $UMFELD_REF"
+  echo "--- getting tag     : $UMFELD_REF"
 elif [[ $# -ge 2 && "$1" == "--ref" ]]; then
   UMFELD_REF="$2"
   REF_KIND=branch
@@ -38,7 +45,7 @@ elif [[ $# -ge 2 && "$1" == "--tag" ]]; then
   UMFELD_REF="$2"
   REF_KIND=tag
   shift 2
-  echo "--- getting tag  : $UMFELD_REF"
+  echo "--- getting tag     : $UMFELD_REF"
 elif [[ $# -ge 1 && "$1" != "--" && "$1" != "-" && "$1" != -* ]]; then
   # first non-option positional argument is treated as tag (release)
   UMFELD_REF="$1"
@@ -53,6 +60,10 @@ curl -fsSL "$COMMON_URL" -o "$COMMON_TMP"
 # shellcheck source=/dev/null
 . "$COMMON_TMP"
 rm -f "$COMMON_TMP"
+
+echo "--- environment vars: UMFELD_REF $UMFELD_REF"
+echo "---                   REF_KIND   $REF_KIND"
+echo "---                   COMMON_URL $COMMON_URL"
 
 # --- temp files + cleanup -----------------------------------------------------
 TMP_DEP=$(mktemp)
