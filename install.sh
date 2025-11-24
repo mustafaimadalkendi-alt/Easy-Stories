@@ -28,6 +28,8 @@ if [[ $# -ge 1 && "$1" == "--latest" ]]; then
   echo "--- latest tag is: $LATEST_TAG"
   UMFELD_REF="$LATEST_TAG"
   REF_KIND=tag
+  shift 1
+  echo "--- getting tag  : $UMFELD_REF"
 elif [[ $# -ge 2 && "$1" == "--ref" ]]; then
   UMFELD_REF="$2"
   REF_KIND=branch
@@ -36,6 +38,7 @@ elif [[ $# -ge 2 && "$1" == "--tag" ]]; then
   UMFELD_REF="$2"
   REF_KIND=tag
   shift 2
+  echo "--- getting tag  : $UMFELD_REF"
 elif [[ $# -ge 1 && "$1" != "--" && "$1" != "-" && "$1" != -* ]]; then
   # first non-option positional argument is treated as tag (release)
   UMFELD_REF="$1"
