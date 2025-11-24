@@ -179,8 +179,8 @@ echo "-------------------------------"
 echo "--- installing dependencies"
 echo "-------------------------------"
 echo 
-echo "--- common URL: $COMMON_URL" 
-echo "--- base URL  : $BASE_URL" 
+# echo "--- common URL: $COMMON_URL" 
+# echo "--- base URL  : $BASE_URL" 
 fetch "${BASE_URL}/install-dependencies.sh" "$TMP_DEP"
 run_script "$TMP_DEP"
 echo
