@@ -13,8 +13,8 @@ fi
 # supported:
 #   ./install.sh --ref feature-branch
 #   ./install.sh --tag v2.6.3
-#   ./install.sh v2.6.3          # treated as tag (release)
-#   bash -c "$(curl -fsSL .../install.sh)" _ v2.6.3
+#   ./install.sh v2.6.3                                   # treated as tag (release)
+#   bash -c "$(curl -fsSL .../install.sh)" --tag v2.6.0   # remote
 
 if [[ $# -ge 1 && "$1" == "--latest" ]]; then
   REPO_URL="https://codeberg.org/Umfeld/umfeld-arduino.git"
@@ -25,8 +25,9 @@ if [[ $# -ge 1 && "$1" == "--latest" ]]; then
     | sort -u -V \
     | tail -n 1
   )
-  echo "Latest tag is: $LATEST_TAG"
+  echo "--- latest tag is: $LATEST_TAG"
   UMFELD_REF="$LATEST_TAG"
+  REF_KIND=tag
 elif [[ $# -ge 2 && "$1" == "--ref" ]]; then
   UMFELD_REF="$2"
   REF_KIND=branch
