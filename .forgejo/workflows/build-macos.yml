@@ -1,0 +1,31 @@
+name: Build Umfeld App on macOS (No Window)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-arm
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Dependencies
+        run: |
+          brew update
+          brew install cmake ninja curl pkg-config ffmpeg harfbuzz freetype rtmidi glm portaudio cairo ncurses sdl3
+
+      - name: Configure Library
+        run: |
+          cmake -S . -B build \
+            -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build Library
+        run: |
+          cmake --build build --parallel
+
+      - name: Verify Build Artifacts
+        run: |
+          ls -l build | grep libumfeld-lib.a || exit 1
