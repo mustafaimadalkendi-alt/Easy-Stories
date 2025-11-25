@@ -5,7 +5,7 @@ on:
 
 jobs:
   build:
-    runs-on: umfeld-macos-arm
+    runs-on: macos-arm
     steps:
       - uses: actions/checkout@v4
       - run: |
