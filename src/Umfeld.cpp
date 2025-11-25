@@ -389,7 +389,7 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
     /* create/check graphics subsystem */
     if (umfeld::enable_graphics) {
         if (umfeld::renderer > umfeld::RENDERER_DEFAULT || umfeld::renderer > umfeld::P3D || umfeld::renderer > umfeld::P2D) {
-            umfeld::console("setting renderer from paramter `size()` ( or `umfeld::renderer` ).");
+            umfeld::console("setting renderer from parameter `size()` ( or `umfeld::renderer` ).");
             switch (umfeld::renderer) {
                 case umfeld::RENDERER_OPENGL_2_0:
 #ifndef OPENGL_2_0
@@ -794,7 +794,7 @@ void SDL_AppQuit(void* appstate, SDL_AppResult result) {
     }
 
     // NOTE 1. call `void umfeld::shutdown()`(?)
-    //      2. clean up subsytems e.g audio, graphics, ...
+    //      2. clean up subsystems e.g audio, graphics, ...
     for (const umfeld::Subsystem* subsystem: umfeld::subsystems) {
         if (subsystem != nullptr) {
             if (subsystem->shutdown != nullptr) {

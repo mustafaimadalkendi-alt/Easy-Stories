@@ -507,7 +507,7 @@ if (NOT DISABLE_GRAPHICS)
 endif (NOT DISABLE_GRAPHICS)
 
 ##########################################################################################################
-### SUPRESS WARNINGS FOR APPLE                                                                         ###
+### SUPPRESS WARNINGS FOR APPLE                                                                         ###
 ##########################################################################################################
 
 if (APPLE)
@@ -582,7 +582,7 @@ if (NOT DISABLE_GRAPHICS)
                 FREETYPE
                 "freetype"
                 "ft2build.h"
-                PUBLIC           # TODO check if it causes problems with Homebrew to set this to PUBLIC ( it is reqired by HarfBuzz ).
+                PUBLIC           # TODO check if it causes problems with Homebrew to set this to PUBLIC ( it is required by HarfBuzz ).
         )
         discover_library(
                 umfeld-lib

@@ -34,7 +34,7 @@ THE SOFTWARE.
 //                 * Support escaped whitespece in mtllib
 //                 * Add robust triangulation using Mapbox
 //                 earcut(TINYOBJLOADER_USE_MAPBOX_EARCUT).
-// version 1.4.0 : Modifed ParseTextureNameAndOption API
+// version 1.4.0 : Modified ParseTextureNameAndOption API
 // version 1.3.1 : Make ParseTextureNameAndOption API public
 // version 1.3.0 : Separate warning and error message(breaking API of LoadObj)
 // version 1.2.3 : Added color space extension('-colorspace') to tex opts.
@@ -706,7 +706,7 @@ struct vertex_index_t {
 // index + smoothing group.
 struct face_t {
   unsigned int
-      smoothing_group_id;  // smoothing group id. 0 = smoothing groupd is off.
+      smoothing_group_id;  // smoothing group id. 0 = smoothing grouped is off.
   int pad_;
   std::vector<vertex_index_t> vertex_indices;  // face vertex indices.
 
@@ -930,12 +930,12 @@ static bool tryParseDouble(const char *s, const char *s_end, double *result) {
     sign = *curr;
     curr++;
     if ((curr != s_end) && (*curr == '.')) {
-      // accept. Somethig like `.7e+2`, `-.5234`
+      // accept. Something like `.7e+2`, `-.5234`
       leading_decimal_dots = true;
     }
   } else if (IS_DIGIT(*curr)) { /* Pass through. */
   } else if (*curr == '.') {
-    // accept. Somethig like `.7e+2`, `-.5234`
+    // accept. Something like `.7e+2`, `-.5234`
     leading_decimal_dots = true;
   } else {
     goto fail;
@@ -1001,7 +1001,7 @@ static bool tryParseDouble(const char *s, const char *s_end, double *result) {
     read = 0;
     end_not_reached = (curr != s_end);
     while (end_not_reached && IS_DIGIT(*curr)) {
-      // To avoid annoying MSVC's min/max macro definiton,
+      // To avoid annoying MSVC's min/max macro definition,
       // Use hardcoded int max value
       if (exponent >
           (2147483647 / 10)) {  // 2147483647 = std::numeric_limits<int>::max()
@@ -2973,7 +2973,7 @@ bool LoadObj(attrib_t *attrib, std::vector<shape_t> *shapes,
         ss << names[1];
 
         // tinyobjloader does not support multiple groups for a primitive.
-        // Currently we concatinate multiple group names with a space to get
+        // Currently we concatenate multiple group names with a space to get
         // single group name.
 
         for (size_t i = 2; i < names.size(); i++) {

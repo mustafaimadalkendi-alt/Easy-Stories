@@ -29,7 +29,7 @@ namespace umfeld {
 
     inline void acquire_audio_buffer_per_sample_no_input(const PAudio* audio_device) {
         constexpr int num_output_channels = 2;
-        // TOOD check 'num_output_channels' against the actual number of channels
+        // TODO check 'num_output_channels' against the actual number of channels
         if (audio_device->output_channels == num_output_channels) {
             for (int i = 0; i < audio_device->buffer_size * num_output_channels; i += num_output_channels) {
                 float left  = 0.0f;

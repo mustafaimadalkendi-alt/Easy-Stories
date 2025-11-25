@@ -183,7 +183,7 @@ namespace umfeld {
     };
     enum RenderMode {
         RENDER_MODE_SORTED_BY_Z_ORDER = 0x90,   // render sorted by z-order in batches ( fast, transparent shapes are sorted, textured are rendered in batches )
-        RENDER_MODE_SORTED_BY_SUBMISSION_ORDER, // render sorted by submission order ( slow, good for 2D, shapes are renderered one by one )
+        RENDER_MODE_SORTED_BY_SUBMISSION_ORDER, // render sorted by submission order ( slow, good for 2D, shapes are rendered one by one )
         RENDER_MODE_IMMEDIATELY                 // render immediately ( slowest, shapes are rendered at call to `endShape()` )
     };
     enum Hint {

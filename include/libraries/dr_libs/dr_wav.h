@@ -3200,7 +3200,7 @@ DRWAV_PRIVATE drwav_bool32 drwav_init__internal(drwav* pWav, drwav_chunk_proc on
     metadata is not being processed, but we also cannot process metadata for Wave64 because I have not
     been able to test it. If someone is able to test this and provide a patch I'm happy to enable it.
 
-    Seqential mode cannot support metadata because it involves seeking backwards.
+    Sequential mode cannot support metadata because it involves seeking backwards.
     */
     isProcessingMetadata = !sequential && ((flags & DRWAV_WITH_METADATA) != 0);
 
@@ -5081,7 +5081,7 @@ DRWAV_PRIVATE drwav_result drwav_wfopen(FILE** ppFile, const wchar_t* pFilePath,
     Use fopen() on anything other than Windows. Requires a conversion. This is annoying because
 	fopen() is locale specific. The only real way I can think of to do this is with wcsrtombs(). Note
 	that wcstombs() is apparently not thread-safe because it uses a static global mbstate_t object for
-    maintaining state. I've checked this with -std=c89 and it works, but if somebody get's a compiler
+    maintaining state. I've checked this with -std=c89 and it works, but if somebody gets a compiler
 	error I'll look into improving compatibility.
     */
 
@@ -5761,7 +5761,7 @@ DRWAV_API drwav_uint64 drwav_read_pcm_frames(drwav* pWav, drwav_uint64 framesToR
     if (drwav_is_container_be(pWav->container)) {
         /*
         Special case for AIFF. AIFF is a big-endian encoded channels, but it supports a channels that is
-        PCM in little-endian encoding. In this case, we fall through this branch and treate it as
+        PCM in little-endian encoding. In this case, we fall through this branch and treated it as
         little-endian.
         */
         if (pWav->container != drwav_container_aiff || pWav->aiff.isLE == DRWAV_FALSE) {
@@ -6768,7 +6768,7 @@ DRWAV_PRIVATE drwav_uint64 drwav_read_pcm_frames_s16__mulaw(drwav* pWav, drwav_u
 
 /*
         Just like with alaw, for some reason the signs between libsndfile and dr_wav are opposite. We just need to
-        swap the sign if we're compiling with libsndfile compatiblity so our automated tests don't fail.
+        swap the sign if we're compiling with libsndfile compatibility so our automated tests don't fail.
         */
 #ifdef DR_WAV_LIBSNDFILE_COMPAT
         {
@@ -8369,7 +8369,7 @@ v0.13.11 - 2023-07-07
   - AIFF compatibility improvements.
 
 v0.13.10 - 2023-05-29
-  - Fix a bug where drwav_init_with_metadata() does not decode any frames after initializtion.
+  - Fix a bug where drwav_init_with_metadata() does not decode any frames after initialization.
 
 v0.13.9 - 2023-05-22
   - Add support for AIFF decoding (writing and metadata not supported).

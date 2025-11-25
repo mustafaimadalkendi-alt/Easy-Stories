@@ -67,7 +67,7 @@ enum TessWindingRule
 //
 // TESS_CONNECTED_POLYGONS
 //   Each element in the element array is polygon defined as 'polySize' number of vertex indices,
-//   followed by 'polySize' indices to neighour polygons, that is each element is 'polySize' * 2 indices.
+//   followed by 'polySize' indices to neighbour polygons, that is each element is 'polySize' * 2 indices.
 //   If a polygon has than 'polySize' vertices, the remaining indices are stored as TESS_UNDEF.
 //   If a polygon edge is a boundary, that is, not connected to another polygon, the neighbour index is TESS_UNDEF.
 //   Example, flood fill based on seed polygon:
@@ -116,7 +116,7 @@ enum TessElementType
 
 
 // TESS_CONSTRAINED_DELAUNAY_TRIANGULATION
-//   If enabled, the initial triagulation is improved with non-robust Constrained Delayney triangulation.
+//   If enabled, the initial triangulation is improved with non-robust Constrained Delayney triangulation.
 //   Disable by default.
 //
 // TESS_REVERSE_CONTOURS
@@ -152,9 +152,9 @@ typedef struct TESSalloc TESSalloc;
 // freelist to speed up the allocation. The bucket size should roughly match your
 // expected input data. For example if you process only hundreds of vertices,
 // a bucket size of 128 might be ok, where as when processing thousands of vertices
-// bucket size of 1024 might be approproate. The bucket size is a compromise between
+// bucket size of 1024 might be appropriate. The bucket size is a compromise between
 // how often to allocate memory from the system versus how much extra space the system
-// should allocate. Reasonable defaults are show in commects below, they will be used if
+// should allocate. Reasonable defaults are show in comments below, they will be used if
 // the bucket sizes are zero.
 //
 // The use may left the memrealloc to be null. In that case, the tesselator will not try to

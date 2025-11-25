@@ -284,8 +284,8 @@ namespace umfeld {
     }
 
     /**
-     * get an int value from an argument formated like e.g this "value=23"
-     * @param argument argument formated like e.g this "value=23"
+     * get an int value from an argument formatted like e.g this "value=23"
+     * @param argument argument formatted like e.g this "value=23"
      * @return
      */
     int get_int_from_argument(const std::string& argument) {
@@ -298,8 +298,8 @@ namespace umfeld {
     }
 
     /**
-     * get a string value from an argument formated like e.g this "value=twentythree"
-     * @param argument argument formated like e.g this "value=twentythree"
+     * get a string value from an argument formatted like e.g this "value=twentythree"
+     * @param argument argument formatted like e.g this "value=twentythree"
      * @return
      */
     std::string get_string_from_argument(const std::string& argument) {

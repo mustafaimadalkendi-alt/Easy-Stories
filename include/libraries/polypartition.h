@@ -150,7 +150,7 @@ class TPPLPoly {
   // Creates a triangle with points p1, p2, and p3.
   void Triangle(TPPLPoint &p1, TPPLPoint &p2, TPPLPoint &p3);
 
-  // Inverts the orfer of vertices.
+  // Inverts the order of vertices.
   void Invert();
 
   // Returns the orientation of the polygon.

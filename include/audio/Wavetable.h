@@ -252,7 +252,7 @@ namespace umfeld {
         }
 
         /**
-         * alternative version of `set_frequency` which takes a second paramter that specifies the duration in samples from
+         * alternative version of `set_frequency` which takes a second parameter that specifies the duration in samples from
          * current to new value. this can prevent unwanted artifacts ( e.g when quickly changing values ). it can also be
          * used to create glissando or portamento effects.
          *
@@ -292,7 +292,7 @@ namespace umfeld {
         }
 
         /**
-         * alternative version of `set_amplitude` which takes a second paramter that specifies the duration in samples from
+         * alternative version of `set_amplitude` which takes a second parameter that specifies the duration in samples from
          * current to new value. this can prevent unwanted artifacts ( e.g crackling noise when changing amplitude quickly
          * especially on smoother wave shape like sine waves ). it can also be used to create glissando or portamento
          * effects.
@@ -355,8 +355,8 @@ namespace umfeld {
 
         /**
          * set output value range of oscillator in minimum and maximum. this method affects the oscillator’s amplitude and
-         * offset. this methods can be particularily helpful when using an oscillator for non-audio applications ( e.g as an
-         * LFO that controlls the frequency ).
+         * offset. this methods can be particularly helpful when using an oscillator for non-audio applications ( e.g as an
+         * LFO that controls the frequency ).
          *
          * @param min minimum output value of oscillator
          * @param max maximum output value of oscillator
