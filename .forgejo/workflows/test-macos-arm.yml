@@ -1,0 +1,13 @@
+name: Test macOS ARM Runner
+
+on:
+  push:
+
+jobs:
+  build:
+    runs-on: umfeld-macos-arm
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo "Hello from macOS ARM!"
+          uname -a
