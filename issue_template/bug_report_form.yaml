@@ -48,7 +48,7 @@ body:
     id: operating-system-details
     attributes:
       label: What operating system exactly?
-      description: What version or flavour of operating system are you `using`?
+      description: What version or flavour of operating system are you using? Find operating system details on run `sw_vers` *macOS*, run `lsb_release -a` or `cat /etc/os-release` on *Linux*, or run `uname -o && uname -m && gcc --version` on *Windows (MSYS2 UCRT64)*'
       placeholder: Tell us what operating system exactly!
       value: 'Find operating system details e.g: macOS ( run `sw_vers` ), Linux ( run `lsb_release -a` or `cat /etc/os-release` ), Windows (MSYS2 UCRT64) ( run `uname -o && uname -m && gcc --version` )'
     validations:
