@@ -48,11 +48,19 @@ body:
     id: operating-system-details
     attributes:
       label: What operating system exactly?
-      description: What version or flavour of operating system are you using?
+      description: What version or flavor of operating system are you using? To find operating system details run <br/><br/> - `sw_vers` on *macOS*<br/> - `lsb_release -a` or `cat /etc/os-release` on *Linux*<br/> - `uname -o && uname -m && gcc --version` on *Windows (MSYS2 UCRT64)*
       placeholder: Tell us what operating system exactly!
-      value: To find operating system details run <br/><br/> - `sw_vers` on *macOS*<br/> - `lsb_release -a` or `cat /etc/os-release` on *Linux*<br/> - `uname -o && uname -m && gcc --version` on *Windows (MSYS2 UCRT64)*
+      value: 'share operating system details like version or flavor'
     validations:
-      required: true
+      required: false
+  - type: textarea
+    id: hardware
+    attributes:
+      label: What hardware did you run on?
+      description: What hardware setup you using?
+      value: 'share hardware details like graphics card, sound card, processor type'
+    validations:
+      required: false
   - type: textarea
     id: logs
     attributes:
