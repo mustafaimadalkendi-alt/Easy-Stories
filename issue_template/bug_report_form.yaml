@@ -52,7 +52,6 @@ body:
       placeholder: Tell us what operating system exactly!
       value: 
       ' Find operating system details e.g:
-        
         - macOS ( run `sw_vers` )  
         - Linux ( run `lsb_release -a` or `cat /etc/os-release` )  
         - Windows (MSYS2 UCRT64) ( run `uname -o && uname -m && gcc --version` )
