@@ -1,0 +1,52 @@
+name: Bug Report Form
+about: File a bug report to help improve Umfeld
+title: '[Bug]: '
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve **Umfeld**! Please complete the checklist and provide as much detail as possible.
+  - type: input
+    id: contact
+    attributes:
+      label: Contact Details
+      description: How can we get in touch with you if we need more info?
+      placeholder: ex. email@example.com
+    validations:
+      required: false
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Also tell us, what did you expect to happen?
+      placeholder: Tell us what you see!
+      value: 'Please add a clear and concise description of what the bug is.'
+    validations:
+      required: true
+  - type: dropdown
+    id: version
+    attributes:
+      label: Version
+      description: What version of Umfeld are you running?
+      options:
+        - 2.5.0
+        - 2.6.4
+        - dev
+    validations:
+      required: true
+  - type: dropdown
+    id: operating-system
+    attributes:
+      label: What operating system are you seeing the problem on?
+      multiple: true
+      options:
+        - macOS (Run `sw_vers`)  
+        - Linux (Run `lsb_release -a` or `cat /etc/os-release`)  
+        - Windows (MSYS2 UCRT64) (Run `uname -o && uname -m && gcc --version`)
+        - Other
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log output
+      description: Please copy and paste any relevant log output. This will be automatically formatted into code, so no need for backticks.
+      render: shell

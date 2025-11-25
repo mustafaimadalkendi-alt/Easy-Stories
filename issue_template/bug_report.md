@@ -1,6 +1,6 @@
 ---
-name: Bug report
-about: Create a report to help improve Umfeld
+name: 'Bug Report'
+about: 'Create a bug report to help improve Umfeld'
 title: '[BUG] '
 labels: bug
 assignees: ''
