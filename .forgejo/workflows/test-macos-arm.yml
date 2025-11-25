@@ -2,6 +2,7 @@ name: Test macOS ARM Runner
 
 on:
   push:
+  workflow_dispatch:
 
 jobs:
   build:
