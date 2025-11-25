@@ -5,9 +5,9 @@ below is a list of functions that have been added to *Umfeld* and are not availa
 ## System
 
 - `arguments` :: callback containing command-line arguments, called right before `settings()`
-- `error` :: print a system log style error message @note(can be deactivated with compile defintion `UMFELD_PRINT_ERRORS` set to `0`)
-- `warning` :: print a system log style warning message @note(can be deactivated with compile defintion `UMFELD_PRINT_WARNINGS` set to `0`)
-- `console` :: print a system log style message @note(can be deactivated with compile defintion `UMFELD_PRINT_CONSOLE` set to `0`)
+- `error` :: print a system log style error message @note(can be deactivated with compile definition `UMFELD_PRINT_ERRORS` set to `0`)
+- `warning` :: print a system log style warning message @note(can be deactivated with compile definition `UMFELD_PRINT_WARNINGS` set to `0`)
+- `console` :: print a system log style message @note(can be deactivated with compile definition `UMFELD_PRINT_CONSOLE` set to `0`)
 - `console_n` :: print a system log style message without newline
 - `console_c` :: print a system log style message without timestamp and timestamp
 - `timestamp` :: print a timestamp in ISO8601 format ( e.g `2025-04-13 22:30:33.983` )

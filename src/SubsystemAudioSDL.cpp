@@ -207,7 +207,7 @@ namespace umfeld::subsystem {
         //     is slightly different: a subsystem correlates to an audio driver ( e.g SDL or PortAudio )
         //     and the actual audio devices are represented by `PAudio`. so each `create_audio` call
         //     would need to open a device and create a single stream for that device. this is different
-        //     from `PGraphics` and graphics susbsytem where we have a single window and multiple contexts.
+        //     from `PGraphics` and graphics subsystem where we have a single window and multiple contexts.
 
         separator_headline();
         console("initializing SDL audio system");

@@ -310,7 +310,7 @@ below is a list of all Processing functions from the official [Processing Refere
 
 - `+= (add assign)` :: Combines addition with assignment
 - `+ (addition)` :: Adds two values or concatenates string values
-- `-- (decrement)` :: Substracts the value of an integer variable by 1
+- `-- (decrement)` :: Subtracts the value of an integer variable by 1
 - `/ (divide)` :: Divides the value of the first parameter by the value of the second parameter
 - `/= (divide assign)` :: Combines division with assignment
 - `++ (increment)` :: Increases the value of an integer variable by 1

@@ -73,7 +73,7 @@
 
 - textures now have filtering and wrapping options with `texture_filter` and `texture_wrap`
 - application now set automatically window title to project title
-- added option `flip_y_texcoords` to `PImage` to flip y-axis when drawn ( addressing the bottom-left vs bottom-right dilema )
+- added option `flip_y_texcoords` to `PImage` to flip y-axis when drawn ( addressing the bottom-left vs bottom-right dilemma )
 - terminal renderer has been improved, can draw images now, handles colors, and has been added officially
 - pixel operations `loadPixels()`, `pixels[]`, and `updatePixel()` now work
 - improved install scripts

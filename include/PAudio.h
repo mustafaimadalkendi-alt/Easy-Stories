@@ -66,7 +66,7 @@ namespace umfeld {
          */
         int unique_id{AUDIO_UNIT_NOT_INITIALIZED};
         /** case-sensitive audio device name ( or beginning of the name )
-         * if audio device is supposed to be intialized by name
+         * if audio device is supposed to be initialized by name
          * make sure to set `input_device_id` to `FIND_AUDIO_DEVICE_BY_NAME`.
          * <code>
          * audio_device_info.input_device_id = FIND_AUDIO_DEVICE_BY_NAME;

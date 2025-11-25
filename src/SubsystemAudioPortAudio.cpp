@@ -66,7 +66,7 @@ namespace umfeld::subsystem {
             console_in_function("PAudioPortAudio: update interval: ", update_interval.count(), "ms");
 
             if (!init()) {
-                error_in_function("PAudioPortAudio: could not intialize");
+                error_in_function("PAudioPortAudio: could not initialize");
                 return;
             }
 

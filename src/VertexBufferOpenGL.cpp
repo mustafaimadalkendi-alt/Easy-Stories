@@ -109,7 +109,7 @@ void VertexBuffer::init() {
         error("Failed to generate VBO");
         return;
     }
-    UMFELD_VERTEX_BUFFER_CHECK_ERROR("error generting VBO");
+    UMFELD_VERTEX_BUFFER_CHECK_ERROR("error generating VBO");
 
     if (vao_supported) {
         GLuint _vao;
@@ -123,7 +123,7 @@ void VertexBuffer::init() {
             vbo = 0;
             return;
         }
-        UMFELD_VERTEX_BUFFER_CHECK_ERROR("error generting VAO");
+        UMFELD_VERTEX_BUFFER_CHECK_ERROR("error generating VAO");
     }
 
     buffer_initialized = true;

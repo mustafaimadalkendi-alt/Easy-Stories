@@ -995,7 +995,7 @@ static int quoteDetectedW(wchar_t const * aString)
 
 #endif /* _WIN32 */
 
-/* source and destination can be the same or ovelap*/
+/* source and destination can be the same or overlap*/
 static char * ensureFilesExist(char * aDestination,
 		char const * aSourcePathsAndNames)
 {

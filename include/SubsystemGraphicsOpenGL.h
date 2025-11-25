@@ -87,7 +87,7 @@ namespace umfeld {
         SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, info.stencil_buffer_depth);
 
         if (antialiasing > 1) {
-            // TODO querry number of available buffers and samples code below this always returns 0 :(
+            // TODO query number of available buffers and samples code below this always returns 0 :(
             // GLint available_buffers, available_samples;
             // SDL_GL_GetAttribute(SDL_GL_MULTISAMPLEBUFFERS, &available_buffers);
             // SDL_GL_GetAttribute(SDL_GL_MULTISAMPLESAMPLES, &available_samples);

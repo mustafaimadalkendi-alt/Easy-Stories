@@ -2821,7 +2821,7 @@ channels and silence extra channels. For example, converting from 4 to 2 channel
 channels will be dropped, whereas converting from 2 to 4 channels will put silence into the 3rd and
 4th channels.
 
-The `ma_channel_mix_mode_rectangle` mode uses spacial locality based on a rectangle to compute a
+The `ma_channel_mix_mode_rectangle` mode uses spatial locality based on a rectangle to compute a
 simple distribution between input and output. Imagine sitting in the middle of a room, with
 speakers on the walls representing channel positions. The `MA_CHANNEL_FRONT_LEFT` position can be
 thought of as being in the corner of the front and left walls.
@@ -10713,7 +10713,7 @@ struct ma_node_output_bus
 };
 
 /*
-A node has multiple input buses. The output buses of a node are connecting to the input busses of
+A node has multiple input buses. The output buses of a node are connecting to the input buses of
 another. An input bus is essentially just a linked list of output buses.
 */
 typedef struct ma_node_input_bus ma_node_input_bus;
@@ -13267,7 +13267,7 @@ MA_API ma_result ma_wfopen(FILE** ppFile, const wchar_t* pFilePath, const wchar_
     /*
     Use fopen() on anything other than Windows. Requires a conversion. This is annoying because fopen() is locale specific. The only real way I can
     think of to do this is with wcsrtombs(). Note that wcstombs() is apparently not thread-safe because it uses a static global mbstate_t object for
-    maintaining state. I've checked this with -std=c89 and it works, but if somebody get's a compiler error I'll look into improving compatibility.
+    maintaining state. I've checked this with -std=c89 and it works, but if somebody gets a compiler error I'll look into improving compatibility.
     */
     {
         mbstate_t mbs;
@@ -50973,7 +50973,7 @@ MA_API ma_result ma_spatializer_process_pcm_frames(ma_spatializer* pSpatializer,
 
         /*
         We're not converting to mono so we'll want to apply some panning. This is where the feeling of something being
-        to the left, right, infront or behind the listener is calculated. I'm just using a basic model here. Note that
+        to the left, right, in front or behind the listener is calculated. I'm just using a basic model here. Note that
         the code below is not based on any specific algorithm. I'm just implementing this off the top of my head and
         seeing how it goes. There might be better ways to do this.
 
@@ -74672,7 +74672,7 @@ static ma_node_vtable g_ma_delay_node_vtable =
     NULL,
     1,  /* 1 input channels. */
     1,  /* 1 output channel. */
-    MA_NODE_FLAG_CONTINUOUS_PROCESSING  /* Delay requires continuous processing to ensure the tail get's processed. */
+    MA_NODE_FLAG_CONTINUOUS_PROCESSING  /* Delay requires continuous processing to ensure the tail gets processed. */
 };
 
 MA_API ma_result ma_delay_node_init(ma_node_graph* pNodeGraph, const ma_delay_node_config* pConfig, const ma_allocation_callbacks* pAllocationCallbacks, ma_delay_node* pDelayNode)

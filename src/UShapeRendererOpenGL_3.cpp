@@ -104,15 +104,15 @@ namespace umfeld {
         //      │       ├── sort opaque shapes into flat, light and custom shape bins
         //      │       ├── ggf resize default vertex buffer ( depending on batch size )
         //      │       ├── compute depth and sort transparent shapes
-        // NOTE │       ├── set per frame shader uniforms ( OPTIMIZE this can be handle more efficent e.g with caching states )
+        // NOTE │       ├── set per frame shader uniforms ( OPTIMIZE this can be handle more efficient e.g with caching states )
         //      │       ├── draw opaque pass ( with `render_batch()` )
-        //      │       │   ├── disable transpareny
+        //      │       │   ├── disable transparency
         //      │       │   ├── use shader + ggf bind texture
         //      │       │   └── draw with `render_batch()`
         //      │       ├── draw (native) point pass ( with `render_shape()` )
         //      │       ├── draw (native) line pass ( with `render_shape()` )
         //      │       ├── draw light (opaque) pass ( with `render_batch()` )
-        //      │       │   ├── disable transpareny
+        //      │       │   ├── disable transparency
         //      │       │   ├── use shader + ggf bind texture
         //      │       │   └── draw with `render_batch()`
         // NOTE │       └── draw transparent pass ( with `render_shape()` ) ( OPTIMIZE might be improved with dedicates `render_shape()` )
@@ -121,7 +121,7 @@ namespace umfeld {
         //      │   │   ├── stroke shapes
         //      │   │   │   ├── point ( depending on point render mode, converts points to triangles or point primitive )
         //      │   │   │   └── line ( depending on line render mode, converts lines to triangles or native line primitives LINES, LINE_STRIP or LINE_LOOP )
-        // NOTE │   │   └── filled shapes ( converts all filled shapes to TRIANGLES ) ( OPTIMIZE include primitves TRIANGLE_FAN and TRIANGLE_STRIP )
+        // NOTE │   │   └── filled shapes ( converts all filled shapes to TRIANGLES ) ( OPTIMIZE include primitives TRIANGLE_FAN and TRIANGLE_STRIP )
         //      │   └── 2.2 flush_shapes_submission_order
         //      │       └── render_shape
         //      │           ├── evaluate shape mode
@@ -133,7 +133,7 @@ namespace umfeld {
         //      │           │       └── ggf set/update model matrix uniforms
         //      │           ├── handle lighting
         //      │           │   └── ggf set/update light uniforms
-        //      │           ├── handle texture ( use caching to minimze API calls )
+        //      │           ├── handle texture ( use caching to minimize API calls )
         //      │           ├── handle vertex buffer
         //      │           │   ├── default vertex buffer
         //      │           │   │   └── ggf set/update model matrix uniforms
@@ -1146,7 +1146,7 @@ namespace umfeld {
             convert_point_shape_to_triangles(processed_triangle_shapes, point_shape);
         } else if (graphics->get_point_render_mode() == POINT_RENDER_MODE_NATIVE) {
 #ifdef OPENGL_ES_3_0
-            warning_in_function_once("in OpenGL ES 3.0 native points behave weird … be warned! you might want to selecte a different point render mode.");
+            warning_in_function_once("in OpenGL ES 3.0 native points behave weird … be warned! you might want to select a different point render mode.");
 #endif
             if (point_shape.texture_id != TEXTURE_NONE) {
                 // TODO how to handle textures here? HACK just remove texture for native render mode ... for now
@@ -1167,7 +1167,7 @@ namespace umfeld {
             convert_point_shape_to_triangles(processed_shape_batch, point_shape);
         } else if (graphics->get_point_render_mode() == POINT_RENDER_MODE_NATIVE) {
 #ifdef OPENGL_ES_3_0
-            warning_in_function_once("in OpenGL ES 3.0 native points behave weird … be warned! you might want to selecte a different point render mode.");
+            warning_in_function_once("in OpenGL ES 3.0 native points behave weird … be warned! you might want to select a different point render mode.");
 #endif
             if (point_shape.texture_id != TEXTURE_NONE) {
                 // TODO how to handle textures here? HACK just remove texture for native render mode ... for now
@@ -1896,7 +1896,7 @@ namespace umfeld {
         const bool has_custom_shader        = shape.shader != nullptr;
         const bool has_custom_vertex_buffer = shape.vertex_buffer != nullptr;
 
-        // NOTE 'render_shape' asssumes that a shape is either 'fill' or 'stroke':
+        // NOTE 'render_shape' assumes that a shape is either 'fill' or 'stroke':
         //       - 'fill shapes' are expected to render in shape mode TRIANGLES, TRIANGLE_STRIP or TRIANGLE_FAN
         //       - 'stroke shapes' are expected to render in shape mode POINTS, LINES, LINE_STRIP or LINE_LOOP
         if (shape.mode == TRIANGLES ||
@@ -1978,7 +1978,7 @@ namespace umfeld {
                 const bool changed_shader_program = use_shader_program_cached(required_shader_program);
                 if (changed_shader_program) {}
                 // TODO check if we need to update uniforms here?
-                // OPTIMIZE maybe use this to set a shader uniform ( e.g view matrix ) once per flush frame once it is reuqested for the first time
+                // OPTIMIZE maybe use this to set a shader uniform ( e.g view matrix ) once per flush frame once it is requested for the first time
                 // NOTE always use fallback model_matrix matrix instead of UBO i.e vertex attribute 'a_transform_id' needs to be set to 0
             }
             set_uniform_model_matrix(shape, required_shader_program);

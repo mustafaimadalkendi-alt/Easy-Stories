@@ -18,4 +18,4 @@ source "$HOME/.zshrc"
 source "$HOME/.zshrc"
 ```
 
-this will permanently set the `LIBRARY_PATH` environement variable in your *zsh* profile file.
+this will permanently set the `LIBRARY_PATH` environment variable in your *zsh* profile file.
