@@ -58,6 +58,7 @@ namespace umfeld {
     inline bool enable_libraries     = true;
     inline bool enable_events        = true;
     inline bool run_update_in_thread = DEFAULT_UPDATE_RUN_IN_THREAD;
+    inline bool ignore_key_repeat    = false;
 
     /* public variables ( updated by system ) */
 

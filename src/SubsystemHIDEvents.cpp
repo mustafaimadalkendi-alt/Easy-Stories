@@ -36,14 +36,18 @@ namespace umfeld::subsystem {
 
         switch (event.type) {
             case SDL_EVENT_KEY_DOWN:
-                keyCode      = event.key.scancode;
-                key          = static_cast<int>(event.key.key);
+                keyCode = event.key.scancode;
+                key     = static_cast<int>(SDL_GetKeyFromScancode(event.key.scancode, event.key.mod, false));
+                // key          = static_cast<int>(event.key.key);
                 isKeyPressed = true;
-                run_keyPressed_callback();
+                if (!ignore_key_repeat || !event.key.repeat) {
+                    run_keyPressed_callback();
+                }
                 break;
             case SDL_EVENT_KEY_UP:
-                keyCode      = event.key.scancode;
-                key          = static_cast<int>(event.key.key);
+                keyCode = event.key.scancode;
+                key     = static_cast<int>(SDL_GetKeyFromScancode(event.key.scancode, event.key.mod, false));
+                // key          = static_cast<int>(event.key.key);
                 isKeyPressed = false;
                 run_keyReleased_callback();
                 break;
@@ -130,8 +134,8 @@ namespace umfeld::subsystem {
 
 umfeld::Subsystem* umfeld_create_subsystem_hid() {
     auto* libraries                 = new umfeld::Subsystem{};
-    libraries->shutdown             = umfeld::subsystem::shutdown;
     libraries->set_flags            = umfeld::subsystem::set_flags;
+    libraries->shutdown             = umfeld::subsystem::shutdown;
     libraries->event                = umfeld::subsystem::event;
     libraries->event_in_update_loop = umfeld::subsystem::event_in_update_loop;
     libraries->name                 = umfeld::subsystem::name;
