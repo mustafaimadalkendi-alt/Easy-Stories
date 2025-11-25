@@ -48,9 +48,9 @@ body:
     id: operating-system-details
     attributes:
       label: What operating system exactly?
-      description: What version or flavour of operating system are you using? <br/><br/>To find operating system details run <br/><br/> - `sw_vers` on *macOS*<br/> - `lsb_release -a` or `cat /etc/os-release` on *Linux*<br/> - `uname -o && uname -m && gcc --version` on *Windows (MSYS2 UCRT64)*
+      description: What version or flavour of operating system are you using?
       placeholder: Tell us what operating system exactly!
-      value: 'Share operating system details'
+      value: To find operating system details run <br/><br/> - `sw_vers` on *macOS*<br/> - `lsb_release -a` or `cat /etc/os-release` on *Linux*<br/> - `uname -o && uname -m && gcc --version` on *Windows (MSYS2 UCRT64)*
     validations:
       required: true
   - type: textarea
