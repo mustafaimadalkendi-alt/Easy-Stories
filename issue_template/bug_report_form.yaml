@@ -31,7 +31,7 @@ body:
       options:
         - 2.5.0
         - 2.6.4
-        - dev
+        - current
     validations:
       required: true
   - type: dropdown
@@ -40,10 +40,25 @@ body:
       label: What operating system are you seeing the problem on?
       multiple: true
       options:
-        - macOS (Run `sw_vers`)  
-        - Linux (Run `lsb_release -a` or `cat /etc/os-release`)  
-        - Windows (MSYS2 UCRT64) (Run `uname -o && uname -m && gcc --version`)
+        - macOS
+        - Linux
+        - Windows
         - Other
+  - type: textarea
+    id: operating-system-details
+    attributes:
+      label: What operating system exactly?
+      description: What version or flavour of operating system are you using?
+      placeholder: Tell us what operating system exactly!
+      value: 
+      ' Find operating system details e.g:
+        
+        - macOS ( run `sw_vers` )  
+        - Linux ( run `lsb_release -a` or `cat /etc/os-release` )  
+        - Windows (MSYS2 UCRT64) ( run `uname -o && uname -m && gcc --version` )
+      '
+    validations:
+      required: true
   - type: textarea
     id: logs
     attributes:
