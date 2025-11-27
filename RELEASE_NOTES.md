@@ -1,5 +1,13 @@
 # RELEASE NOTES
 
+## Umfeld v2.6.4 (2025-11-27)
+
+- installer script now accepts arguments for release versions and branches ( `--latest`, `--tag` or `--branch` )
+- installer script on website now installs latest *release* ( not current latest *commit* ) 
+- `OSC` now uses callback idiom `void oscEvent(const OscMessage& message) { ... }`
+- fixed `GL_FRAMEBUFFER_SRGB` error in OpenGL ES
+- fixed a LOT OF typos ( thank you [@FermeLeLundi](https://codeberg.org/FermeLeLundi)  )
+
 ## v2.6.3 (2025-11-08)
 
 - fixed installer scripts
