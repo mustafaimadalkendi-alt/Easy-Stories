@@ -92,6 +92,7 @@ namespace umfeld {
     void                     setWindowSize(int width, int height); // TODO does not work ATM
     void                     getWindowSize(int& width, int& height);
     void                     set_frame_rate(float fps);
+    inline void              setFrameRate(const float fps) { set_frame_rate(fps); }
     void                     register_library(LibraryListener* listener);         /* implemented in subsystems */
     void                     unregister_library(const LibraryListener* listener); /* implemented in subsystems */
     std::vector<Vertex>      loadOBJ(const std::string& file, bool material = true);
