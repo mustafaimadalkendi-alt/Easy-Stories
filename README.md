@@ -19,9 +19,9 @@
 
 ### 1. Prepare
 
-- on *macOS*: no preparation needed
-- on *Linux*: open a console and run `sudo apt install -y git curl`  
-- on *Windows ( MSYS2 UCRT64 )*: install [MSYS2](https://www.msys2.org/) and open the `MSYS2 UCRT64` console
+- *macOS*: no preparation needed ( homebrew will be installed via script )
+- *Linux*: open a console and run `sudo apt install -y git curl` or `sudo pacman -S --noconfirm --needed curl`
+- *Windows ( MSYS2 UCRT64 )*: install [MSYS2](https://www.msys2.org/) and open the `MSYS2 UCRT64` console and run `pacman -S --noconfirm --needed ucrt64/mingw-w64-ucrt-x86_64-curl`
 
 ### 2. Install Dependencies + Download *Umfeld*
 
@@ -32,8 +32,6 @@ open a console, navigate to the desired installation folder, and run the followi
 ```
 
 this script installs all required packages ( on *macOS*, *Linux* ( including *Raspberry Pi OS* ), and *Windows ( MSYS2 UCRT64 )* ) and downloads *Umfeld* with examples and external libraries into the current directory.
-
-⚠️ IMPORTANT ⚠️ on *Windows ( MSYS2 UCRT64 )*, the console might close when running the script above. this is expected behavior ( part of the self-updating process ). just run the script again. it should work fine the second time.
 
 ### 3. Build + Run an Example
 
@@ -80,43 +78,38 @@ see [DOCUMENTATION](documentation/DOCUMENTATION.md) for usage information and [e
 
 ## Credits
 
-this project relies on the following libraries and packages:
+*Umfeld* relies on the following libraries and packages:
 
-### Handled by Package Managers
+### Packages Handled by Package Managers
 
-- [CMake](https://cmake.org/) `@version(macOS, 4.0.3)`
-- [pkg-config](https://www.freedesktop.org/wiki/Software/pkg-config/) `@version(macOS, 2.4.3)`
-- [SDL3](https://www.libsdl.org) `@version(macOS, 3.2.16)`
-- [HarfBuzz](https://github.com/harfbuzz/harfbuzz) `@version(macOS, 11.2.1)`
-- [Freetype](https://www.freetype.org/) `@version(macOS, 2.13.3)`
-- [ffmpeg](https://ffmpeg.org) `@version(macOS, 7.1.1)`
-- [rtmidi](https://github.com/thestk/rtmidi) `@version(macOS, 6.0.0)`
-- [glm](https://glm.g-truc.net/) `@version(macOS, 1.0.1)`
-- [dylibbundler](https://github.com/auriamg/macdylibbundler) ( only required for bundling standalone macOS applications. it can also be installed via homebrew with `brew install dylibbundler` ) `@version(macOS, 1.0.5)`
-- [PortAudio](https://www.portaudio.com) ( can be used as a replacement for SDL-based audio. in contrast to SDL it can output audio to multiple channels. it can also be installed via homebrew with `brew install portaudio` ) `@version(macOS, 19.7.0)`
-- [cairo](https://www.cairographics.org) `@version(macOS, 1.18.4)`
-- [curl](https://curl.se) `@version(macOS, 8.14.1)`
-- [ncurses](https://invisible-island.net/ncurses) `@version(macOS, 6.5)` ( on Windows `ncurses` is replaced by `pdcurses` )
+- [CMake](https://cmake.org/)
+- [pkg-config](https://www.freedesktop.org/wiki/Software/pkg-config/)
+- [SDL3](https://www.libsdl.org)
+- [HarfBuzz](https://github.com/harfbuzz/harfbuzz)
+- [Freetype](https://www.freetype.org/)
+- [ffmpeg](https://ffmpeg.org)
+- [rtmidi](https://github.com/thestk/rtmidi)
+- [glm](https://glm.g-truc.net/)
+- [dylibbundler](https://github.com/auriamg/macdylibbundler) ( only required for bundling standalone macOS applications. it can also be installed via homebrew with `brew install dylibbundler` )
+- [PortAudio](https://www.portaudio.com) ( can be used as a replacement for SDL-based audio. in contrast to SDL it can output audio to multiple channels. )
+- [cairo](https://www.cairographics.org)
+- [curl](https://curl.se)
+- [ncurses](https://invisible-island.net/ncurses) ( on Windows `ncurses` is replaced by `pdcurses` )
 
-( version numbers reflect the setup on macOS and are only updated sporadically )
+### Vendored Packages
 
-### Included as Source
+- [oscpack](http://www.rossbencina.com/code/oscpack)
+- [dr_libs](https://github.com/mackron/dr_libs)
+- [SimplexNoise](https://github.com/SRombauts/SimplexNoise)
+- [stb_image + stb_image_write](https://github.com/nothings/stb)
+- [tiny_obj_load](https://github.com/tinyobjloader/tinyobjloader)
+- [tinyfiledialogs](https://sourceforge.net/projects/tinyfiledialogs/)
+- [PolyPartition](https://github.com/ivanfratric/polypartition)
+- [earcut.hpp](https://github.com/mapbox/earcut.hpp)
+- [libtess2](https://github.com/memononen/libtess2)
+- [glad](https://github.com/Dav1dde/glad)
 
-- [oscpack](http://www.rossbencina.com/code/oscpack) ( included as source files )
-- [dr_libs](https://github.com/mackron/dr_libs) ( included as source files )
-- [SimplexNoise](https://github.com/SRombauts/SimplexNoise) ( included as source files )
-- [stb_image + stb_image_write](https://github.com/nothings/stb) ( included as source files )
-- [tiny_obj_load](https://github.com/tinyobjloader/tinyobjloader) ( included as source files )
-- [tinyfiledialogs](https://sourceforge.net/projects/tinyfiledialogs/) ( included as source files )
-- [PolyPartition](https://github.com/ivanfratric/polypartition) ( included as source files )
-- [earcut.hpp](https://github.com/mapbox/earcut.hpp) ( included as source files )
-- [libtess2](https://github.com/memononen/libtess2) ( included as source files )
-- [glad](https://github.com/Dav1dde/glad) `@version(2.0.8)` ( included as source files )
-
-( `@version(macOS, X.X.X)` states the platform and version number of the library with which *Umfeld* has been tested on macOS. other versions might work as well but are not guaranteed to. )
-
-and as mentioned before of course [Processing.org](https://processing.org)
-
+<!-- 
 ## Documents
 
 - [Additional-Umfeld-Functions](Additional-Umfeld-Functions.md) :: list of functions added to *Umfeld* that are not part of *Processing.org*
@@ -131,6 +124,7 @@ and as mentioned before of course [Processing.org](https://processing.org)
 - [Umfeld-in-Visual-Studio-Code](Umfeld-in-Visual-Studio-Code.md) :: instructions on how to run an *Umfeld* application as a *CMake* project in *Visual Studio Code*
 - [Umfeld-on-RPI](Umfeld-on-RPI.md) for platform-specific instructions
 - [RELEASE_NOTES](RELEASE_NOTES.md)
+ -->
 
 ## Umfeld Repositories
 
@@ -142,5 +136,5 @@ and as mentioned before of course [Processing.org](https://processing.org)
     ├── umfeld-examples
     └── umfeld-libraries
     ```
-- [Umfeld Libraries](https://codeberg.org/Umfeld/umfeld-libraries) :: a repository containing some libraries ( e.g Dear ImGui ) to extend *Umfeld*
+- [Umfeld Libraries](https://codeberg.org/Umfeld/umfeld-libraries) :: a repository containing some libraries to extend *Umfeld*
 - [Umfeld Arduino](https://codeberg.org/Umfeld/umfeld-arduino) :: an ( experimental ) *board definition* to run *Umfeld* applications from Arduino IDE or `arduino-cli`
