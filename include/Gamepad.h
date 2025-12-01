@@ -29,7 +29,7 @@ namespace umfeld::subsystem {
     void                      gamepad_motion_event_cooldown(int milliseconds);
     std::vector<SDL_Gamepad*> gamepad_resync(bool print = true);
     void                      gamepad_print_debug(bool print_debug);
-    SDL_Gamepad*              gamepad_get(int id);
+    SDL_Gamepad*              gamepad_get_native(int id);
     std::string               gamepad_get_name(int id);
     bool                      gamepad_rumble(int id, float low_frequency_rumble, float high_frequency_rumble, int duration_ms);
 } // namespace umfeld::subsystem

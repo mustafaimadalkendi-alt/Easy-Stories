@@ -80,12 +80,12 @@ namespace umfeld::subsystem {
         _print_debug = print_debug;
     }
 
-    SDL_Gamepad* gamepad_get(const int id) {
+    SDL_Gamepad* gamepad_get_native(const int id) {
         return (id >= 0 && id < static_cast<int>(_gamepads.size())) ? _gamepads[id] : nullptr;
     }
 
     std::string gamepad_get_name(const int id) {
-        SDL_Gamepad* _gamepad = gamepad_get(id);
+        SDL_Gamepad* _gamepad = gamepad_get_native(id);
         if (_gamepad != nullptr) {
             return std::string(SDL_GetGamepadName(_gamepad));
         } else {
@@ -94,10 +94,10 @@ namespace umfeld::subsystem {
     }
 
     bool gamepad_rumble(const int id, const float low_frequency_rumble, const float high_frequency_rumble, const int duration_ms) {
-        SDL_Gamepad* _gamepad = gamepad_get(id);
+        SDL_Gamepad* _gamepad = gamepad_get_native(id);
         if (_gamepad != nullptr) {
-            const Uint16 low_rumble  = static_cast<Uint16>(low_frequency_rumble * 65535.0f);
-            const Uint16 high_rumble = static_cast<Uint16>(high_frequency_rumble * 65535.0f);
+            const Uint16 low_rumble  = static_cast<Uint16>(low_frequency_rumble * static_cast<float>(0xFFFF));
+            const Uint16 high_rumble = static_cast<Uint16>(high_frequency_rumble * static_cast<float>(0xFFFF));
             if (SDL_RumbleGamepad(_gamepad, low_rumble, high_rumble, duration_ms) == 0) {
                 return true;
             } else {
