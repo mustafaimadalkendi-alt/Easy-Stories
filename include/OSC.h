@@ -60,6 +60,11 @@ class OscPayloadFragment {
 public:
     explicit OscPayloadFragment(std::any value) : value(std::move(value)) {}
 
+    OscPayloadFragment(const OscPayloadFragment&) = default;
+    OscPayloadFragment(OscPayloadFragment&&) noexcept = default;
+    // OscPayloadFragment& operator=(const OscPayloadFragment&) = default;
+    // OscPayloadFragment& operator=(OscPayloadFragment&&) noexcept = default;
+
     int intValue() const {
         return std::any_cast<int>(value);
     }
@@ -317,9 +322,9 @@ private:
 
     void addArgsToPacketStream([[maybe_unused]] osc::OutboundPacketStream& p) {}
 
-    class MOscPacketListener : public osc::OscPacketListener {
+    class MOscPacketListener final : public osc::OscPacketListener {
     public:
-        [[maybe_unused]] MOscPacketListener(OSC* parent) : mParent(parent) {}
+        [[maybe_unused]] explicit MOscPacketListener(OSC* parent) : mParent(parent) {}
 
         void process(const osc::ReceivedMessage& msg) const {
             mParent->invoke_callback(msg);
