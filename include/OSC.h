@@ -60,10 +60,8 @@ class OscPayloadFragment {
 public:
     explicit OscPayloadFragment(std::any value) : value(std::move(value)) {}
 
-    OscPayloadFragment(const OscPayloadFragment&) = default;
-    OscPayloadFragment(OscPayloadFragment&&) noexcept = default;
-    // OscPayloadFragment& operator=(const OscPayloadFragment&) = default;
-    // OscPayloadFragment& operator=(OscPayloadFragment&&) noexcept = default;
+    OscPayloadFragment(const OscPayloadFragment& other) : value(other.value) {}
+    OscPayloadFragment(OscPayloadFragment&& other) noexcept : value(std::move(other.value)) {}
 
     int intValue() const {
         return std::any_cast<int>(value);
