@@ -26,7 +26,7 @@
 #include <cstring>
 #include <thread>
 #include <vector>
-#include <any>
+#include <variant>
 #include <iostream>
 
 #include "UmfeldCallbacks.h"
@@ -58,29 +58,33 @@ private:
 
 class OscPayloadFragment {
 public:
-    explicit OscPayloadFragment(std::any value) : value(std::move(value)) {}
+    using ValueType = std::variant<int, float, const char*, bool>;
 
-    OscPayloadFragment(const OscPayloadFragment& other) : value(other.value) {}
-    OscPayloadFragment(OscPayloadFragment&& other) noexcept : value(std::move(other.value)) {}
+    explicit OscPayloadFragment(ValueType value) : value(std::move(value)) {}
+
+    OscPayloadFragment(const OscPayloadFragment&) = default;
+    OscPayloadFragment(OscPayloadFragment&&) noexcept = default;
+    // OscPayloadFragment& operator=(const OscPayloadFragment&) = default;
+    // OscPayloadFragment& operator=(OscPayloadFragment&&) noexcept = default;
 
     int intValue() const {
-        return std::any_cast<int>(value);
+        return std::get<int>(value);
     }
 
     float floatValue() const {
-        return std::any_cast<float>(value);
+        return std::get<float>(value);
     }
 
     std::string stringValue() const {
-        return std::any_cast<const char*>(value);
+        return std::get<const char*>(value);
     }
 
     bool boolValue() const {
-        return std::any_cast<bool>(value);
+        return std::get<bool>(value);
     }
 
     // TODO add more types
-    const std::any value;
+    const ValueType value;
 };
 
 class OscMessage {
