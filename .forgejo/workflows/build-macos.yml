@@ -1,4 +1,4 @@
-name: Build Umfeld App on macOS (No Window)
+name: Build Umfeld Library on macOS (No Window)
 
 on:
   push:

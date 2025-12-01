@@ -1,0 +1,31 @@
+name: Build Umfeld Library on Raspberry Pi 4 (No Window)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: rpi4
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Dependencies
+        run: |
+          sudo apt update
+          sudo apt install -y cmake ninja-build pkg-config libfreetype-dev libharfbuzz-dev libsdl3-dev libportaudio2 libcurl4-openssl-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libcairo2-dev
+
+      - name: Configure Library
+        run: |
+          cmake -S . -B build \
+            -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build Library
+        run: |
+          cmake --build build
+
+      - name: Verify Build Artifacts
+        run: |
+          ls -l build | grep libumfeld-lib.a || exit 1

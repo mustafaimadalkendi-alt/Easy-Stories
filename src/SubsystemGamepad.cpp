@@ -24,6 +24,7 @@
 #include "UmfeldCallbacks.h"
 #include "Gamepad.h"
 
+// TODO keep list of connected gamepads with consistent indices
 // TODO add more features like `SDL_GetGamepadProperties`, `SDL_RumbleGamepad`, `SDL_SetGamepadLED`, etc.
 
 namespace umfeld::subsystem {
@@ -34,10 +35,10 @@ namespace umfeld::subsystem {
         return subsystem;
     }
 
-    static bool _handle_events_in_loop = true;
-    static int  _motion_event_cooldown = 0;
-    static int  _num_gamepads          = 0;
-    static bool _print_debug           = false;
+    static bool                      _handle_events_in_loop = true;
+    static int                       _motion_event_cooldown = 0;
+    static bool                      _print_debug           = false;
+    static std::vector<SDL_Gamepad*> _gamepads;
 
     void gamepad_handle_events_in_loop(const bool events_in_loop) {
         _handle_events_in_loop = events_in_loop;
@@ -47,7 +48,9 @@ namespace umfeld::subsystem {
         _motion_event_cooldown = milliseconds;
     }
 
-    std::vector<SDL_Gamepad*> gamepad_connected(const bool print) {
+    std::vector<SDL_Gamepad*> gamepad_resync(const bool print) {
+        // TODO sync with existing _gamepads list?
+        _gamepads.clear();
         int                   num_gamepads = 0;
         const SDL_JoystickID* gamepads     = SDL_GetGamepads(&num_gamepads);
         if (print) {
@@ -56,6 +59,7 @@ namespace umfeld::subsystem {
                 for (int i = 0; i < num_gamepads; ++i) {
                     SDL_Gamepad* gamepad = SDL_GetGamepadFromID(gamepads[i]);
                     if (gamepad) {
+                        _gamepads.push_back(gamepad);
                         console(format_label(""), "[", i, "] Gamepad #", gamepads[i], " '", SDL_GetGamepadName(gamepad));
                     } else {
                         console(format_label(""), "[", i, "] Gamepad #", gamepads[i], " not valid");
@@ -74,6 +78,39 @@ namespace umfeld::subsystem {
 
     void gamepad_print_debug(const bool print_debug) {
         _print_debug = print_debug;
+    }
+
+    SDL_Gamepad* gamepad_get(const int id) {
+        return (id >= 0 && id < static_cast<int>(_gamepads.size())) ? _gamepads[id] : nullptr;
+    }
+
+    std::string gamepad_get_name(const int id) {
+        SDL_Gamepad* _gamepad = gamepad_get(id);
+        if (_gamepad != nullptr) {
+            return std::string(SDL_GetGamepadName(_gamepad));
+        } else {
+            return std::string();
+        }
+    }
+
+    bool gamepad_rumble(const int id, const float low_frequency_rumble, const float high_frequency_rumble, const int duration_ms) {
+        SDL_Gamepad* _gamepad = gamepad_get(id);
+        if (_gamepad != nullptr) {
+            const Uint16 low_rumble  = static_cast<Uint16>(low_frequency_rumble * 65535.0f);
+            const Uint16 high_rumble = static_cast<Uint16>(high_frequency_rumble * 65535.0f);
+            if (SDL_RumbleGamepad(_gamepad, low_rumble, high_rumble, duration_ms) == 0) {
+                return true;
+            } else {
+                if (_print_debug) {
+                    error("Gamepad ID: ", id, " error starting rumble: ", SDL_GetError());
+                }
+            }
+        } else {
+            if (_print_debug) {
+                error("Gamepad ID: ", id, " not valid for rumble");
+            }
+        }
+        return false;
     }
 
     static void handle_event(const SDL_Event& event) {
@@ -112,13 +149,15 @@ namespace umfeld::subsystem {
                     const SDL_JoystickID which   = event.gdevice.which;
                     SDL_Gamepad*         gamepad = SDL_OpenGamepad(which);
                     if (gamepad) {
-                        _num_gamepads++;
+                        _gamepads.push_back(gamepad);
+                        const int umfeld_id = static_cast<int>(_gamepads.size() - 1);
+                        gamepad_added(umfeld_id);
                         if (_print_debug) {
-                            console("Gamepad #", static_cast<int>(which), " '", SDL_GetGamepadName(gamepad), "' added");
+                            console("Gamepad ID: ", umfeld_id, " '", SDL_GetGamepadName(gamepad), "' added. SDL DEVICE ID: ", static_cast<int>(which));
                         }
                     } else {
                         if (_print_debug) {
-                            console("Gamepad #", static_cast<int>(which), " added, but not opened: %s", SDL_GetError());
+                            console("Gamepad SDL DEVICE ID: ", static_cast<int>(which), " added, but not opened: %s", SDL_GetError());
                         }
                     }
                 }
@@ -129,16 +168,30 @@ namespace umfeld::subsystem {
                     const SDL_JoystickID which   = event.gdevice.which;
                     SDL_Gamepad*         gamepad = SDL_GetGamepadFromID(which);
                     if (gamepad) {
-                        _num_gamepads--;
-                        if (_num_gamepads < 0) {
-                            _num_gamepads = 0;
+                        int umfeld_id = GAMEPAD_NOT_CONNECTED;
+                        // TODO find umfeld_id from std::vector _gamepads
+                        for (size_t i = 0; i < _gamepads.size(); ++i) {
+                            if (_gamepads[i] == gamepad) {
+                                umfeld_id    = static_cast<int>(i);
+                                _gamepads[i] = nullptr;
+                                break;
+                            }
                         }
-                        if (_print_debug) {
-                            console("Gamepad #", static_cast<int>(which), " '", SDL_GetGamepadName(gamepad), "' removed");
+                        SDL_CloseGamepad(gamepad);
+
+                        if (umfeld_id != GAMEPAD_NOT_CONNECTED) {
+                            gamepad_removed(umfeld_id);
+                            if (_print_debug) {
+                                console("Gamepad '", SDL_GetGamepadName(gamepad), "' removed. SDL DEVICE ID: ", static_cast<int>(which));
+                            }
+                        } else {
+                            if (_print_debug) {
+                                console("Gamepad ID: ", umfeld_id, " '", SDL_GetGamepadName(gamepad), "' removed. SDL DEVICE ID: ", static_cast<int>(which));
+                            }
                         }
                     } else {
                         if (_print_debug) {
-                            console("Gamepad #", static_cast<int>(which), " removed, but was not valid: %s", SDL_GetError());
+                            console("Gamepad SDL DEVICE ID: ", static_cast<int>(which), " removed, but was not valid: %s", SDL_GetError());
                         }
                     }
                 }
@@ -228,10 +281,11 @@ namespace umfeld::subsystem {
         }
     }
 
+
     static const char* name() {
         return "Gamepad ( Nintendo Switch Joy-Con, XBox One, ... )";
     }
-} // namespace umfeld
+} // namespace umfeld::subsystem
 
 UMFELD_FUNC_WEAK void gamepad_button(const int id, const int button, const bool down) {
     if (umfeld::subsystem::_print_debug) {
@@ -248,6 +302,18 @@ UMFELD_FUNC_WEAK void gamepad_axis(const int id, const int axis, const float val
 UMFELD_FUNC_WEAK void gamepad_event(const SDL_Event& event) {
     if (umfeld::subsystem::_print_debug) {
         umfeld::console("gamepad event ", event.type);
+    }
+}
+
+UMFELD_FUNC_WEAK void gamepad_added(const int id) {
+    if (umfeld::subsystem::_print_debug) {
+        umfeld::console("gamepad added ", id);
+    }
+}
+
+UMFELD_FUNC_WEAK void gamepad_removed(const int id) {
+    if (umfeld::subsystem::_print_debug) {
+        umfeld::console("gamepad removed ", id);
     }
 }
 
