@@ -39,7 +39,7 @@ static constexpr int OSC_TRANSMIT_OUTPUT_BUFFER_SIZE = 1024;
 
 class NetAddress {
 public:
-    NetAddress(const std::string& ip_address, int port) {
+    NetAddress(const std::string& ip_address, const int port) {
         auto mEndpointName = IpEndpointName(ip_address.c_str(), port);
         fTransmitSocket    = new UdpTransmitSocket(mEndpointName);
     }
@@ -58,7 +58,7 @@ private:
 
 class OscPayloadFragment {
 public:
-    OscPayloadFragment(std::any value) : value(std::move(value)) {}
+    explicit OscPayloadFragment(std::any value) : value(std::move(value)) {}
 
     int intValue() const {
         return std::any_cast<int>(value);
@@ -83,7 +83,7 @@ public:
 class OscMessage {
     // NOTE in oscP5 `OscMessage` is used for both sending and receiving while in oscpack this is handled by two different classes.
 public:
-    OscMessage(std::string address_pattern, bool begin_message = true) : fAddrPattern(std::move(address_pattern)) {
+    explicit OscMessage(std::string address_pattern, const bool begin_message = true) : fAddrPattern(std::move(address_pattern)) {
         if (begin_message) {
             begin();
         }
@@ -123,12 +123,12 @@ public:
         fIsRecording = false;
     }
 
-    void add(float value) {
+    void add(const float value) {
         if (!fIsRecording) { begin(); }
         fPacket << value;
     }
 
-    void add(int value) {
+    void add(const int value) {
         if (!fIsRecording) { begin(); }
         fPacket << value;
     }
@@ -138,12 +138,12 @@ public:
         fPacket << value.c_str();
     }
 
-    void add(bool value) {
+    void add(const bool value) {
         if (!fIsRecording) { begin(); }
         fPacket << value;
     }
 
-    OscPayloadFragment get(int index) const {
+    OscPayloadFragment get(const int index) const {
         return container[index];
     }
 
@@ -166,20 +166,20 @@ public:
 
 class OSC {
 public:
-    OSC(std::string transmit_address, int transmit_port, int receive_port, bool use_UDP_multicast = true) : fTransmitAddress(std::move(transmit_address)),
-                                                                                                            fTransmitPort(transmit_port),
-                                                                                                            fReceivePort(receive_port),
-                                                                                                            fUseUDPMulticast(use_UDP_multicast) {
+    OSC(std::string transmit_address, const int transmit_port, const int receive_port, const bool use_UDP_multicast = true) : fTransmitAddress(std::move(transmit_address)),
+                                                                                                                              fTransmitPort(transmit_port),
+                                                                                                                              fReceivePort(receive_port),
+                                                                                                                              fUseUDPMulticast(use_UDP_multicast) {
         mOSCThread = std::thread(&OSC::osc_thread, this);
 
         auto mEndpointName = IpEndpointName(fTransmitAddress.c_str(), fTransmitPort);
         mTransmitSocket    = new UdpTransmitSocket(mEndpointName);
     }
 
-    OSC(int receive_port, bool use_UDP_multicast = true) : fTransmitAddress(""),
-                                                           fTransmitPort(-1),
-                                                           fReceivePort(receive_port),
-                                                           fUseUDPMulticast(use_UDP_multicast) {
+    explicit OSC(const int receive_port, const bool use_UDP_multicast = true) : fTransmitAddress(""),
+                                                                                fTransmitPort(-1),
+                                                                                fReceivePort(receive_port),
+                                                                                fUseUDPMulticast(use_UDP_multicast) {
         mOSCThread      = std::thread(&OSC::osc_thread, this);
         mTransmitSocket = nullptr;
     }
@@ -197,35 +197,7 @@ public:
         fInstance       = instance;
     }
 
-    void invoke_callback(const osc::ReceivedMessage& msg) const {
-        OscMessage msg_(msg.AddressPattern());
-        auto       arg = msg.ArgumentsBegin();
-        while (arg != msg.ArgumentsEnd()) {
-            if (arg->IsFloat()) {
-                msg_.container.push_back(OscPayloadFragment(arg->AsFloat()));
-            } else if (arg->IsInt32()) {
-                msg_.container.push_back(OscPayloadFragment(arg->AsInt32()));
-            } else if (arg->IsString()) {
-                msg_.container.push_back(OscPayloadFragment(arg->AsString()));
-            } else if (arg->IsBool()) {
-                msg_.container.push_back(OscPayloadFragment(arg->AsBool()));
-            } else {
-                std::cerr << "+++ OSC error: unsupported type '" << arg->TypeTag() << "'" << std::endl;
-            }
-            // TODO add more types
-            ++arg;
-        }
-
-        umfeld::run_osc_event_callback(msg_);
-
-        if (fInstance != nullptr) {
-            // std::cerr << "+++ OSC error: no callback instance" << std::endl;
-            msg_.set_type_tag(msg.TypeTags());
-            (fInstance->*callback_)(msg_);
-            /* also send native message … for debugging */
-            (fInstance->*callback_native)(msg);
-        }
-    }
+    void invoke_callback(const osc::ReceivedMessage& msg) const;
 
     /* send */
 
