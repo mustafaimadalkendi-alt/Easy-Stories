@@ -50,7 +50,7 @@ namespace umfeld {
     inline bool resizable               = false;
     inline bool retina_support          = true;
     inline bool always_on_top           = false;
-    inline bool vsync                   = false;
+    inline bool vsync                   = true;
     inline bool render_to_buffer        = true;
     inline int  save_image_jpeg_quailty = 100;
 

@@ -530,7 +530,16 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
         umfeld::console(umfeld::separator());
         umfeld::console("VIDEO CAPABILITIES");
         umfeld::console(umfeld::separator());
+
         umfeld::set_display_size();
+
+        const int num_video_drivers = SDL_GetNumVideoDrivers();
+        umfeld::console_n(umfeld::format_label("available video drivers"));
+        for (int i = 0; i < num_video_drivers; i++) {
+            umfeld::console_c(SDL_GetVideoDriver(i), i < num_video_drivers - 1 ? ", " : "");
+        }
+        umfeld::console_c("\n");
+
         const char* video_driver = SDL_GetCurrentVideoDriver();
         if (video_driver == nullptr) {
             umfeld::console(umfeld::format_label("video driver"), "SDL ", SDL_GetError(), " or is not used");
@@ -543,6 +552,16 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
         if (umfeld::height == umfeld::DISPLAY_HEIGHT) {
             umfeld::height = static_cast<float>(umfeld::display_height);
         }
+
+        const int num_render_drivers = SDL_GetNumRenderDrivers();
+        umfeld::console_n(umfeld::format_label("available render drivers"));
+        for (int i = 0; i < num_render_drivers; i++) {
+            const char* driver = SDL_GetRenderDriver(i);
+            if (driver) {
+                umfeld::console_c(driver, i < num_render_drivers - 1 ? ", " : "");
+            }
+        }
+        umfeld::console_c("\n");
     }
 
     // TODO make this configurable
