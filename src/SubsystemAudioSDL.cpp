@@ -144,7 +144,7 @@ namespace umfeld::subsystem {
         find_audio_devices(devices, _num_playback_devices, _audio_device_ids, false);
     }
 
-    static constexpr int column_width = 80;
+    static constexpr int column_width = 78;
     static constexpr int format_width = 40;
 
     static void separator_headline() {
