@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(umfeld-lib VERSION 2.6.4)
+project(umfeld-lib VERSION 2.6.5)
 
 message(STATUS "----------------------------------------")
 message(STATUS "UMFELD LIBRARY")
