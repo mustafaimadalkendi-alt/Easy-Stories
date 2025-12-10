@@ -28,6 +28,7 @@ option(ENABLE_PROFILING "Enable Tracy Profiler" OFF)
 
 set(UMFELD_CXX_VERSION "cxx_std_17")
 option(USE_ASCII_LOGGING "Disable UTF-8 symbols for log output" OFF)
+include(GNUInstallDirs)
 
 ##########################################################################################################
 ### PROPAGATE VERSION                                                                                  ###
@@ -919,22 +920,24 @@ endif ()
 include(CMakePackageConfigHelpers)
 
 # 1) public headers
-install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/include/ DESTINATION include)
-install(DIRECTORY "${GLAD_DIR}/include/" DESTINATION include)
+install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+if (DEFINED GLAD_DIR AND GLAD_DIR)
+    install(DIRECTORY "${GLAD_DIR}/include/" DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+endif ()
 
 # 2) libs
 install(TARGETS
         umfeld-lib
         umfeld-lib-interface
         glad
-        #        EXPORT UmfeldTargets
-        ARCHIVE DESTINATION lib
-        LIBRARY DESTINATION lib
-        RUNTIME DESTINATION bin
+        EXPORT UmfeldTargets
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
 # 3) package config files
-set(UMFELD_INSTALL_CMAKEDIR lib/cmake/Umfeld)
+set(UMFELD_INSTALL_CMAKEDIR ${CMAKE_INSTALL_LIBDIR}/cmake/Umfeld)
 
 write_basic_package_version_file(
         "${CMAKE_CURRENT_BINARY_DIR}/UmfeldConfigVersion.cmake"
@@ -945,6 +948,13 @@ write_basic_package_version_file(
 # optional helper module to kept 'add_umfeld_libs()' for consumers
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/cmake/UmfeldHelpers.cmake
         DESTINATION ${UMFELD_INSTALL_CMAKEDIR})
+
+# export the targets for installed package
+install(EXPORT UmfeldTargets
+        NAMESPACE Umfeld::
+        FILE UmfeldTargets.cmake
+        DESTINATION ${UMFELD_INSTALL_CMAKEDIR}
+)
 
 # generate the installed package config with proper dependency handling
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/UmfeldConfig.cmake" [=[
@@ -1004,7 +1014,7 @@ string(REPLACE ";" " " UMFELD_PKGCONFIG_LIBS_PRIVATE "${_LIBS_PRIVATE_LIST}")
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/packaging/umfeld.pc.in
         ${CMAKE_CURRENT_BINARY_DIR}/umfeld.pc @ONLY)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/umfeld.pc
-        DESTINATION lib/pkgconfig)
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
 
 ##########################################################################################################
 ### END OF SCRIPT                                                                                      ###
