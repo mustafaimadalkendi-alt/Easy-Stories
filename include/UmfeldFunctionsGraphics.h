@@ -165,6 +165,8 @@ namespace umfeld {
     void     textLeading(float leading);
     void     popMatrix();
     void     pushMatrix();
+    void     popStyle();
+    void     pushStyle();
     void     translate(float x, float y, float z = 0);
     void     rotateX(float angle);
     void     rotateY(float angle);

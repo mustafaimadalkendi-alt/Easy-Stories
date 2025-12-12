@@ -517,6 +517,15 @@ namespace umfeld {
         if (g == nullptr) { return; }
         g->pushMatrix();
     }
+    void popStyle() {
+        if (g == nullptr) { return; }
+        g->popStyle();
+    }
+
+    void pushStyle() {
+        if (g == nullptr) { return; }
+        g->pushStyle();
+    }
 
     void translate(const float x, const float y, const float z) {
         if (g == nullptr) { return; }
