@@ -1,0 +1,560 @@
+# Umfeld / Handhelds / ROCKNIX Custom Image
+
+this article describes the process of setting up a development environement on a host machine, compiling a simple *Umfeld* application and distributing it to a hand held device via PortMaster. the host system is a Ubuntu Desktop Linux ( v22.04 ) as suggested by the ROCKNIX developers.
+
+## ROADMAP
+
+- build ROCKNIX distribution
+- add packages to ROCKNIX
+    - add SDL3
+    - add PortAudio
+    - add RtMidi
+- update modified distribution
+- create ROCKNIX image
+- install ROCKNIX image
+
+## build ROCKNIX distribution
+
+the goal is to build a clean, distributable ROCKNIX image with docker for RK3326 ( R36S ) and H700 ( Anbernic RG40XXV ). first on Ubuntu 22.04 ( as proposed by ROCKNIX documentation ) and later maybe export to macOS ( full build does not work see below ).
+
+following instructions [Building ROCKNIX locally](https://rocknix.org/contribute/build/) ( with docker already installed ):
+
+```sh
+cd /mnt/rocknix/
+git clone https://github.com/ROCKNIX/distribution.git
+cd distribution
+make docker-image-build 
+make docker-H700
+make docker-RK3326
+```
+
+@note(2025-12-04, "building a clean image did not work on macOS ( on apple silicon ) with docker. build fails with *weird* docker issues likely related to the emulation layer." ). these commands were used:
+
+```sh
+cd $HOME/Documents/dev/rocknix
+git clone https://github.com/ROCKNIX/distribution.git
+cd distribution
+make docker-image-build
+export TMPDIR=/tmp # fixes tmp dir issue on macOS
+make docker-H700
+make docker-RK3326
+```
+
+## add packages to ROCKNIX
+
+after a distribution build ran through cleanly packages can be added. according to the documentation the procedure to add a package is as follows:
+
+- add source folder
+- add package folder
+- add package to virtual package tree
+
+### add SDL3
+
+#### 1. set ROCKNIX distribution path and SDL3 version
+
+```sh
+export ROCKNIX_PATH=/mnt/rocknix/distribution
+export SDL_PKG_VERSION="3.2.28" # also needed for sources and in `package.mk`
+```
+
+#### 2. add sources
+
+```sh
+mkdir -p $ROCKNIX_PATH/sources/SDL3
+cd $ROCKNIX_PATH/sources/SDL3
+wget https://www.libsdl.org/release/SDL3-$SDL_PKG_VERSION.tar.gz
+export SHA_256_SUM=$(sha256sum SDL3-$SDL_PKG_VERSION.tar.gz | awk '{print $1}') # also needed in `package.mk`
+echo $SHA_256_SUM > SDL3-$SDL_PKG_VERSION.tar.gz.sha256
+```
+    
+#### 3. create package folder
+
+```sh
+mkdir -p $ROCKNIX_PATH/projects/ROCKNIX/packages/graphics/SDL3
+```
+
+#### 4. add `package.mk` to package folder with configuration
+
+```sh
+nano $ROCKNIX_PATH/projects/ROCKNIX/packages/graphics/SDL3/package.mk
+# or maybe later like this:
+cat \<<EOF > $ROCKNIX_PATH/projects/ROCKNIX/packages/graphics/SDL3/package.mk
+# SPDX-License-Identifier: GPL-2.0
+# Copyright (C) 2018-present Team LibreELEC (https://libreelec.tv)
+
+PKG_NAME="SDL3"
+PKG_VERSION="$SDL_PKG_VERSION"
+PKG_SHA256="$SHA_256_SUM"
+PKG_LICENSE="zlib"
+PKG_SITE="https://www.libsdl.org/"
+PKG_URL="https://www.libsdl.org/release/SDL3-$SDL_PKG_VERSION.tar.gz"
+#PKG_DEPENDS_TARGET="toolchain alsa-lib systemd dbus pulseaudio libdrm SDL3:host"
+PKG_DEPENDS_TARGET="toolchain alsa-lib systemd dbus pulseaudio libdrm"
+PKG_LONGDESC="Simple DirectMedia Layer is a cross-platform development library designed to provide low level access to audio, keyboard, mouse, joystick, and graphics hardware via OpenGL and Direct3D."
+PKG_SHORTDESC="Simple DirectMedia Layer is a cross-platform development library"
+#PKG_DEPENDS_HOST="toolchain:host distutilscross:host"
+PKG_TOOLCHAIN="cmake"
+PKG_CMAKE_OPTS_TARGET="-DSDL_SHARED=ON \
+                       -DSDL_STATIC=OFF \
+                       -DSDL_TESTS=OFF \
+                       -DSDL_INSTALL_TESTS=OFF \
+                       -DSDL_DISABLE_INSTALL_DOCS=ON"
+EOF
+```
+    
+#### 5. add package to virtual package tree
+
+append `SDL3` to PKG_DEPENDS_TARGET in the virtual packages:
+
+```sh
+nano $ROCKNIX_PATH/projects/ROCKNIX/packages/virtual/arm/package.mk
+nano $ROCKNIX_PATH/projects/ROCKNIX/packages/virtual/image/package.mk
+```
+
+#### 6. build package
+
+```sh
+cd $ROCKNIX_PATH
+make docker-shell
+
+export PROJECT=ROCKNIX
+export DEVICE=H700 # or RK3326
+export ARCH=aarch64 
+
+./scripts/build SDL3
+./scripts/install SDL3
+
+# alternative one-line short form:
+# PROJECT=ROCKNIX DEVICE=H700 ARCH=aarch64 ./scripts/build SDL3
+# PROJECT=ROCKNIX DEVICE=H700 ARCH=aarch64 ./scripts/install SDL3
+```
+
+### add PortAudio
+
+⚠️⚠️⚠️ NOTE `portaudio` was not added as 19.6.0 was already installed ⚠️⚠️⚠️
+
+#### 1. Set paths + version
+
+```sh
+export ROCKNIX_PATH=/mnt/rocknix/distribution
+export PORTAUDIO_PKG_VERSION="19.7.0"
+```
+
+#### 2. Add sources
+
+```sh
+mkdir -p $ROCKNIX_PATH/sources/portaudio
+cd $ROCKNIX_PATH/sources/portaudio
+
+wget https://github.com/PortAudio/portaudio/archive/refs/tags/v$PORTAUDIO_PKG_VERSION.tar.gz \
+     -O portaudio-$PORTAUDIO_PKG_VERSION.tar.gz
+
+export PORTAUDIO_SHA_256_SUM=$(sha256sum portaudio-$PORTAUDIO_PKG_VERSION.tar.gz | awk '{print $1}')
+echo $PORTAUDIO_SHA_256_SUM > portaudio-$PORTAUDIO_PKG_VERSION.tar.gz.sha256
+```
+
+#### 3. Create package folder
+
+```sh
+mkdir -p $ROCKNIX_PATH/projects/ROCKNIX/packages/audio/portaudio
+```
+
+#### 4. Add `package.mk`
+
+```sh
+cat <<EOF > $ROCKNIX_PATH/projects/ROCKNIX/packages/audio/portaudio/package.mk
+# SPDX-License-Identifier: GPL-2.0
+# Copyright (C) 2018-present Team LibreELEC (https://libreelec.tv)
+
+PKG_NAME="portaudio"
+PKG_VERSION="$PORTAUDIO_PKG_VERSION"
+PKG_SHA256="$PORTAUDIO_SHA_256_SUM"
+PKG_LICENSE="MIT"
+PKG_SITE="http://www.portaudio.com"
+PKG_URL="https://github.com/PortAudio/portaudio/archive/refs/tags/v$PORTAUDIO_PKG_VERSION.tar.gz"
+PKG_DEPENDS_TARGET="toolchain alsa-lib pulseaudio"
+PKG_SECTION="audio"
+PKG_SHORTDESC="Cross-platform audio I/O library"
+PKG_LONGDESC="PortAudio is a cross-platform, open-source audio I/O library."
+
+PKG_TOOLCHAIN="autotools"
+
+PKG_CONFIGURE_OPTS_TARGET="--enable-shared \
+                           --disable-static \
+                           --with-alsa \
+                           --without-jack \
+                           --without-oss \
+                           --without-sndio"
+EOF
+```
+
+#### 5. Add to virtual packages
+
+Add portaudio to the relevant virtual packages (like you did for SDL3):
+
+```sh
+nano $ROCKNIX_PATH/projects/ROCKNIX/packages/virtual/arm/package.mk
+nano $ROCKNIX_PATH/projects/ROCKNIX/packages/virtual/image/package.mk
+```
+
+Append portaudio to the space-separated PKG_DEPENDS_TARGET lists where it makes sense (or only to the image where you need Umfeld).
+
+#### 6. build package
+
+```sh
+cd $ROCKNIX_PATH
+make docker-shell
+
+export PROJECT=ROCKNIX
+export DEVICE=H700 # or RK3326
+export ARCH=aarch64
+
+./scripts/build portaudio
+./scripts/install portaudio
+```
+
+### add RtMidi
+
+#### 1. Set version
+
+```sh
+export ROCKNIX_PATH=/mnt/rocknix/distribution
+export RTMIDI_PKG_VERSION="6.0.0"
+```
+
+#### 2. Add sources
+
+```sh
+mkdir -p $ROCKNIX_PATH/sources/rtmidi
+cd $ROCKNIX_PATH/sources/rtmidi
+
+wget https://github.com/thestk/rtmidi/archive/refs/tags/$RTMIDI_PKG_VERSION.tar.gz \
+     -O rtmidi-$RTMIDI_PKG_VERSION.tar.gz
+
+export RTMIDI_SHA_256_SUM=$(sha256sum rtmidi-$RTMIDI_PKG_VERSION.tar.gz | awk '{print $1}')
+echo $RTMIDI_SHA_256_SUM > rtmidi-$RTMIDI_PKG_VERSION.tar.gz.sha256
+```
+
+#### 3. Create package folder
+
+```
+mkdir -p $ROCKNIX_PATH/projects/ROCKNIX/packages/audio/rtmidi
+```
+
+#### 4. Add `package.mk`
+
+```sh
+cat <<EOF > $ROCKNIX_PATH/projects/ROCKNIX/packages/audio/rtmidi/package.mk
+# SPDX-License-Identifier: GPL-2.0
+# Copyright (C) 2018-present Team LibreELEC (https://libreelec.tv)
+
+PKG_NAME="rtmidi"
+PKG_VERSION="$RTMIDI_PKG_VERSION"
+PKG_SHA256="$RTMIDI_SHA_256_SUM"
+PKG_LICENSE="MIT"
+PKG_SITE="https://www.music.mcgill.ca/~gary/rtmidi/"
+PKG_URL="https://github.com/thestk/rtmidi/archive/refs/tags/$RTMIDI_PKG_VERSION.tar.gz"
+PKG_DEPENDS_TARGET="toolchain alsa-lib"
+PKG_SECTION="audio"
+PKG_SHORTDESC="Realtime MIDI I/O C++ library"
+PKG_LONGDESC="RtMidi provides a common API for realtime MIDI input/output across multiple platforms."
+
+PKG_TOOLCHAIN="cmake"
+PKG_CMAKE_OPTS_TARGET="-DRTMIDI_BUILD_SHARED_LIBS=ON \
+                       -DRTMIDI_BUILD_STATIC_LIBS=OFF \
+                       -DRTMIDI_API_ALSA=ON \
+                       -DRTMIDI_API_JACK=OFF \
+                       -DRTMIDI_API_OSS=OFF \
+                       -DRTMIDI_API_CORE=OFF \
+                       -DRTMIDI_API_WINMM=OFF"
+EOF
+```
+
+( if CMake options differ slightly, the build will complain and can be tweaked,  this is the usual pattern. )
+
+#### 5. add package to virtual package tree
+
+append `rtmidi` to PKG_DEPENDS_TARGET in the virtual packages:
+
+```sh
+nano $ROCKNIX_PATH/projects/ROCKNIX/packages/virtual/arm/package.mk
+nano $ROCKNIX_PATH/projects/ROCKNIX/packages/virtual/image/package.mk
+```
+
+
+#### 6. build package
+
+```sh
+cd $ROCKNIX_PATH
+make docker-shell
+
+export PROJECT=ROCKNIX
+export DEVICE=H700 # or RK3326
+export ARCH=aarch64
+
+./scripts/build rtmidi
+./scripts/install rtmidi
+```
+
+## update modified distribution
+
+```sh
+cd $ROCKNIX_PATH
+make docker-H700 # or 
+make docker-RK3326
+```
+
+## create ROCKNIX image
+
+note, that `make docker-$DEVICE` already creates a new ROCKNIX image.
+
+```sh
+cd $ROCKNIX_PATH
+make docker-shell
+
+export PROJECT=ROCKNIX
+export DEVICE=H700 # or
+export DEVICE=RK3326
+export ARCH=aarch64
+./scripts/image mkimage
+```
+
+images are created in the `$ROCKNIX_PATH/target` folder e.g `$ROCKNIX_PATH/target/ROCKNIX-H700.aarch64-20251212.img.gz`
+
+## install ROCKNIX image
+
+⚠️⚠️⚠️ IMPORTANT ⚠️⚠️⚠️ after flashing the image ( with Raspberry Pi Imager or similar ) onto SD card but BEFORE booting for the first time. the images need to be modified!
+
+### R36S
+
+see [Game Console R35S/R36S / New displays (R36s of year 2024)](https://rocknix.org/devices/unbranded/game-console-r35s-r36s/#new-displays-r36s-of-year-2024):
+
+- Determine which panel do you have (or just try every option until it works)
+- Download a `mipi-panel.dtbo.r36s-panel*` [there](https://github.com/stolen/r.nix-distribution/releases/tag/panel_overlays)
+- Rename the downloaded file and put it to a boot (`ROCKNIX`) partition as `overlays/mipi-panel.dtbo`
+
+### RG40XXV
+
+see [Anbernic H700 installation guide](https://rocknix.org/configure/h700-installation/)
+
+DTB files are located in the folder device_trees of the ROCKNIX partition. locate your DTB and copy it in the root of of the ROCKNIX partition e.g on *macOS*:
+
+```sh
+export IMAGE_PATH=/Volumes/ROCKNIX/
+cp $IMAGE_PATH/device_trees/sun50i-h700-anbernic-rg40xx-v.dtb $IMAGE_PATH/dtb.img
+```
+
+---
+
+## appendix: configurations
+
+### ROCKNIX Configuration
+
+```
+ =================================================================================
+ Configuration for ROCKNIX (community)
+ =================================================================================
+
+ Buildsystem configuration:
+ ======================================================
+ - CPU:					 cortex-a53
+ - Kernel Architecture:			 arm64
+ - Userland Architecture:		 arm
+ - FLOAT:				 hard
+ - FPU:					 crypto-neon-fp-armv8
+ - CPU features:			 32bit neon
+ - LTO (Link Time Optimization) support: yes
+ - GOLD (Google Linker) Support:	 yes
+ - MOLD (Modern Linker) Support:
+ - Default Linker:
+ - Accelerated arm libc functions:
+ - LLVM support:			 no
+ - DEBUG:				 no
+ - CFLAGS:				  -march=armv8-a+crc -mtune=cortex-a53 -mfloat-abi=hard -mfpu=crypto-neon-fp-armv8 -mabi=aapcs-linux -Wno-psabi -Wa,-mno-warn-deprecated -Wall -pipe
+ - LDFLAGS:				 -march=armv8-a+crc -mtune=cortex-a53 -mfloat-abi=hard -mfpu=crypto-neon-fp-armv8 -Wl,--as-needed
+ - Local Ccache:			 no
+ - CONFIG_SHELL:			 /bin/dash
+
+ Misc. hardware configuration:
+ ======================================================
+ - ALSA support:
+ - Pulseaudio support:
+ - Bluetooth support:			 yes
+
+ Image Filesystems:
+ ======================================================
+ - Flash Size (MiB): 			 2048
+ - Storage Size (MiB): 			 32
+ - SquashFS Compression Method: 	 lzo
+
+ Misc. Filesystems:
+ ======================================================
+ - Swap Support:			 yes
+   - Swapfile default size:
+
+ Network service configuration:
+ ======================================================
+ - Avahi (Zeroconf) support:		 yes
+ - NFS mounting support:		 yes
+ - SAMBA mounting support:		 no
+ - SAMBA server support:		 yes
+ - SFTP server support:			 yes
+ - OpenVPN support:			 no
+ - WireGuard support:			 yes
+
+ Graphic configuration:
+ ======================================================
+ - Graphic Drivers:			 panfrost
+ - Display Server:			 wl
+ - Window Manager / Compositor:		 swaywm-env
+ - OpenGL (GLX) support (provider):	 yes (mesa)
+ - OpenGL ES support (provider):	 yes (mesa)
+ - Vulkan API support (provider):	 no
+
+ Video Acceleration configuration:
+ ======================================================
+ - VA-API Support:			 no
+ - VDPAU Support:			 no
+
+ OS configuration:
+ ======================================================
+ - OEM Support:				 no
+ - Default ROOT Password:		 rocknix
+ - Bootloader:				 u-boot
+ - UDevil support:			 yes
+ - Installer support:			 no
+
+ =================================================================================
+ End Configuration for ROCKNIX
+ =================================================================================
+```
+
+### SDL Configuration
+
+```
+-- SDL3 was configured with the following options:
+-- 
+-- Platform: Linux-1
+-- 64-bit:   TRUE
+-- Compiler: /mnt/rocknix/distribution/build.ROCKNIX-H700.aarch64/toolchain/bin/aarch64-rocknix-linux-gnu-gcc
+-- Revision: SDL-release-3.2.28-0-g7f3ae3d57
+-- Vendor:   
+-- 
+-- Subsystems:
+--   Audio:    ON
+--   Video:    ON
+--   GPU:      ON
+--   Render:   ON
+--   Camera:   ON
+--   Joystick: ON
+--   Haptic:   ON
+--   Hidapi:   ON
+--   Power:    ON
+--   Sensor:   ON
+--   Dialog:   ON
+-- 
+-- Options:
+--   SDL_ALSA                    (Wanted: ON): ON
+--   SDL_ALSA_SHARED             (Wanted: ON): OFF
+--   SDL_ALTIVEC                 (Wanted: OFF): OFF
+--   SDL_ARMNEON                 (Wanted: ON): ON
+--   SDL_ASAN                    (Wanted: OFF): OFF
+--   SDL_ASSEMBLY                (Wanted: ON): ON
+--   SDL_ASSERTIONS              (Wanted: auto): auto
+--   SDL_AVX                     (Wanted: OFF): OFF
+--   SDL_AVX2                    (Wanted: OFF): OFF
+--   SDL_AVX512F                 (Wanted: OFF): OFF
+--   SDL_BACKGROUNDING_SIGNAL    (Wanted: OFF): OFF
+--   SDL_CCACHE                  (Wanted: OFF): OFF
+--   SDL_CLANG_TIDY              (Wanted: OFF): OFF
+--   SDL_CLOCK_GETTIME           (Wanted: ON): ON
+--   SDL_COCOA                   (Wanted: OFF): OFF
+--   SDL_DBUS                    (Wanted: ON): ON
+--   SDL_DEPS_SHARED             (Wanted: ON): OFF
+--   SDL_DIRECTX                 (Wanted: OFF): OFF
+--   SDL_DISKAUDIO               (Wanted: ON): ON
+--   SDL_DUMMYAUDIO              (Wanted: ON): ON
+--   SDL_DUMMYCAMERA             (Wanted: ON): ON
+--   SDL_DUMMYVIDEO              (Wanted: ON): ON
+--   SDL_EXAMPLES                (Wanted: OFF): OFF
+--   SDL_EXAMPLES_LINK_SHARED    (Wanted: ON): OFF
+--   SDL_FOREGROUNDING_SIGNAL    (Wanted: OFF): OFF
+--   SDL_GCC_ATOMICS             (Wanted: ON): ON
+--   SDL_GPU_DXVK                (Wanted: OFF): OFF
+--   SDL_HIDAPI                  (Wanted: ON): ON
+--   SDL_HIDAPI_JOYSTICK         (Wanted: ON): ON
+--   SDL_HIDAPI_LIBUSB           (Wanted: ON): ON
+--   SDL_HIDAPI_LIBUSB_SHARED    (Wanted: ON): ON
+--   SDL_IBUS                    (Wanted: ON): OFF
+--   SDL_INSTALL                 (Wanted: ON): OFF
+--   SDL_INSTALL_TESTS           (Wanted: OFF): OFF
+--   SDL_JACK                    (Wanted: ON): OFF
+--   SDL_JACK_SHARED             (Wanted: ON): OFF
+--   SDL_KMSDRM                  (Wanted: ON): ON
+--   SDL_KMSDRM_SHARED           (Wanted: ON): OFF
+--   SDL_LASX                    (Wanted: OFF): OFF
+--   SDL_LIBC                    (Wanted: ON): ON
+--   SDL_LIBICONV                (Wanted: OFF): OFF
+--   SDL_LIBUDEV                 (Wanted: ON): ON
+--   SDL_LIBURING                (Wanted: ON): OFF
+--   SDL_LSX                     (Wanted: OFF): OFF
+--   SDL_METAL                   (Wanted: OFF): OFF
+--   SDL_MMX                     (Wanted: OFF): OFF
+--   SDL_OFFSCREEN               (Wanted: ON): ON
+--   SDL_OPENGL                  (Wanted: ON): ON
+--   SDL_OPENGLES                (Wanted: ON): ON
+--   SDL_OPENVR                  (Wanted: OFF): OFF
+--   SDL_OSS                     (Wanted: OFF): OFF
+--   SDL_PIPEWIRE                (Wanted: ON): ON
+--   SDL_PIPEWIRE_SHARED         (Wanted: ON): ON
+--   SDL_PTHREADS                (Wanted: ON): ON
+--   SDL_PTHREADS_SEM            (Wanted: ON): ON
+--   SDL_PULSEAUDIO              (Wanted: ON): ON
+--   SDL_PULSEAUDIO_SHARED       (Wanted: ON): ON
+--   SDL_RENDER_D3D              (Wanted: OFF): OFF
+--   SDL_RENDER_D3D11            (Wanted: OFF): OFF
+--   SDL_RENDER_D3D12            (Wanted: OFF): OFF
+--   SDL_RENDER_GPU              (Wanted: ON): ON
+--   SDL_RENDER_METAL            (Wanted: OFF): OFF
+--   SDL_RENDER_VULKAN           (Wanted: ON): ON
+--   SDL_ROCKCHIP                (Wanted: ON): OFF
+--   SDL_RPATH                   (Wanted: ON): ON
+--   SDL_RPI                     (Wanted: ON): OFF
+--   SDL_SNDIO                   (Wanted: ON): OFF
+--   SDL_SNDIO_SHARED            (Wanted: ON): OFF
+--   SDL_SSE                     (Wanted: OFF): OFF
+--   SDL_SSE2                    (Wanted: OFF): OFF
+--   SDL_SSE3                    (Wanted: OFF): OFF
+--   SDL_SSE4_1                  (Wanted: OFF): OFF
+--   SDL_SSE4_2                  (Wanted: OFF): OFF
+--   SDL_SYSTEM_ICONV            (Wanted: ON): ON
+--   SDL_TESTS                   (Wanted: OFF): OFF
+--   SDL_TESTS_LINK_SHARED       (Wanted: ON): OFF
+--   SDL_UNINSTALL               (Wanted: ON): OFF
+--   SDL_VIRTUAL_JOYSTICK        (Wanted: ON): ON
+--   SDL_VIVANTE                 (Wanted: OFF): OFF
+--   SDL_VULKAN                  (Wanted: ON): ON
+--   SDL_WASAPI                  (Wanted: OFF): OFF
+--   SDL_WAYLAND                 (Wanted: ON): ON
+--   SDL_WAYLAND_LIBDECOR        (Wanted: ON): ON
+--   SDL_WAYLAND_LIBDECOR_SHARED (Wanted: ON): ON
+--   SDL_WAYLAND_SHARED          (Wanted: ON): ON
+--   SDL_X11                     (Wanted: ON): ON
+--   SDL_X11_SHARED              (Wanted: ON): ON
+--   SDL_X11_XCURSOR             (Wanted: ON): ON
+--   SDL_X11_XDBE                (Wanted: ON): ON
+--   SDL_X11_XFIXES              (Wanted: ON): ON
+--   SDL_X11_XINPUT              (Wanted: ON): ON
+--   SDL_X11_XRANDR              (Wanted: ON): ON
+--   SDL_X11_XSCRNSAVER          (Wanted: ON): OFF
+--   SDL_X11_XSHAPE              (Wanted: ON): ON
+--   SDL_X11_XSYNC               (Wanted: ON): ON
+--   SDL_XINPUT                  (Wanted: OFF): OFF
+-- 
+--  Build Shared Library: ON
+--  Build Static Library: OFF
+-- 
+-- If something was not detected, although the libraries
+-- were installed, then make sure you have set the
+-- CMAKE_C_FLAGS and CMAKE_PREFIX_PATH CMake variables correctly.
+```
