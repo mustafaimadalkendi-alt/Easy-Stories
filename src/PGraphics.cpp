@@ -666,35 +666,6 @@ void PGraphics::curveTightness(const float tightness) {
     curve_tightness = tightness;
 }
 
-// std::vector<glm::vec3> curve_vertices;
-// void PGraphics::beginShape() {
-//     curve_vertices.clear();
-//     // other shape setup
-// }
-// void PGraphics::curveVertex(float x, float y, float z) {
-//     curve_vertices.emplace_back(x, y, z);
-//
-//     if (curve_vertices.size() < 4) return;
-//
-//     const glm::vec3& p1 = curve_vertices[curve_vertices.size() - 4];
-//     const glm::vec3& p2 = curve_vertices[curve_vertices.size() - 3];
-//     const glm::vec3& p3 = curve_vertices[curve_vertices.size() - 2];
-//     const glm::vec3& p4 = curve_vertices[curve_vertices.size() - 1];
-//
-//     const glm::vec3 m1 = (1.0f - curve_tightness) * 0.5f * (p3 - p1);
-//     const glm::vec3 m2 = (1.0f - curve_tightness) * 0.5f * (p4 - p2);
-//
-//     const int segments = curve_detail;
-//     glm::vec3 prev     = p2;
-//
-//     for (int i = 1; i <= segments; ++i) {
-//         const float     t  = i / float(segments);
-//         const glm::vec3 pt = hermite(t, p2, p3, m1, m2);
-//         line(prev.x, prev.y, prev.z, pt.x, pt.y, pt.z);
-//         prev = pt;
-//     }
-// }
-
 void PGraphics::pushStyle() {
     style_stack.push(StyleState{
         color_stroke,
@@ -1570,6 +1541,7 @@ void PGraphics::beginShape(const int shape) {
     shape_fill_vertex_buffer.clear();
     shape_stroke_vertex_buffer.clear();
     current_shape.mode = static_cast<ShapeMode>(shape);
+    shape_curve_points.clear();
 }
 
 void PGraphics::vertex(const float x, const float y, const float z) {
@@ -1609,6 +1581,29 @@ void PGraphics::vertex(const Vertex& v) {
     }
     if (color_fill.active && shape_can_have_fill(current_shape.mode)) {
         shape_fill_vertex_buffer.emplace_back(v.position, as_vec4(color_fill), v.tex_coord, v.normal);
+    }
+}
+
+void PGraphics::curveVertex(float x, float y, float z) {
+    shape_curve_points.emplace_back(x, y, z);
+    const size_t n = shape_curve_points.size();
+    if (n < 4) {
+        return;
+    }
+
+    const glm::vec3& p1 = shape_curve_points[n - 4];
+    const glm::vec3& p2 = shape_curve_points[n - 3];
+    const glm::vec3& p3 = shape_curve_points[n - 2];
+    const glm::vec3& p4 = shape_curve_points[n - 1];
+
+    const glm::vec3 m1 = (1.0f - curve_tightness) * 0.5f * (p3 - p1);
+    const glm::vec3 m2 = (1.0f - curve_tightness) * 0.5f * (p4 - p2);
+
+    const int segments = curve_detail;
+    for (int i = 1; i <= segments; ++i) {
+        const float     t  = i / static_cast<float>(segments);
+        const glm::vec3 pt = hermite(t, p2, p3, m1, m2);
+        vertex(pt.x, pt.y, pt.z);
     }
 }
 
@@ -1663,6 +1658,7 @@ void PGraphics::endShape(const bool closed) {
     shape_fill_vertex_buffer.clear();
     shape_stroke_vertex_buffer.clear();
     current_shape.reset();
+    shape_curve_points.clear();
 }
 
 void PGraphics::debug_text(const std::string& text, const float x, const float y) {

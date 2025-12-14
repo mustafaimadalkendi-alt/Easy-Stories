@@ -122,6 +122,8 @@ namespace umfeld {
     // ## Shape
 
     void     beginShape(int shape = POLYGON);
+    void     curveVertex(float x, float y, float z);
+    void     curveVertex(float x, float y);
     void     endShape(bool close_shape = false);
     void     bezier(float x1, float y1,
                     float x2, float y2,

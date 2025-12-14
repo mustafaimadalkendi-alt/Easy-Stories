@@ -116,6 +116,8 @@ namespace umfeld {
         // ### Vertex
 
         virtual void beginShape(int shape = POLYGON);
+        virtual void curveVertex(float x, float y, float z);
+        virtual void curveVertex(const float x, const float y) { curveVertex(x, y, 0.0f); }
         virtual void endShape(bool closed = false);
         virtual void vertex(float x, float y, float z = 0.0f);
         virtual void vertex(float x, float y, float z, float u, float v);
@@ -384,9 +386,10 @@ namespace umfeld {
         RenderMode                       render_mode{RENDER_MODE_SORTED_BY_SUBMISSION_ORDER};
         bool                             in_camera_block{false};
         const UFont*                     debug_font{nullptr};
+        bool                             current_force_transparent{false};
+        std::vector<glm::vec3>           shape_curve_points{};
         void (*triangle_emitter_callback)(const UShape& shape, const PGraphics& graphics){nullptr};
         void (*stroke_emitter_callback)(const UShape& shape, const PGraphics& graphics){nullptr};
-        bool current_force_transparent{false};
 
         struct ColorModeState {
             ColorMode mode  = DEFAULT_COLOR_MODE;

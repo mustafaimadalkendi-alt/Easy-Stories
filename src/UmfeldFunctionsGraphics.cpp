@@ -323,6 +323,16 @@ namespace umfeld {
         g->beginShape(shape);
     }
 
+    void curveVertex(const float x, const float y) {
+        if (g == nullptr) { return; }
+        g->curveVertex(x, y);
+    }
+
+    void curveVertex(const float x, const float y, const float z) {
+        if (g == nullptr) { return; }
+        g->curveVertex(x, y, z);
+    }
+
     void endShape(const bool close_shape) {
         if (g == nullptr) { return; }
         g->endShape(close_shape);
