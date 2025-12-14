@@ -12,7 +12,7 @@ docker pull --platform linux/amd64 \
 #docker pull ghcr.io/dennisppaul/rocknix-sdk:2025.12-h700
 ```
 
-or load docker image from file:
+or load docker image from [file](http://dm-hb.de/umfeld-rocknix-sdk):
 
 ```sh
 gunzip -c umfeld-rocknix-sdk_2025.12-h700.tar.gz | docker load
