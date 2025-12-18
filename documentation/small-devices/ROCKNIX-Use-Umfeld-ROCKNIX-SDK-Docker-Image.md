@@ -1,4 +1,4 @@
-# Umfeld / Small Devices / ROCKNIX Use SDK Docker Image
+# Umfeld / Small Devices / ROCKNIX Use Umfeld ROCKNIX SDK Docker Image
 
 Below is a minimal, practical Umfeld ROCKNIX SDK that can be used to cross-compile *Umfeld* apps in Docker.
 
@@ -66,6 +66,7 @@ set(UMFELD_OPENGL_VERSION "OPENGL_ES_3_0")
 
 ## TODO
 
+- [ ] handle `umfeld` location in docker better ( e.g include entire tree with application and umfeld )!
 - [ ] make build project smoother: create, clean, build, upload, …
 - [ ] e.g upload binary to device with `scp ./build/minimal root@192.168.178.47:/storage/roms/ports/hello-app/portexecutable.aarch64` or `rsync -av --delete ./build/minimal root@192.168.178.47:/storage/roms/ports/hello-app/portexecutable.aarch64`
     - [ ] outline dev process: it is e.g also possible to ssh into device and execute locally ( which also gives console logs )

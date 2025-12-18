@@ -1,20 +1,15 @@
-# Umfeld / Small Devices / ROCKNIX Development Environment with Docker Image
-Development-Environment-with-Docker-Image
-
 # Umfeld / Small Devices / Create Custom ROCKNIX Image
 
-this article describes the process of setting up a development environment on a host machine, compiling a simple *Umfeld* application and distributing it to a handheld device via *PortMaster*. the host system is an Ubuntu Desktop Linux ( v22.04 ) as suggested by the ROCKNIX developers.
+this article describes the process of setting up a ROCKNIX development environment on a host machine. the host system is an Ubuntu Desktop Linux ( v22.04 ) as suggested by the ROCKNIX developers.
 
-## ROADMAP
-
-- build ROCKNIX distribution
-- add packages to ROCKNIX
-    - add SDL3
-    - add PortAudio
-    - add RtMidi
-- update modified distribution
-- create ROCKNIX image
-- install ROCKNIX image
+1. build ROCKNIX distribution
+2. add packages to ROCKNIX
+    1. add SDL3
+    2. add PortAudio
+    3. add RtMidi
+3. update modified distribution
+4. create ROCKNIX image
+5. install ROCKNIX image
 
 ## build ROCKNIX distribution
 

@@ -1,5 +1,7 @@
 # Umfeld / Small Devices / ROCKNIX PortMaster Application
 
+this article describes how to create and install an example *Umfeld* application in PortMaster.
+
 example application structure ( for `aarch64`, after build ):
 
 ```
@@ -19,6 +21,8 @@ my-app/
 │   └── my-app.zip
 └── main.cpp
 ```
+
+environment variables:
 
 ```sh
 export PROJECT=ROCKNIX
