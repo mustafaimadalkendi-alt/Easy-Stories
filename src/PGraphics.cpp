@@ -487,7 +487,7 @@ void PGraphics::strokeWeight(const float weight) {
 }
 
 /**
- *  can be MITER, BEVEL, ROUND, NONE, BEVEL_FAST or MITER_FAST
+ *  can be MITER, BEVEL, ROUND, NONE, BEVEL_FAST, or MITER_FAST
  * @param join
  */
 void PGraphics::strokeJoin(const int join) {
@@ -495,7 +495,7 @@ void PGraphics::strokeJoin(const int join) {
 }
 
 /**
- * can be PROJECT, ROUND, POINTED or SQUARE
+ * can be PROJECT, ROUND, POINTED, or SQUARE
  * @param cap
  */
 void PGraphics::strokeCap(const int cap) {

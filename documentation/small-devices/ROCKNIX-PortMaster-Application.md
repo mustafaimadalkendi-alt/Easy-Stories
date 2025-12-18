@@ -1,4 +1,4 @@
-# Umfeld / Handhelds / ROCKNIX PortMaster Application
+# Umfeld / Small Devices / ROCKNIX PortMaster Application
 
 example application structure ( for `aarch64`, after build ):
 

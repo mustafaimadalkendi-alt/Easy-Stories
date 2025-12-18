@@ -1,6 +1,9 @@
-# Umfeld / Handhelds / ROCKNIX Custom Image
+# Umfeld / Small Devices / ROCKNIX Development Environment with Docker Image
+Development-Environment-with-Docker-Image
 
-this article describes the process of setting up a development environement on a host machine, compiling a simple *Umfeld* application and distributing it to a hand held device via PortMaster. the host system is a Ubuntu Desktop Linux ( v22.04 ) as suggested by the ROCKNIX developers.
+# Umfeld / Small Devices / Create Custom ROCKNIX Image
+
+this article describes the process of setting up a development environment on a host machine, compiling a simple *Umfeld* application and distributing it to a handheld device via *PortMaster*. the host system is an Ubuntu Desktop Linux ( v22.04 ) as suggested by the ROCKNIX developers.
 
 ## ROADMAP
 
@@ -280,7 +283,6 @@ append `rtmidi` to PKG_DEPENDS_TARGET in the virtual packages:
 nano $ROCKNIX_PATH/projects/ROCKNIX/packages/virtual/arm/package.mk
 nano $ROCKNIX_PATH/projects/ROCKNIX/packages/virtual/image/package.mk
 ```
-
 
 #### 6. build package
 

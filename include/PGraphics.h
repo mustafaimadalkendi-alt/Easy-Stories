@@ -79,14 +79,13 @@ namespace umfeld {
         /**
          * @brief method should emit the fill vertices to the rendering backend. recording, collecting,
          *        and transforming vertices needs to happen here. any drawing should use this method.
-         * @param triangle_vertices
+         * @param shape
          */
         virtual void emit_shape_fill_triangles(const UShape& shape);
         /**
          * @brief method should emit the stroke vertices to the rendering backend. recording, collecting,
          *        and transforming vertices needs to happen here. any drawing should use this method.
-         * @param line_strip_vertices
-         * @param line_strip_closed
+         * @param shape
          */
         virtual void emit_shape_stroke_line_strip(const UShape& shape);               // REMOVE asashrimp
         virtual void emit_shape_stroke_points(const UShape& shape, float point_size); // REMOVE asashrimp

@@ -1,4 +1,4 @@
-# Umfeld / Handhelds / ROCKNIX Create SDK Docker Image
+# Umfeld / Small Devices / ROCKNIX Create Umfeld ROCKNIX SDK Docker Image
 
 Below is a minimal, practical Umfeld ROCKNIX SDK that can be used to cross-compile *Umfeld* apps in Docker.
 
