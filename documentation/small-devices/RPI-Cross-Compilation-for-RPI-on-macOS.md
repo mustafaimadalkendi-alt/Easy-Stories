@@ -40,7 +40,7 @@ export LLD_BINARIES="$(brew --prefix lld)/bin" # usually `/opt/homebrew/opt/lld/
 
 cat > /tmp/hello.c <<'EOF'
 #include <stdio.h>
-int main(){ puts("hello"); return 0; }
+int main(){ puts("hello world C"); return 0; }
 EOF
 
 aarch64-unknown-linux-gnu-gcc --sysroot="$SYSROOT" \
@@ -64,7 +64,7 @@ export LLD_BINARIES="$(brew --prefix lld)/bin" # usually `/opt/homebrew/opt/lld/
 
 cat > /tmp/hello.cpp <<'EOF'
 #include <cstdio>
-int main(){ std::puts("hello"); return 0; }
+int main(){ std::puts("hello world C++"); return 0; }
 EOF
 
 TOOLCHAIN_LIBDIR="$(dirname "$(aarch64-unknown-linux-gnu-g++ -print-file-name=libstdc++.a)")"
