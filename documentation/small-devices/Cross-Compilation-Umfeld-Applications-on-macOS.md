@@ -22,7 +22,7 @@ umfeld-rocknix-sdk
 
 ## Setup Environment
 
-source the environment file in the SDK directory:
+source the `setup.sh` file in the SDK directory:
 
 ```sh
 source /path/to/umfeld-rocknix-sdk/setup.sh
