@@ -88,7 +88,7 @@ for distribution, it is recommended to create a PortMaster port.
 
 - [Umfeld ROCKNIX H700](http://dm-hb.de/umfeld-rocknix-h700)
 - [Umfeld ROCKNIX RK3326](http://dm-hb.de/umfeld-rocknix-rk3326)
-- [Umfeld RPI](http://dm-hb.de/umfeld-rpi)
+- [Umfeld RPI OS](http://dm-hb.de/umfeld-rpi)
 
 ### Reducing Binary Size
 
