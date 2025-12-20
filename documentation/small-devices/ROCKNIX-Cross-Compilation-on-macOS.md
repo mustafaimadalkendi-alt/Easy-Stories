@@ -1,4 +1,4 @@
-# Umfeld / Small Devices / Cross Compilation for ROCKNIX on macOS
+# Umfeld / Small Devices / ROCKNIX Cross Compilation on macOS
 
 this article describes how to create a cross compilation setup for *Umfeld ROCKNIX SDK* on macOS ( with Homebrew ).
 

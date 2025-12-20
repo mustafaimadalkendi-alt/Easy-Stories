@@ -1,4 +1,4 @@
-# Umfeld / Small Devices / Cross Compilation for RPI on macOS
+# Umfeld / Small Devices / RPI Cross Compilation on macOS
 
 the following creates a cross compilation setup for *Umfeld ROCKNIX SDK* on macOS with Homebrew.
 
@@ -211,7 +211,7 @@ EOF
 
 rm -rf /tmp/hello-world-sdl3/build-aarch64
 cmake -S /tmp/hello-world-sdl3 -B /tmp/hello-world-sdl3/build-aarch64 \
-  -DCMAKE_TOOLCHAIN_FILE=/tmp/hello-world-sdl3/toolchain-rocknix-aarch64.cmake \
+  -DCMAKE_TOOLCHAIN_FILE=/tmp/hello-world-sdl3/toolchain-rpios-aarch64.cmake \
   -DCMAKE_SYSROOT="$SYSROOT"
 cmake --build /tmp/hello-world-sdl3/build-aarch64 -j
 file /tmp/hello-world-sdl3/build-aarch64/hello-world-sdl3
