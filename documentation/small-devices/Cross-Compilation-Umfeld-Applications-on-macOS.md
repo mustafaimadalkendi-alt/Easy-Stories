@@ -16,6 +16,7 @@ umfeld-rocknix-sdk
 ├── README.md
 ├── setup.sh
 ├── sysroot
+    └── ...
 └── toolchain
     └── toolchain-rocknix-aarch64.cmake
 ```
@@ -59,11 +60,11 @@ set(UMFELD_OPENGL_VERSION "OPENGL_ES_3_0")
 
 ## Deploy to Device
 
-copy the resulting binary to the device via scp:
+copy the resulting binary to the device via `scp` e.g:
 
 ```sh
-export HANDHELD_IP=192.168.178.15
-scp ./build/umfeld-application root@$HANDHELD_IP:/roms/ports/
+export HANDHELD_IP=192.168.178.15 # device IP can be found in Settings > Network
+scp ./build/umfeld-application root@$HANDHELD_IP:/roms/ports/ # application name may vary
 ```
 
 for development, it is recommended to run the binary via SSH. for distribution, package it as a PortMaster port.
