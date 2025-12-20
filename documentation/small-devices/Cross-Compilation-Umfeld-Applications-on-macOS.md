@@ -41,7 +41,7 @@ note, the environment must be sourced once per shell session.
 
 ## Build an Umfeld Application
 
-run the following commands inside your Umfeld application directory ( the folder containing CMakeLists.txt ):
+run the following commands inside your Umfeld application directory ( the folder containing `CMakeLists.txt` ):
 
 ```sh
 cmake -B build \
