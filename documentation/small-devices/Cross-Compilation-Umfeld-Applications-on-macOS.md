@@ -68,7 +68,7 @@ scp ./build/umfeld-application root@$HANDHELD_IP:/roms/ports/
 
 for development, it is recommended to run the binary via SSH. for distribution, package it as a PortMaster port.
 
-*small devices* must run a customized ROCKNIX ( e.g [Umfeld ROCKNIX H700 ( OS )](http://dm-hb.de/umfeld-rocknix-h700) or [Umfeld ROCKNIX RK3326 ( OS )](http://dm-hb.de/umfeld-rocknix-rk3326) )
+*small devices* must run a customized ROCKNIX ( e.g [Umfeld ROCKNIX H700](http://dm-hb.de/umfeld-rocknix-h700) or [Umfeld ROCKNIX RK3326](http://dm-hb.de/umfeld-rocknix-rk3326) ).
 
 ## Reducing Binary Size
 
