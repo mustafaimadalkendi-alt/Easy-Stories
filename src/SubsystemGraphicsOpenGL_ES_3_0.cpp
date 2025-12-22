@@ -76,15 +76,52 @@ namespace umfeld::subsystem {
 
     // ReSharper disable once CppParameterMayBeConstPtrOrRef
     static void event(SDL_Event* event) {
-        if (event->type == SDL_EVENT_WINDOW_RESIZED) {
-            warning("TODO implement resize in OGLves30");
+        if (event->type == SDL_EVENT_WINDOW_RESIZED) {}
+    }
+
+    static void resize_graphics(SDL_Window*& window) {
+        int  _width, _height;
+        bool success = SDL_GetWindowSize(window, &_width, &_height);
+        if (!success) {
+            error_in_function("failed to get window size: ", SDL_GetError());
+            return;
         }
+
+        int framebuffer_width, framebuffer_height;
+        success = SDL_GetWindowSizeInPixels(window, &framebuffer_width, &framebuffer_height);
+        if (!success) {
+            error_in_function("failed to get window size in pixels: ", SDL_GetError());
+            return;
+        }
+
+        float pixel_density = SDL_GetWindowPixelDensity(window);
+        if (pixel_density <= 0) {
+            warning_in_function("invalid pixel density: ", pixel_density, " defaulting to 1.0");
+            pixel_density = 1.0f;
+        }
+
+#if UMFELD_DEBUG_WINDOW_RESIZE
+        console("--------------------------------");
+        console("DEBUGGING INFO re-init graphics");
+        console(fl("framebuffer size"), framebuffer_width, " x ", framebuffer_height, " px");
+        console(fl("graphics size"), width, " x ", height, " px");
+        console(fl("pixel_density"), pixel_density);
+        console("--------------------------------");
+#endif
+
+        width  = _width;
+        height = _height;
+        g->resize(framebuffer_width, framebuffer_height);
+        g->pixelDensity(pixel_density);
+        g->width  = width;
+        g->height = height;
     }
 
     // ReSharper disable once CppParameterMayBeConstPtrOrRef
     static void event_in_update_loop(SDL_Event* event) {
-        if (event->type == SDL_EVENT_WINDOW_RESIZED) {
-            warning("TODO implement resize in OGLves30");
+        // NOTE only call window resize in update loop to avoid conflicts with rendering
+        if (event->type == SDL_EVENT_WINDOW_RESIZED || event->type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED) {
+            resize_graphics(window);
         }
     }
 
