@@ -144,6 +144,7 @@ namespace umfeld {
     // ## Rendering
 
     PGraphics* createGraphics(int width, int height, int renderer = DEFAULT);
+    void       hint(uint16_t property);
 
     // ## Image
 

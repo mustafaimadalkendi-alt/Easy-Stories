@@ -323,10 +323,8 @@ void handle_setup_draw_and_post() {
     /* - setup_post */
 
     for (const umfeld::Subsystem* subsystem: umfeld::subsystems) {
-        if (subsystem != nullptr) {
-            if (subsystem->setup_post != nullptr) {
-                subsystem->setup_post();
-            }
+        if (subsystem != nullptr && subsystem->setup_post != nullptr) {
+            subsystem->setup_post();
         }
     }
 
@@ -417,7 +415,7 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
                 umfeld::subsystem_graphics                = umfeld::create_subsystem_graphics();
                 umfeld::handle_subsystem_graphics_cleanup = true;
             } else {
-                umfeld::console("no graphics subsystem provided, using default.");
+                umfeld::console("using default graphics subsystem ( no custom graphics subsystem provided ).");
 #if defined(OPENGL_3_3_CORE)
                 umfeld::subsystem_graphics = umfeld_create_subsystem_graphics_openglv33();
 #elif defined(OPENGL_2_0)
@@ -436,7 +434,6 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
             umfeld::console("client provided graphics subsystem ( including `size()` ).");
         }
         if (umfeld::subsystem_graphics != nullptr) {
-            umfeld::subsystems.push_back(umfeld::subsystem_graphics);
             if (umfeld::subsystem_graphics->name != nullptr) {
                 umfeld::console(umfeld::format_label("created subsystem graphics"), umfeld::subsystem_graphics->name());
             } else {
@@ -445,6 +442,7 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
             if (umfeld::subsystem_graphics->set_title) {
                 umfeld::subsystem_graphics->set_title(umfeld::DEFAULT_WINDOW_TITLE);
             }
+            add_subsystem(umfeld::subsystem_graphics);
         }
     } else {
         umfeld::console("graphics disabled.");
@@ -471,12 +469,12 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
             umfeld::console("client provided audio subsystem.");
         }
         umfeld::console("adding audio subsystem.");
-        umfeld::subsystems.push_back(umfeld::subsystem_audio);
         if (umfeld::subsystem_audio->name != nullptr) {
             umfeld::console(umfeld::format_label("created subsystem audio"), umfeld::subsystem_audio->name());
         } else {
             umfeld::console(umfeld::format_label("created subsystem audio"), "( no name specified )");
         }
+        add_subsystem(umfeld::subsystem_audio);
     } else {
         umfeld::console("audio disabled.");
     }
@@ -490,7 +488,7 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
             umfeld::console("client provided library subsystem.");
         }
         umfeld::console(umfeld::format_label("created subsystem libraries"), umfeld::subsystem_libraries->name());
-        umfeld::subsystems.push_back(umfeld::subsystem_libraries);
+        add_subsystem(umfeld::subsystem_libraries);
     } else {
         umfeld::console("libraries disabled.");
     }
@@ -504,7 +502,7 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
             umfeld::console("client provided HID events subsystem.");
         }
         umfeld::console(umfeld::format_label("created subsystem HID events"), umfeld::subsystem_hid_events->name());
-        umfeld::subsystems.push_back(umfeld::subsystem_hid_events);
+        add_subsystem(umfeld::subsystem_hid_events);
     } else {
         umfeld::console("HID events disabled.");
     }
@@ -514,10 +512,8 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
     uint32_t subsystem_flags = compile_subsystems_flag();
 
     for (const umfeld::Subsystem* subsystem: umfeld::subsystems) {
-        if (subsystem != nullptr) {
-            if (subsystem->set_flags != nullptr) {
-                subsystem->set_flags(subsystem_flags);
-            }
+        if (subsystem != nullptr && subsystem->set_flags != nullptr) {
+            subsystem->set_flags(subsystem_flags);
         }
     }
 
@@ -568,11 +564,9 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
     SDL_SetAppMetadata("Umfeld Application", "1.0", "org.umfeld.application");
 
     for (const umfeld::Subsystem* subsystem: umfeld::subsystems) {
-        if (subsystem != nullptr) {
-            if (subsystem->init != nullptr) {
-                if (!subsystem->init()) {
-                    umfeld::warning("Couldn't initialize subsystem.");
-                }
+        if (subsystem != nullptr && subsystem->init != nullptr) {
+            if (!subsystem->init()) {
+                umfeld::warning("couldn't initialize subsystem.");
             }
         }
     }
@@ -607,10 +601,8 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
     /* - setup_pre */
 
     for (const umfeld::Subsystem* subsystem: umfeld::subsystems) {
-        if (subsystem != nullptr) {
-            if (subsystem->setup_pre != nullptr) {
-                subsystem->setup_pre();
-            }
+        if (subsystem != nullptr && subsystem->setup_pre != nullptr) {
+            subsystem->setup_pre();
         }
     }
 
@@ -638,6 +630,18 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
 
     // NOTE call to setup and setup_post is now handled in first call to `SDL_AppIterate`
     // handle_setup_draw_and_post();
+
+    umfeld::console(umfeld::format_label("registered subsystems"));
+    for (const umfeld::Subsystem* subsystem: umfeld::subsystems) {
+        if (subsystem != nullptr) {
+            umfeld::console("    ",
+                            "(", umfeld::nf(subsystem->id, 2), ") ",
+                            subsystem->name() != nullptr ? subsystem->name() : "(unknown)");
+        } else {
+            umfeld::console("    ",
+                            "(null subsystem)");
+        }
+    }
 
     return SDL_APP_CONTINUE;
 }
@@ -684,10 +688,8 @@ static void handle_event(const SDL_Event& event, bool& app_is_running) {
 
 SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
     for (const umfeld::Subsystem* subsystem: umfeld::subsystems) {
-        if (subsystem != nullptr) {
-            if (subsystem->event != nullptr) {
-                subsystem->event(event);
-            }
+        if (subsystem != nullptr && subsystem->event != nullptr) {
+            subsystem->event(event);
         }
     }
 
@@ -703,10 +705,8 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
 
 static void handle_draw_in_setup() {
     for (const umfeld::Subsystem* subsystem: umfeld::subsystems) {
-        if (subsystem != nullptr) {
-            if (subsystem->draw_pre != nullptr) {
-                subsystem->draw_pre();
-            }
+        if (subsystem != nullptr && subsystem->draw_pre != nullptr) {
+            subsystem->draw_pre();
         }
     }
 
@@ -719,10 +719,8 @@ static void handle_draw_in_setup() {
     umfeld::run_setup_callback();
 
     for (const umfeld::Subsystem* subsystem: umfeld::subsystems) {
-        if (subsystem != nullptr) {
-            if (subsystem->draw_post != nullptr) {
-                subsystem->draw_post();
-            }
+        if (subsystem != nullptr && subsystem->draw_post != nullptr) {
+            subsystem->draw_post();
         }
     }
 
@@ -731,10 +729,8 @@ static void handle_draw_in_setup() {
 
 static void handle_draw() {
     for (const umfeld::Subsystem* subsystem: umfeld::subsystems) {
-        if (subsystem != nullptr) {
-            if (subsystem->draw_pre != nullptr) {
-                subsystem->draw_pre();
-            }
+        if (subsystem != nullptr && subsystem->draw_pre != nullptr) {
+            subsystem->draw_pre();
         }
     }
 
@@ -743,10 +739,8 @@ static void handle_draw() {
     umfeld::run_draw_callback();
 
     for (const umfeld::Subsystem* subsystem: umfeld::subsystems) {
-        if (subsystem != nullptr) {
-            if (subsystem->draw_post != nullptr) {
-                subsystem->draw_post();
-            }
+        if (subsystem != nullptr && subsystem->draw_post != nullptr) {
+            subsystem->draw_post();
         }
     }
 
@@ -815,12 +809,10 @@ void SDL_AppQuit(void* appstate, SDL_AppResult result) {
     // NOTE 1. call `void umfeld::shutdown()`(?)
     //      2. clean up subsystems e.g audio, graphics, ...
     for (const umfeld::Subsystem* subsystem: umfeld::subsystems) {
-        if (subsystem != nullptr) {
-            if (subsystem->shutdown != nullptr) {
-                subsystem->shutdown();
-            }
-            // NOTE custom subsystems must be cleaned by client: `delete subsystem;`
+        if (subsystem != nullptr && subsystem->shutdown != nullptr) {
+            subsystem->shutdown();
         }
+        // NOTE custom subsystems must be cleaned by client: `delete subsystem;`
     }
 
     // NOTE clean up graphics + audio subsystem if created internally

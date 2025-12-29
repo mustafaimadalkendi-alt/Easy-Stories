@@ -180,7 +180,6 @@ namespace umfeld {
     void     scale(float x, float y, float z);
     void     pixelDensity(int density);
     void     blendMode(BlendMode mode);
-    void     hint(uint16_t property);
     void     rectMode(int mode);
     void     ellipseMode(int mode);
     void     box(float size);

@@ -521,6 +521,19 @@ namespace umfeld {
         // }
     }
 
+    void hint(const uint16_t property) {
+        /* iterate through subsytems and call `hint` */
+        for (const auto& subsystem: subsystems) {
+            if (subsystem == nullptr || subsystem->hint == nullptr) {
+                continue;
+            }
+            subsystem->hint(property);
+        }
+        /* call `g->hint` if main graphics exists */
+        if (g == nullptr) { return; }
+        g->hint(property);
+    }
+
     PAudio* createAudio(const AudioUnitInfo* device_info) {
         if (subsystem_audio == nullptr) {
             return nullptr;

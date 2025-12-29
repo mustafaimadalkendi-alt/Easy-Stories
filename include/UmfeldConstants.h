@@ -188,10 +188,12 @@ namespace umfeld {
         RENDER_MODE_IMMEDIATELY                 // render immediately ( slowest, shapes are rendered at call to `endShape()` )
     };
     enum Hint {
-        ENABLE_SMOOTH_LINES = 0xA0,
+        ENABLE_SMOOTH_LINES = 0x00A0,
         DISABLE_SMOOTH_LINES,
         ENABLE_DEPTH_TEST,
-        DISABLE_DEPTH_TEST
+        DISABLE_DEPTH_TEST,
+        ENABLE_HANDHELD_GAMEPAD_FIX,
+        DISABLE_HANDHELD_GAMEPAD_FIX,
     };
     enum Renderer {
         RENDERER_DEFAULT = DEFAULT,          // default renderer based on platform and configuration

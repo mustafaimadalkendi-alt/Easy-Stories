@@ -126,8 +126,12 @@ namespace umfeld {
     }
 
     inline void add_subsystem(Subsystem* subsystem) {
+        static uint16_t subsystem_id = 0;
         if (subsystem != nullptr) {
             subsystems.push_back(subsystem);
+            subsystem->id = subsystem_id;
+            console(format_label("added subsystem"), "(", nf(subsystem->id, 2), ") ", subsystem->name() != nullptr ? subsystem->name() : "(unknown)");
+            subsystem_id++;
         }
     }
 

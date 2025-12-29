@@ -179,6 +179,11 @@ namespace umfeld {
 #endif
     }
 
+    /**
+     * similar to `console()` but does not append a newline at the end
+     * @tparam Args
+     * @param args
+     */
     template<typename... Args>
     void console_n(const Args&... args) {
 #if (UMFELD_PRINT_CONSOLE)
@@ -192,6 +197,11 @@ namespace umfeld {
 #endif
     }
 
+    /**
+     * similar to `console()` but does not append timestamp and label at the beginning nor a newline at the end
+     * @tparam Args
+     * @param args
+     */
     template<typename... Args>
     void console_c(const Args&... args) {
 #if (UMFELD_PRINT_CONSOLE)

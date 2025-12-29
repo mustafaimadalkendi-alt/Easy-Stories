@@ -33,6 +33,7 @@ namespace umfeld {
     } // namespace subsystem::graphics_terminal
 
     struct Subsystem {
+        int8_t id;
         void (*set_flags)(uint32_t& subsystem_flags);
         bool (*init)();
         void (*setup_pre)();
@@ -44,6 +45,7 @@ namespace umfeld {
         void (*event)(SDL_Event* event);
         void (*event_in_update_loop)(SDL_Event* event);
         const char* (*name)();
+        bool (*hint)(uint16_t property);
     };
 
     struct SubsystemGraphics : Subsystem {

@@ -29,7 +29,10 @@
 
 namespace umfeld::subsystem {
 
+    static const char* name();
+
     Subsystem* enable_gamepads() {
+        console(format_label("created subsystem graphics"), name());
         Subsystem* subsystem = umfeld_create_subsystem_gamepad();
         add_subsystem(subsystem);
         return subsystem;
@@ -281,9 +284,22 @@ namespace umfeld::subsystem {
         }
     }
 
-
     static const char* name() {
         return "Gamepad ( Nintendo Switch Joy-Con, XBox One, ... )";
+    }
+
+    static bool hint(const uint16_t property) {
+        if (property == ENABLE_HANDHELD_GAMEPAD_FIX) {
+            console("Disabling HIDAPI driver to fix handheld gamepads ( R36S, Anbernic RG351P, ... )");
+            SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI, "0");
+            return true;
+        }
+        if (property == DISABLE_HANDHELD_GAMEPAD_FIX) {
+            console("Enabling HIDAPI driver");
+            SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI, "1");
+            return true;
+        }
+        return false;
     }
 } // namespace umfeld::subsystem
 
@@ -324,5 +340,6 @@ umfeld::Subsystem* umfeld_create_subsystem_gamepad() {
     libraries->event                = umfeld::subsystem::event;
     libraries->event_in_update_loop = umfeld::subsystem::event_in_update_loop;
     libraries->name                 = umfeld::subsystem::name;
+    libraries->hint                 = umfeld::subsystem::hint;
     return libraries;
 }

@@ -605,11 +605,6 @@ namespace umfeld {
         g->blendMode(mode);
     }
 
-    void hint(const uint16_t property) {
-        if (g == nullptr) { return; }
-        g->hint(property);
-    }
-
     void box(const float size) {
         if (g == nullptr) { return; }
         g->box(size);
