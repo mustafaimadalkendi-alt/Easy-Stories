@@ -581,4 +581,43 @@ namespace umfeld {
         }
         return sampler;
     }
+
+#if defined(__linux__)
+#include <sched.h>
+#include <pthread.h>
+#else
+    /* On non-Linux platforms (e.g. macOS) `cpu_set_t` and `pthread_setaffinity_np` are not available.
+       Make `pin_thread_to_core` a no-op on those platforms. */
+#include <pthread.h>
+#include <sched.h>
+#endif
+
+    /** Pins the current thread to the specified CPU core.
+     * Example usage for audio thread pinning from within `audioEvent` callback:
+     * ```cpp
+     * void audioEvent(const PAudio& audio) {
+     *     static bool initialized = false;
+     *     if (!initialized) {
+     *        pin_thread_to_core(1);
+     *        initialized = true;
+     *     }
+     *     // ...
+     * }
+     * ```
+     *
+     * @param core_id The ID of the CPU core to pin the thread to.
+     */
+    void pin_thread_to_core(int core_id) {
+#if defined(__linux__)
+        cpu_set_t cpuset;
+        CPU_ZERO(&cpuset);
+        CPU_SET(core_id, &cpuset);
+
+        pthread_t posix_id = pthread_self();
+        pthread_setaffinity_np(posix_id, sizeof(cpu_set_t), &cpuset);
+#else
+        (void) core_id;
+        // affinity not supported on this platform
+#endif
+    }
 } // namespace umfeld

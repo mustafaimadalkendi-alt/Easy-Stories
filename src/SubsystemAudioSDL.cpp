@@ -25,18 +25,12 @@
 #include "SubsystemAudio.h"
 #include "PAudio.h"
 
+// TODO profile audio strategies
+
+#define UMFELD_ALT_UPDATE_AUDIO_STREAM_STRATEGY
+#define UMFELD_ALT_UPDATE_LOOP_THREADED_STRATEGY
 
 // TODO see if thread pinning is needed or useful for SDL audio threads ( especially on Raspberry Pi )
-// #include <sched.h>
-//
-// void pin_thread_to_core(SDL_Thread *thread, int core_id) {
-//     cpu_set_t cpuset;
-//     CPU_ZERO(&cpuset);
-//     CPU_SET(core_id, &cpuset);
-//
-//     pthread_t posix_id = pthread_self(); // or get from SDL_ThreadData if needed
-//     pthread_setaffinity_np(posix_id, sizeof(cpu_set_t), &cpuset);
-// }
 
 // NOTE currently only F32 is supported
 #ifndef UMFELD_SDL_AUDIO_FORMAT
@@ -145,7 +139,6 @@ namespace umfeld::subsystem {
     }
 
     static constexpr int column_width = 78;
-    static constexpr int format_width = 40;
 
     static void separator_headline() {
         console(separator(true, column_width));
@@ -299,6 +292,55 @@ namespace umfeld::subsystem {
         }
     }
 
+#ifdef UMFELD_ALT_UPDATE_AUDIO_STREAM_STRATEGY
+    static void update_audio_streams(const PAudioSDL* const _device) {
+        const int _num_sample_frames = _device->audio_device->buffer_size;
+
+        /* prepare samples from input stream */
+
+        if (!SDL_AudioDevicePaused(_device->logical_input_device_id)) {
+            if (_device->sdl_input_stream != nullptr) {
+                SDL_AudioStream* _stream = _device->sdl_input_stream;
+                if (!SDL_AudioStreamDevicePaused(_stream)) {
+                    const int num_required_bytes = static_cast<int>(_num_sample_frames) * _device->audio_device->input_channels * sizeof(float);
+                    float*    buffer             = _device->audio_device->input_buffer;
+                    if (buffer != nullptr) {
+                        const int bytes_read = SDL_GetAudioStreamData(_stream, buffer, num_required_bytes);
+                        if (bytes_read < 0) {
+                            warning_in_function("could not acquire data from ", _device->audio_device->input_device_name, " input stream: ", SDL_GetError());
+                        } else if (bytes_read < num_required_bytes) {
+                            std::memset(buffer + bytes_read / sizeof(float), 0, num_required_bytes - bytes_read);
+                        }
+                    }
+                }
+            }
+        }
+
+        /* request samples for output stream */
+
+        if (!SDL_AudioDevicePaused(_device->logical_output_device_id)) {
+            if (_device->sdl_output_stream != nullptr) {
+                SDL_AudioStream* _stream = _device->sdl_output_stream;
+                if (!SDL_AudioStreamDevicePaused(_stream)) {
+                    const int request_num_sample_frames = _device->audio_device->buffer_size;
+                    if (SDL_GetAudioStreamQueued(_stream) < request_num_sample_frames) {
+                        acquire_audio_device_audio_buffer_samples(audio_device);
+                        const int    num_processed_bytes = static_cast<int>(_num_sample_frames) * _device->audio_device->output_channels * sizeof(float);
+                        const float* buffer              = _device->audio_device->output_buffer;
+                        if (buffer != nullptr) {
+                            if constexpr (UMFELD_SDL_AUDIO_FORMAT != SDL_AUDIO_F32) {
+                                warning_in_function("currently only 'SDL_AUDIO_F32' is supported ( as defined in 'UMFELD_SDL_AUDIO_FORMAT' )");
+                            }
+                            if (!SDL_PutAudioStreamData(_stream, buffer, num_processed_bytes)) {
+                                warning_in_function("could not send data to ", _device->audio_device->output_device_name, " output stream: ", SDL_GetError());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+#else
     static void update_audio_streams(const PAudioSDL* const _device) {
         const int _num_sample_frames = _device->audio_device->buffer_size;
 
@@ -349,7 +391,37 @@ namespace umfeld::subsystem {
             }
         }
     }
+#endif
 
+#ifdef UMFELD_ALT_UPDATE_LOOP_THREADED_STRATEGY
+    static int update_loop_threaded(void* userdata) {
+        const auto audio_device_sdl = static_cast<PAudioSDL*>(userdata);
+        if (audio_device_sdl == nullptr || audio_device_sdl->audio_device == nullptr) {
+            error("invalid audio device in update_loop_threaded");
+            return -1;
+        }
+
+        // pre-fill output buffer to prevent initial underrun
+        if (audio_device_sdl->sdl_output_stream != nullptr) {
+            for (int i = 0; i < 2; ++i) { // 2x buffer pre-fill
+                update_audio_streams(audio_device_sdl);
+            }
+        }
+
+        // Uuse SDL timing instead of manual sleep
+        const int frame_duration_samples = audio_device_sdl->audio_device->buffer_size;
+
+        while (audio_device_sdl->is_running) {
+            update_audio_streams(audio_device_sdl);
+
+            // use SDL_Delay with calculated time (more accurate than std::this_thread)
+            const double frame_duration_ms = 1000.0 * frame_duration_samples /
+                                             audio_device_sdl->audio_device->sample_rate;
+            SDL_DelayNS(static_cast<Uint64>(frame_duration_ms * 1000000.0 * 0.5)); // 50% of frame time
+        }
+        return 0;
+    }
+#else
     static int update_loop_threaded(void* userdata) {
         const auto audio_device_sdl = static_cast<PAudioSDL*>(userdata);
         if (audio_device_sdl == nullptr) {
@@ -360,6 +432,12 @@ namespace umfeld::subsystem {
             error("could not start 'update_loop_threaded' : audio device is nullptr");
             return -1;
         }
+        // pre-fill output buffer to prevent initial underrun
+        if (audio_device_sdl->sdl_output_stream != nullptr) {
+            for (int i = 0; i < 2; ++i) { // 2x buffer pre-fill
+                update_audio_streams(audio_device_sdl);
+            }
+        }
         while (audio_device_sdl->is_running) {
             const double frame_duration_ms = 1000.0 * audio_device_sdl->audio_device->buffer_size / audio_device_sdl->audio_device->sample_rate;
             audio_device_sdl->next_time += std::chrono::microseconds(static_cast<int>(frame_duration_ms * 1000));
@@ -368,6 +446,7 @@ namespace umfeld::subsystem {
         }
         return 0;
     }
+#endif
 
     static void update_loop() {
         // NOTE consult https://wiki.libsdl.org/SDL3/Tutorials/AudioStream
