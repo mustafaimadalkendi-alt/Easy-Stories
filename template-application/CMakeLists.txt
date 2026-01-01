@@ -18,5 +18,6 @@ add_executable(${PROJECT_NAME} ${SOURCE_FILES})
 
 # add umfeld
 #set(UMFELD_OPENGL_VERSION "OPENGL_ES_3_0")       # set OpenGL version. currently available: "OPENGL_3_3_CORE" or "OPENGL_ES_3_0"
+#option(ENABLE_ANGLE "Enable ANGLE OpenGL ES emulation on macOS ( apple silicon )" ON)
 add_subdirectory(${UMFELD_PATH} ${CMAKE_BINARY_DIR}/umfeld-lib-${PROJECT_NAME})
 add_umfeld_libs()

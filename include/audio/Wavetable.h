@@ -97,6 +97,7 @@ namespace umfeld {
                     noise(wavetable, wavetable_size);
                     break;
                 default:
+                    warning_in_function("waveform not supported with harmonics parameter, defaulting to sine wave");
                     sine(wavetable, wavetable_size);
             }
         }
@@ -119,6 +120,7 @@ namespace umfeld {
                     sawtooth(wavetable, wavetable_size, value);
                     break;
                 default:
+                    warning_in_function("waveform not supported with harmonics parameter, defaulting to sine wave");
                     sine(wavetable, wavetable_size);
             }
         }
