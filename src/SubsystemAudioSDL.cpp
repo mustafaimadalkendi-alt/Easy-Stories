@@ -490,18 +490,22 @@ namespace umfeld::subsystem {
             device->output_channels = output_device.channels;
         }
         if (device->sample_rate == DEFAULT_SAMPLE_RATE) {
-            console(fl("sample rate set to default:"), "in(", input_device.freq, ") out(", output_device.freq, ")");
             if (input_device.freq != output_device.freq) {
                 warning("input and output sample rate differ (", input_device.freq, " != ", output_device.freq, ") using max value");
             }
-            device->sample_rate = std::max(input_device.freq, output_device.freq);
+            console(fl("sample rate set to default:"), "in(", input_device.freq, ") out(", output_device.freq, ")");
+            const uint32_t selected_rate = std::max(input_device.freq, output_device.freq);
+            device->sample_rate          = std::clamp(selected_rate, MIN_SAMPLE_RATE, MAX_SAMPLE_RATE);
+            console(fl("sanitized sample rate for input and output:"), device->sample_rate);
         }
         if (device->buffer_size == DEFAULT_AUDIO_BUFFER_SIZE) {
-            console(fl("buffer size set to default:"), "in(", input_block_size, ") out(", output_block_size, ")");
             if (input_block_size != output_block_size) {
                 warning("input and output block size differ (", input_block_size, " != ", output_block_size, ") using max value");
             }
-            device->buffer_size = std::max(input_block_size, output_block_size);
+            console(fl("buffer size set to default:"), "in(", input_block_size, ") out(", output_block_size, ")");
+            const uint32_t selected_bs = std::max(input_block_size, output_block_size);
+            device->buffer_size        = std::clamp(selected_bs, MIN_AUDIO_BUFFER_SIZE, MAX_AUDIO_BUFFER_SIZE);
+            console(fl("sanitized buffer size for input and output:"), device->buffer_size);
         }
 
         /* open, create and bind input and output streams */

@@ -329,24 +329,24 @@ namespace umfeld::subsystem {
                 audio->output_channels = default_output_channels;
             }
             if (audio->sample_rate == DEFAULT_SAMPLE_RATE) {
-                console(fl("sample rate set to default"), "in(", _input_device_info->defaultSampleRate, ") out(", _output_device_info->defaultSampleRate, ")");
                 if (_input_device_info->defaultSampleRate != _output_device_info->defaultSampleRate) {
                     warning("input and output sample rate differ (", _input_device_info->defaultSampleRate, " != ", _output_device_info->defaultSampleRate, ") using max value");
                 }
-                audio->sample_rate = std::max(_input_device_info->defaultSampleRate, _output_device_info->defaultSampleRate);
+                console(fl("sample rate set to default"), "in(", _input_device_info->defaultSampleRate, ") out(", _output_device_info->defaultSampleRate, ")");
+                const uint32_t selected_rate = std::max(_input_device_info->defaultSampleRate, _output_device_info->defaultSampleRate);
+                audio->sample_rate           = std::clamp(selected_rate, MIN_SAMPLE_RATE, MAX_SAMPLE_RATE);
+                console(fl("sanitized sample rate for input and output:"), audio->sample_rate);
             }
             if (audio->buffer_size == DEFAULT_AUDIO_BUFFER_SIZE) {
                 const int input_block_size  = static_cast<int>(_input_device_info->defaultHighInputLatency * audio->sample_rate + 0.5);
                 const int output_block_size = static_cast<int>(_output_device_info->defaultHighOutputLatency * audio->sample_rate + 0.5);
-                console(fl("buffer size set to default:"), "in(", input_block_size, ") out(", output_block_size, ")");
                 if (input_block_size != output_block_size) {
                     warning("input and output block size differ (", input_block_size, " != ", output_block_size, ") using max value");
                 }
-                audio->buffer_size = std::max(input_block_size, output_block_size);
-                // TODO not sure with the computed buffer sizes
-                warning("computed buffer size seems off, falling back to ", DEFAULT_AUDIO_BUFFER_SIZE_FALLBACK, " (WIP)");
-                audio->buffer_size = DEFAULT_AUDIO_BUFFER_SIZE_FALLBACK;
-                warning("default buffer size: ", audio->buffer_size);
+                console(fl("buffer size set to default:"), "in(", input_block_size, ") out(", output_block_size, ")");
+                const uint32_t selected_bs = std::max(input_block_size, output_block_size);
+                audio->buffer_size         = std::clamp(selected_bs, MIN_AUDIO_BUFFER_SIZE, MAX_AUDIO_BUFFER_SIZE);
+                console(fl("sanitized buffer size for input and output:"), audio->buffer_size);
             }
 
             /* input */

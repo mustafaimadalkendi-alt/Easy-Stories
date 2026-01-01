@@ -54,7 +54,11 @@ namespace umfeld {
     static constexpr auto     DEFAULT_AUDIO_DEVICE_NAME     = "";
     static constexpr auto     DEFAULT_AUDIO_DEVICE_NOT_USED = "NOOP";
     static constexpr uint32_t DEFAULT_SAMPLE_RATE           = 0xFFFFFFFF;
+    static constexpr uint32_t MIN_SAMPLE_RATE               = 11025;
+    static constexpr uint32_t MAX_SAMPLE_RATE               = 192000;
     static constexpr uint32_t DEFAULT_AUDIO_BUFFER_SIZE     = 0xFFFFFFFF;
+    static constexpr uint32_t MIN_AUDIO_BUFFER_SIZE         = 32;
+    static constexpr uint32_t MAX_AUDIO_BUFFER_SIZE         = 8192;
     static constexpr int8_t   DEFAULT_INPUT_CHANNELS        = -1;
     static constexpr int8_t   DEFAULT_OUTPUT_CHANNELS       = -1;
     static constexpr bool     DEFAULT_AUDIO_RUN_IN_THREAD   = false;
