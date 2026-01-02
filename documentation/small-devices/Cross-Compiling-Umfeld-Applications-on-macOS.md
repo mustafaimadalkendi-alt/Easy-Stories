@@ -67,28 +67,46 @@ set(UMFELD_OPENGL_VERSION "OPENGL_ES_3_0")
 
 ### Deploy to Device
 
-copy the resulting *executable* to the *small device* via `scp` e.g:
-
-```sh
-export HANDHELD_IP=192.168.178.15 # device IP can be found in Settings > Network
-scp ./build/umfeld-application root@$HANDHELD_IP:/roms/ports/ # executable name may vary
-```
-
-for development, it is recommended to run the *executable* via SSH e.g: 
-
-```sh
-export HANDHELD_IP=192.168.178.15 # device IP can be found in Settings > Network
-ssh root@$HANDHELD_IP # login name may vary
-/roms/ports/umfeld-application # executable name may vary
-```
-
-for distribution, it is recommended to create a PortMaster port.
-
 *small devices* must run a customized ROCKNIX or custom Raspberry Pi OS e.g:
 
 - [Umfeld ROCKNIX H700](http://dm-hb.de/umfeld-rocknix-h700)
 - [Umfeld ROCKNIX RK3326](http://dm-hb.de/umfeld-rocknix-rk3326)
 - [Umfeld RPI OS](http://dm-hb.de/umfeld-rpi)
+
+#### Development
+
+for development, it is recommended to copy the resulting *executable* to the *small device* via `scp` e.g:
+
+```sh
+export HANDHELD_IP=192.168.178.15 # device IP can be found in Settings > Network
+scp ./build/umfeld-application root@$HANDHELD_IP:/roms/ports/ # location + executable name may vary
+```
+
+and run it locally via SSH e.g: 
+
+```sh
+export HANDHELD_IP=192.168.178.15 # device IP can be found in Settings > Network
+ssh root@$HANDHELD_IP # login name may vary
+/roms/ports/umfeld-application # location and executable name may vary
+```
+
+or run it from the host machine via SSH:
+
+```sh
+ssh -t root@$HANDHELD_IP '
+export XDG_RUNTIME_DIR=/run/0-runtime-dir
+export WAYLAND_DISPLAY=wayland-1
+export SDL_VIDEODRIVER=wayland
+export SDL_AUDIODRIVER=pulse
+/roms/ports/umfeld-application 
+'
+```
+
+the above commands assume that `HANDHELD_IP` is set to the small device’s IP address and that the application or executable is called `umfeld-application` and is located at `/roms/ports/umfeld-application `.
+
+#### Distribution
+
+for distribution, it is recommended to create a PortMaster port and launch the application via PortMaster.
 
 ### Reducing Binary Size
 
