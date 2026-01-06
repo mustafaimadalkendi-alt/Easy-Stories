@@ -192,6 +192,10 @@ namespace umfeld {
             fLoopOut = NO_LOOP_POINT;
         }
 
+        void set_buffer(std::vector<BUFFER_TYPE>& buffer) {
+            set_buffer(buffer.data(), static_cast<int32_t>(buffer.size()));
+        }
+
         void interpolate_samples(bool const interpolate_samples) {
             fInterpolateSamples = interpolate_samples;
         }
@@ -304,6 +308,12 @@ namespace umfeld {
             fEvaluateLoop = true;
             fLoopIn       = 0;
             fLoopOut      = fBufferLength > 0 ? fBufferLength - 1 : 0;
+        }
+
+
+        void replay() {
+            rewind();
+            play();
         }
 
         void play() {
