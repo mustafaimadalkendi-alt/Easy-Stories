@@ -137,17 +137,42 @@ namespace umfeld {
 
     /* --- logging --- */
 
+    using LogOutputFunction = std::function<void(const std::string& message)>;
+
+    inline LogOutputFunction& _error_output_function() {
+        static LogOutputFunction func = nullptr;
+        return func;
+    }
+
+    inline LogOutputFunction& _warning_output_function() {
+        static LogOutputFunction func = nullptr;
+        return func;
+    }
+
+    inline LogOutputFunction& _console_output_function() {
+        static LogOutputFunction func = nullptr;
+        return func;
+    }
+
+    inline void set_error_output_function(LogOutputFunction func) { _error_output_function() = std::move(func); }
+    inline void set_warning_output_function(LogOutputFunction func) { _warning_output_function() = std::move(func); }
+    inline void set_console_output_function(LogOutputFunction func) { _console_output_function() = std::move(func); }
+    inline bool error_emit_timestamp   = true;
+    inline bool warning_emit_timestamp = true;
+    inline bool console_emit_timestamp = true;
+
     template<typename... Args>
     void error(const Args&... args) {
 #if (UMFELD_PRINT_ERRORS)
         std::ostringstream os;
         ((os << to_printable(args)), ...);
-        std::cerr
-            << timestamp() << " "
-            << "UMFELD.ERROR   : "
-            << os.str()
-            << std::endl;
-        std::flush(std::cerr);
+        const std::string message = std::string(error_emit_timestamp ? timestamp() + " " + "UMFELD.ERROR   : " : "") + os.str();
+        if (_error_output_function()) {
+            _error_output_function()(message);
+        } else {
+            std::cerr << message << std::endl;
+            std::flush(std::cerr);
+        }
 #endif
     }
 
@@ -156,12 +181,13 @@ namespace umfeld {
 #if (UMFELD_PRINT_WARNINGS)
         std::ostringstream os;
         ((os << to_printable(args)), ...);
-        std::cerr
-            << timestamp() << " "
-            << "UMFELD.WARNING : "
-            << os.str()
-            << std::endl;
-        std::flush(std::cerr);
+        const std::string message = std::string(warning_emit_timestamp ? timestamp() + " " + "UMFELD.WARNING : " : "") + os.str();
+        if (_warning_output_function()) {
+            _warning_output_function()(message);
+        } else {
+            std::cerr << message << std::endl;
+            std::flush(std::cerr);
+        }
 #endif
     }
 
@@ -170,12 +196,14 @@ namespace umfeld {
 #if (UMFELD_PRINT_CONSOLE)
         std::ostringstream os;
         ((os << to_printable(args)), ...);
-        std::cout
-            << timestamp() << " "
-            << "UMFELD.CONSOLE : "
-            << os.str()
-            << std::endl;
-        std::flush(std::cout);
+        const std::string message = std::string(console_emit_timestamp ? timestamp() + " " + "UMFELD.CONSOLE : " : "") + os.str();
+        // const std::string message = console_emit_timestamp ? timestamp() + " " + "UMFELD.CONSOLE : " : "." + os.str();
+        if (_console_output_function()) {
+            _console_output_function()(message);
+        } else {
+            std::cout << message << std::endl;
+            std::flush(std::cout);
+        }
 #endif
     }
 
@@ -189,11 +217,13 @@ namespace umfeld {
 #if (UMFELD_PRINT_CONSOLE)
         std::ostringstream os;
         ((os << to_printable(args)), ...);
-        std::cout
-            << timestamp() << " "
-            << "UMFELD.CONSOLE : "
-            << os.str();
-        std::flush(std::cout);
+        const std::string message = timestamp() + " " + "UMFELD.CONSOLE : " + os.str();
+        if (_console_output_function()) {
+            _console_output_function()(message);
+        } else {
+            std::cout << message;
+            std::flush(std::cout);
+        }
 #endif
     }
 
@@ -207,9 +237,13 @@ namespace umfeld {
 #if (UMFELD_PRINT_CONSOLE)
         std::ostringstream os;
         ((os << to_printable(args)), ...);
-        std::cout
-            << os.str();
-        std::flush(std::cout);
+        const std::string message = os.str();
+        if (_console_output_function()) {
+            _console_output_function()(message);
+        } else {
+            std::cout << message;
+            std::flush(std::cout);
+        }
 #endif
     }
 
