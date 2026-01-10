@@ -121,3 +121,17 @@ umfeld::SubsystemAudio*     umfeld_create_subsystem_audio_sdl();
 umfeld::SubsystemAudio*     umfeld_create_subsystem_audio_portaudio();
 umfeld::Subsystem*          umfeld_create_subsystem_hid();
 umfeld::SubsystemLibraries* umfeld_create_subsystem_libraries();
+
+#ifdef DISABLE_OPENGL
+
+inline umfeld::SubsystemGraphics* _emit_opengl_stub_warning() {
+    umfeld::warning("OpenGL support is disabled.");
+    return nullptr;
+}
+// ReSharper disable once CppDFAConstantFunctionResult
+inline umfeld::SubsystemGraphics* umfeld_create_subsystem_graphics_openglv20() { return _emit_opengl_stub_warning(); }
+// ReSharper disable once CppDFAConstantFunctionResult
+inline umfeld::SubsystemGraphics* umfeld_create_subsystem_graphics_openglves30() { return _emit_opengl_stub_warning(); }
+// ReSharper disable once CppDFAConstantFunctionResult
+inline umfeld::SubsystemGraphics* umfeld_create_subsystem_graphics_openglv33() { return _emit_opengl_stub_warning(); }
+#endif

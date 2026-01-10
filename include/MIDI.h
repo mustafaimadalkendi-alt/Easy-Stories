@@ -19,6 +19,8 @@
 
 #pragma once
 
+#ifndef DISABLE_MIDI
+
 #include <RtMidi.h>
 #include <vector>
 
@@ -343,3 +345,5 @@ namespace umfeld {
         }
     };
 }; // namespace umfeld
+
+#endif // DISABLE_MIDI

@@ -17,6 +17,8 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#ifndef DISABLE_OPENGL
+
 #include "SubsystemGraphicsOpenGL.h"
 #include "PGraphicsOpenGL_2_0.h"
 
@@ -185,3 +187,5 @@ umfeld::SubsystemGraphics* umfeld_create_subsystem_graphics_openglv20() {
 //    SDL_SetWindowFullscreen(window?!?, fullscreen_state ? SDL_WINDOW_FULLSCREEN: SDL_WINDOW_FULLSCREEN_DESKTOP);
 //    SDL_SetWindowResizable(window?!?, SDL_TRUE);
 //    if (SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED) {}
+
+#endif // DISABLE_OPENGL

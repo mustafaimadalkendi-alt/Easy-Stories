@@ -17,6 +17,8 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#ifndef DISABLE_OPENGL
+
 #include "PGraphicsOpenGL.h"
 
 #include "UmfeldSDLOpenGL.h"
@@ -610,3 +612,5 @@ namespace umfeld {
         return valid;
     }
 } // namespace umfeld
+
+#endif // DISABLE_OPENGL

@@ -17,6 +17,8 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#ifndef DISABLE_OPENGL
+
 #include <cfloat>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -2021,3 +2023,5 @@ namespace umfeld {
         }
     }
 } // namespace umfeld
+
+#endif // DISABLE_OPENGL

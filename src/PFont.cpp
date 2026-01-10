@@ -17,6 +17,8 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#ifndef DISABLE_FONT
+
 #include "Umfeld.h"
 #include "PFont.h"
 
@@ -34,9 +36,9 @@ static FT_Library g_ft; // init once somewhere: FT_Init_FreeType(&g_ft)
 PFont::PFont(const uint8_t* data,
              size_t         size,
              const float    pixel_size,
-             const float    pixelDensity) : font_size((int)pixel_size) {
+             const float    pixelDensity) : font_size((int) pixel_size) {
 
-    if(!data || size == 0) {
+    if (!data || size == 0) {
         error("PFont / empty font data");
         return;
     }
@@ -51,16 +53,16 @@ PFont::PFont(const uint8_t* data,
     font->bytes.assign(data, data + size); // keep alive for FT_New_Memory_Face
     font->buffer = hb_buffer_create();
 
-    if(FT_New_Memory_Face(freetype,
-                          font->bytes.data(),
-                          (FT_Long)font->bytes.size(),
-                          0,
-                          &font->face)) {
+    if (FT_New_Memory_Face(freetype,
+                           font->bytes.data(),
+                           (FT_Long) font->bytes.size(),
+                           0,
+                           &font->face)) {
         error("PFont / FT_New_Memory_Face failed");
         return;
-                          }
+    }
 
-    FT_Set_Pixel_Sizes(font->face, 0, (FT_UInt)font_size);
+    FT_Set_Pixel_Sizes(font->face, 0, (FT_UInt) font_size);
     font->hb_font = hb_ft_font_create(font->face, nullptr);
 
     // build atlas exactly like the file ctor
@@ -551,3 +553,5 @@ void PFont::DEBUG_save_text(const FontData&    font,
     stbi_write_png(outputfile.c_str(), total_advance, max_height, 4, image_rgba.data(), total_advance * 4);
 }
 #endif //PFONT_DEBUG_FONT
+
+#endif // DISABLE_FONT

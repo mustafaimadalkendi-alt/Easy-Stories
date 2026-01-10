@@ -17,6 +17,8 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#ifndef DISABLE_MIDI
+
 #include "UmfeldDefines.h"
 #include "MIDI.h"
 
@@ -27,3 +29,5 @@ UMFELD_FUNC_WEAK void control_change(int channel, int control, int value) { LOG_
 UMFELD_FUNC_WEAK void program_change(int channel, int program) { LOG_CALLBACK_MSG("default program_change"); }
 UMFELD_FUNC_WEAK void pitch_bend(int channel, int value) { LOG_CALLBACK_MSG("default pitch_bend"); }
 UMFELD_FUNC_WEAK void sys_ex(const std::vector<unsigned char>& message) { LOG_CALLBACK_MSG("default sys_ex"); }
+
+#endif // DISABLE_MIDI

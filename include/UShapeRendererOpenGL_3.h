@@ -19,6 +19,8 @@
 
 #pragma once
 
+#ifndef DISABLE_OPENGL
+
 #include "UmfeldSDLOpenGL.h"
 #include "UShape.h"
 #include "UShapeRenderer.h"
@@ -27,7 +29,6 @@
 #include "UmfeldFunctionsGraphics.h"
 
 namespace umfeld {
-
 
     class UShapeRendererOpenGL_3 final : public UShapeRenderer {
     public:
@@ -165,3 +166,5 @@ namespace umfeld {
         static bool          is_triangle_type(const UShape& s);
     };
 } // namespace umfeld
+
+#endif // DISABLE_OPENGL

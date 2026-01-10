@@ -17,6 +17,8 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#ifndef DISABLE_OPENGL
+
 #include "SubsystemGraphicsOpenGL.h"
 #include "PGraphicsOpenGL_3.h"
 
@@ -218,3 +220,5 @@ umfeld::SubsystemGraphics* umfeld_create_subsystem_graphics_openglves30() {
     graphics->name                   = umfeld::subsystem::name;
     return graphics;
 }
+
+#endif // DISABLE_OPENGL

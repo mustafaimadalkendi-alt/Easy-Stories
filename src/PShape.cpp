@@ -24,7 +24,7 @@
 
 using namespace umfeld;
 
-#ifndef DISABLE_GRAPHICS
+#ifndef DISABLE_OPENGL
 
 #include "UmfeldSDLOpenGL.h"
 #include "PGraphicsOpenGL.h"
@@ -148,7 +148,7 @@ void PShape::draw() {
 #endif
 }
 
-#else // DISABLE_GRAPHICS
+#else // DISABLE_OPENGL
 
 void PShape::beginShape(int shape) {
 }
@@ -165,4 +165,4 @@ void PShape::release() {
 void PShape::draw() {
 }
 
-#endif // DISABLE_GRAPHICS
+#endif // DISABLE_OPENGL

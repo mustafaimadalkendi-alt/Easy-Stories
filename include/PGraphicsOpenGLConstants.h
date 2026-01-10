@@ -19,6 +19,8 @@
 
 #pragma once
 
+#ifndef DISABLE_OPENGL
+
 #include "UmfeldSDLOpenGL.h" // TODO move to cpp implementation
 
 namespace umfeld {
@@ -26,3 +28,5 @@ namespace umfeld {
     static constexpr GLint UMFELD_DEFAULT_INTERNAL_PIXEL_FORMAT = GL_RGBA8;
     static constexpr GLint UMFELD_DEFAULT_EXTERNAL_PIXEL_FORMAT = GL_RGBA;
 } // namespace umfeld
+
+#endif // DISABLE_OPENGL

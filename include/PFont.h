@@ -19,6 +19,8 @@
 
 #pragma once
 
+#ifndef DISABLE_FONT
+
 // #define PFONT_DEBUG_FONT
 
 #include <string>
@@ -289,3 +291,22 @@ namespace umfeld {
         void outline(const std::string& text, std::vector<std::vector<glm::vec2>>& outlines) const;
     };
 } // namespace umfeld
+#else
+namespace umfeld {
+    // NOTE minimal stub when font support is disabled
+    class PFont {
+    public:
+        explicit PFont(const std::string& filepath, int font_size, float pixelDensity = 1) {}
+        PFont(const uint8_t* data, size_t size, float pixel_size, float pixelDensity = 1) {}
+        virtual ~PFont() = default;
+        virtual void  textSize(const float size) {}
+        virtual void  textAlign(const int alignX) {}
+        virtual void  textAlign(const int alignX, const int alignY) {}
+        virtual float textAscent() const { return 0.0f; }
+        virtual float textDescent() const { return 0.0f; }
+        virtual float textWidth(const std::string& str) const { return 0.0f; }
+        virtual void  textLeading(const float leading) {}
+        virtual void  draw(PGraphics* g, const std::string& text, float x, float y, float z = 0) {}
+    };
+} // namespace umfeld
+#endif // DISABLE_FONT

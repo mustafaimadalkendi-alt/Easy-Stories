@@ -27,13 +27,15 @@
 #include <fstream>
 #include <sstream>
 #include <chrono>
-#include <curl/curl.h>
 #include <algorithm>
 #include <regex>
 #include <sstream>
 #include <iterator>
 #include <cctype>
 #include <iomanip>
+#ifndef DISABLE_CURL
+#include <curl/curl.h>
+#endif
 
 #include <SDL3/SDL.h>
 #define STB_IMAGE_WRITE_IMPLEMENTATION
@@ -601,6 +603,7 @@ namespace umfeld {
     static bool                     print_supported_protocols = false;
 
     static void initialize_supported_protocols() {
+#ifndef DISABLE_CURL
         if (supported_URL_protocols.empty()) {
             const curl_version_info_data* info = curl_version_info(CURLVERSION_NOW);
             if (info && info->protocols) {
@@ -616,6 +619,7 @@ namespace umfeld {
                 console_c("\n");
             }
         }
+#endif
     }
 
     static std::vector<uint8_t> decode_base64(const std::string& input) {
@@ -661,6 +665,7 @@ namespace umfeld {
     }
 
     std::vector<uint8_t> loadBytesFromURL(const std::string& url) {
+#ifndef DISABLE_CURL
         initialize_supported_protocols();
 
         // check if protocol is supported
@@ -694,6 +699,10 @@ namespace umfeld {
         }
 
         return data;
+#else
+        warning_in_function_once("libcurl support is disabled.");
+        return {};
+#endif
     }
 
     std::vector<uint8_t> loadBytesFromFile(const std::string& file_path) {

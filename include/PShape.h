@@ -24,7 +24,6 @@
 #include <vector>
 
 #ifndef DISABLE_GRAPHICS
-
 #endif
 
 #include "UmfeldConstants.h"

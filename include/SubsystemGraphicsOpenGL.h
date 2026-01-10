@@ -19,6 +19,8 @@
 
 #pragma once
 
+#ifndef DISABLE_OPENGL
+
 #include "UmfeldSDLOpenGL.h" // TODO move to cpp implementation
 #include "Umfeld.h"
 #include "PGraphicsOpenGL.h"
@@ -246,3 +248,5 @@ namespace umfeld {
     }
 
 } // namespace umfeld
+
+#endif // DISABLE_OPENGL

@@ -53,6 +53,8 @@ namespace umfeld {
 #elif defined(OPENGL_2_0)
         inline static std::string header = R"(#version 110
         )";
+#else
+        inline static std::string header = "";
 #endif
         const char* vertex;
         const char* fragment;
@@ -69,6 +71,7 @@ namespace umfeld {
         std::string get_fragment_geometry() const {
             return get_versioned_source(geometry);
         }
+
     private:
         static std::string get_versioned_source(const std::string& source) {
             if (source.empty()) {

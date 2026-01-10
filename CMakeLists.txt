@@ -6,7 +6,12 @@ message(STATUS "----------------------------------------")
 message(STATUS "UMFELD LIBRARY")
 message(STATUS "----------------------------------------")
 
+# TODO decide for either `ENABLE_` or `DISABLE_` convention for options
+
+option(DISABLE_SDL3 "Disable SDL3 support" OFF)
+option(DISABLE_CURL "Disable curl support" OFF)
 option(DISABLE_GRAPHICS "Disable graphics support" OFF)
+option(DISABLE_GLM "Disable GLM support" OFF)
 option(DISABLE_AUDIO "Disable audio ( SDL3 + portaudio ) support" OFF)
 option(DISABLE_VIDEO "Disable video ( ffmpeg ) support" OFF)
 option(DISABLE_PDF "Disable PDF export ( cairo )" OFF)
@@ -21,6 +26,12 @@ option(DISABLE_MIDI "Disable MIDI support" OFF)
 option(DISABLE_MAIN "Disable main function" OFF)
 option(ENABLE_PEDANTIC_COMPILER "Enable pedantic compiler warnings" OFF)
 option(ENABLE_PROFILING "Enable Tracy Profiler" OFF)
+
+# TODO remove SDL3 dependency
+if (DISABLE_SDL3)
+    message(WARNING "ATM it is not possible to disable SDL3. re-enabling SDL3 support.")
+    set(DISABLE_SDL3 OFF CACHE BOOL "Disable SDL3 support" FORCE)
+endif ()
 
 ##########################################################################################################
 ### INTERNAL OPTIONS + VARIABLES                                                                       ###
@@ -285,10 +296,16 @@ endif ()
 if (NOT TARGET umfeld-lib)
     add_library(umfeld-lib ${UMFELD_SOURCE_FILES})
     target_compile_features(umfeld-lib PUBLIC ${UMFELD_CXX_VERSION})
-    target_link_libraries(umfeld-lib
-            PUBLIC umfeld-lib-interface # ← gives umfeld-lib the include/ path
-            PRIVATE glad                # ← keep glad private
-    )
+    if (NOT DISABLE_OPENGL)
+        target_link_libraries(umfeld-lib
+                PUBLIC umfeld-lib-interface # ← gives umfeld-lib the include/ path
+                PRIVATE glad                # ← keep glad private
+        )
+    else ()
+        target_link_libraries(umfeld-lib
+                PUBLIC umfeld-lib-interface # ← gives umfeld-lib the include/ path
+        )
+    endif (NOT DISABLE_OPENGL)
 endif ()
 
 if (BUILD_STANDALONE)
@@ -360,6 +377,8 @@ function(define_option_macro option enable_text)
     endif ()
 endfunction()
 
+define_option_macro(DISABLE_SDL3 "DISABLING     : SDL3")
+define_option_macro(DISABLE_CURL "DISABLING     : curl")
 define_option_macro(DISABLE_GRAPHICS "DISABLING     : graphics")
 define_option_macro(DISABLE_AUDIO "DISABLING     : audio")
 define_option_macro(DISABLE_VIDEO "DISABLING     : video")
@@ -553,7 +572,26 @@ endif (APPLE)
 ### FIND PACKAGES + LIBRARIES                                                                          ###
 ##########################################################################################################
 
+# LIBRARY OPTIONS SUMMARY:
+#
+#    | LIBRARY NAME | OPTION           |
+#    | ------------ | ---------------- |
+#    | SDL3         | DISABLE_SDL3     |
+#    | curl         | DISABLE_CURL     |
+#    | glm          | DISABLE_GRAPHICS |
+#    | freetype     | DISABLE_FONT     |
+#    | harfbuzz     | DISABLE_FONT     |
+#    | OpenGL       | DISABLE_OPENGL   |
+#    | portaudio    | ENABLE_PORTAUDIO |
+#    | cairo        | DISABLE_PDF      |
+#    | curses       | DISABLE_NCURSES  |
+#    | ffmpeg       | DISABLE_VIDEO    |
+#    | rtmidi       | DISABLE_MIDI     |
+#    | tracy        | ENABLE_PROFILING |
+
 # SYSTEM
+
+message(STATUS "START FINDING PACKAGES ...")
 
 # @REMOVE -->
 find_package(PkgConfig REQUIRED) # TODO check if this is redundant and now handled in `discover_library`
@@ -567,23 +605,35 @@ elseif (UNIX)
     target_link_libraries(umfeld-lib PUBLIC Threads::Threads)
 endif ()
 
-message(STATUS "START FINDING PACKAGES ...")
+if (NOT DISABLE_SDL3)
+    discover_library(       # TODO maybe we need to handle SDL3 differently
+            umfeld-lib
+            SDL3            # find_package name
+            SDL3::SDL3      # modern target name
+            sdl3            # pkg-config name
+            SDL3            # variable prefix
+            "SDL3"          # manual lib names
+            "SDL3/SDL.h"    # manual header
+            PRIVATE         # link scope
+    )
+endif (NOT DISABLE_SDL3)
 
-discover_library(
-        umfeld-lib
-        CURL
-        CURL::libcurl
-        libcurl
-        CURL
-        "curl"
-        "curl/curl.h"
-        PRIVATE
-)
+if (NOT DISABLE_CURL)
+    discover_library(
+            umfeld-lib
+            CURL
+            CURL::libcurl
+            libcurl
+            CURL
+            "curl"
+            "curl/curl.h"
+            PRIVATE
+    )
+endif (NOT DISABLE_CURL)
 
 # GRAPHICS + FONT + OPENGL
 
-if (NOT DISABLE_GRAPHICS)
-    # TODO maybe move glm out of `DISABLE_GRAPHICS`
+if (NOT DISABLE_GLM)
     discover_library(
             umfeld-lib
             glm             # find_package name
@@ -596,18 +646,9 @@ if (NOT DISABLE_GRAPHICS)
     )
     target_compile_definitions(umfeld-lib-interface INTERFACE GLM_ENABLE_EXPERIMENTAL)
     target_compile_definitions(umfeld-lib PUBLIC GLM_ENABLE_EXPERIMENTAL)
+endif (NOT DISABLE_GLM)
 
-    discover_library(       # TODO maybe we need to handle SDL3 differently
-            umfeld-lib
-            SDL3            # find_package name
-            SDL3::SDL3      # modern target name
-            sdl3            # pkg-config name
-            SDL3            # variable prefix
-            "SDL3"          # manual lib names
-            "SDL3/SDL.h"    # manual header
-            PRIVATE         # link scope
-    )
-
+if (NOT DISABLE_GRAPHICS)
     if (NOT DISABLE_FONT)
         discover_library(       # TODO does freetype require OpenGL
                 umfeld-lib
@@ -648,16 +689,6 @@ endif (NOT DISABLE_GRAPHICS)
 # AUDIO
 
 if (NOT DISABLE_AUDIO)
-    discover_library(
-            umfeld-lib
-            SDL3            # find_package name
-            SDL3::SDL3      # modern target name
-            sdl3            # pkg-config name
-            SDL3            # variable prefix
-            "SDL3"          # manual lib names
-            "SDL3/SDL.h"    # manual header
-            PRIVATE         # link scope
-    )
     if (ENABLE_PORTAUDIO)
         discover_library(
                 umfeld-lib
@@ -913,7 +944,7 @@ endif ()
 ### ANGLE                                                                                              ###
 ##########################################################################################################
 
-if (NOT DISABLE_GRAPHICS)
+if (NOT DISABLE_OPENGL)
     if (APPLE AND UMFELD_OPENGL_VERSION STREQUAL "OPENGL_ES_3_0" AND NOT ENABLE_ANGLE)
         message(WARNING "OpenGL ES 3.0 on macOS requires ANGLE. setting `ENABLE_ANGLE` to `ON`")
         set(ENABLE_ANGLE ON)
@@ -938,7 +969,7 @@ if (NOT DISABLE_GRAPHICS)
             message(STATUS "ANGLE_SUPPORT : DISABLED ( not supported on this platform )")
         endif (APPLE)
     endif (ENABLE_ANGLE)
-endif (NOT DISABLE_GRAPHICS)
+endif (NOT DISABLE_OPENGL)
 
 ##########################################################################################################
 ### HOMEBREW                                                                                           ###
@@ -956,20 +987,33 @@ include(CMakePackageConfigHelpers)
 
 # 1) public headers
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-if (DEFINED GLAD_DIR AND GLAD_DIR)
-    install(DIRECTORY "${GLAD_DIR}/include/" DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-endif ()
+if (NOT DISABLE_OPENGL)
+    if (DEFINED GLAD_DIR AND GLAD_DIR)
+        install(DIRECTORY "${GLAD_DIR}/include/" DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+    endif ()
+endif (NOT DISABLE_OPENGL)
 
 # 2) libs
-install(TARGETS
-        umfeld-lib
-        umfeld-lib-interface
-        glad
-        EXPORT UmfeldTargets
-        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
-        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-)
+if (NOT DISABLE_OPENGL)
+    install(TARGETS
+            umfeld-lib
+            umfeld-lib-interface
+            glad
+            EXPORT UmfeldTargets
+            ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+            LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+            RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+else ()
+    install(TARGETS
+            umfeld-lib
+            umfeld-lib-interface
+            EXPORT UmfeldTargets
+            ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+            LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+            RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    )
+endif ()
 
 # 3) package config files
 set(UMFELD_INSTALL_CMAKEDIR ${CMAKE_INSTALL_LIBDIR}/cmake/Umfeld)

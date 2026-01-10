@@ -162,7 +162,7 @@ namespace umfeld {
     static bool set_display_size() {
         const SDL_DisplayID display_id = SDL_GetPrimaryDisplay();
         if (display_id == 0) {
-            warning(format_label("failed to get primary display"), "SDL ", SDL_GetError(), " ( might be intentional )");
+            warning(format_label("failed to get primary display"), "SDL: \"", SDL_GetError(), "\" ( might be intentional )");
         } else {
             const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(display_id);
             if (mode != nullptr) {
@@ -171,7 +171,7 @@ namespace umfeld {
                 console(format_label("display resolution"), display_width, " x ", display_height, " px");
                 return true;
             }
-            warning(umfeld::format_label("failed to get display mode"), "SDL ", SDL_GetError());
+            warning(umfeld::format_label("failed to get display mode"), "SDL: \"", SDL_GetError(), "\"");
         }
         warning(umfeld::format_label("setting display size to window size"), width, " x ", height, " px");
         display_width  = static_cast<int>(width);
@@ -538,7 +538,7 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
 
         const char* video_driver = SDL_GetCurrentVideoDriver();
         if (video_driver == nullptr) {
-            umfeld::console(umfeld::format_label("video driver"), "SDL ", SDL_GetError(), " or is not used");
+            umfeld::console(umfeld::format_label("video driver"), "SDL: \"", SDL_GetError(), "\" or is not used");
         } else {
             umfeld::console(umfeld::format_label("video driver"), video_driver);
         }

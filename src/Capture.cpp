@@ -17,10 +17,6 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifdef DISABLE_GRAPHICS
-#error "DISABLE_GRAPHICS must be set to ON"
-#endif
-
 #include "Capture.h"
 
 #if defined(ENABLE_CAPTURE) && !defined(DISABLE_GRAPHICS) && !defined(DISABLE_VIDEO)

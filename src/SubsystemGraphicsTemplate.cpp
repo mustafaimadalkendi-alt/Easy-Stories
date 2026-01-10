@@ -50,7 +50,17 @@ namespace umfeld::subsystem {
 
     /* --- SubsystemGraphics --- */
 
-    class PGraphicsStub final : public PGraphics {};
+    class PGraphicsStub final : public PGraphics {
+    public:
+        // NOTE example overrides of PGraphics method
+        PGraphicsStub() {
+            console("PGraphicsStub created");
+        }
+        void noFill() override {
+            PGraphics::noFill();
+            console("PGraphicsStub noFill()");
+        }
+    };
 
     static PGraphics* create_native_graphics(const bool render_to_offscreen) {
         return new PGraphicsStub();
@@ -76,7 +86,7 @@ namespace umfeld::subsystem {
 
     static int get_renderer_type() { return RENDERER_TEMPLATE; }
 
-} // namespace umfeld
+} // namespace umfeld::subsystem
 
 umfeld::SubsystemGraphics* umfeld_create_subsystem_graphics_template() {
     auto* graphics                   = new umfeld::SubsystemGraphics{};
@@ -93,14 +103,14 @@ umfeld::SubsystemGraphics* umfeld_create_subsystem_graphics_template() {
     graphics->name                   = umfeld::subsystem::name;
     graphics->create_native_graphics = umfeld::subsystem::create_native_graphics;
     // graphics->post                   = umfeld::subsystem::post; // TODO maybe remove this, as there is also a `draw_post()` method
-    graphics->set_title              = umfeld::subsystem::set_title;
-    graphics->get_title              = umfeld::subsystem::get_title;
-    graphics->set_window_size        = umfeld::subsystem::set_window_size;
-    graphics->get_window_size        = umfeld::subsystem::get_window_size;
-    graphics->set_window_position    = umfeld::subsystem::set_window_position;
-    graphics->get_window_position    = umfeld::subsystem::get_window_position;
-    graphics->get_sdl_window         = umfeld::subsystem::get_sdl_window;
-    graphics->get_renderer           = umfeld::subsystem::get_renderer;
-    graphics->get_renderer_type      = umfeld::subsystem::get_renderer_type;
+    graphics->set_title           = umfeld::subsystem::set_title;
+    graphics->get_title           = umfeld::subsystem::get_title;
+    graphics->set_window_size     = umfeld::subsystem::set_window_size;
+    graphics->get_window_size     = umfeld::subsystem::get_window_size;
+    graphics->set_window_position = umfeld::subsystem::set_window_position;
+    graphics->get_window_position = umfeld::subsystem::get_window_position;
+    graphics->get_sdl_window      = umfeld::subsystem::get_sdl_window;
+    graphics->get_renderer        = umfeld::subsystem::get_renderer;
+    graphics->get_renderer_type   = umfeld::subsystem::get_renderer_type;
     return graphics;
 }
