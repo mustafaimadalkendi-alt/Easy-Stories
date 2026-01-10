@@ -983,10 +983,14 @@ namespace umfeld {
     }
 
     std::string selectFolder(const std::string& prompt) {
+#ifndef DISABLE_NATIVE_FILE_DIALOGS
         const char* folder_path = tinyfd_selectFolderDialog(
             prompt.c_str(),      // title
             sketchPath().c_str() // default path
         );
+#else
+        const auto folder_path = "";
+#endif // DISABLE_NATIVE_FILE_DIALOGS
 
         if (folder_path) {
 #ifdef SYSTEM_WINDOWS
@@ -1000,6 +1004,7 @@ namespace umfeld {
     }
 
     std::string selectInput(const std::string& prompt) {
+#ifndef DISABLE_NATIVE_FILE_DIALOGS
         const char* save_path = tinyfd_openFileDialog(
             prompt.c_str(),       // title
             sketchPath().c_str(), // default path and file
@@ -1007,6 +1012,9 @@ namespace umfeld {
             nullptr,              // filter patterns
             nullptr,              // single filter description
             1);
+#else
+        const auto save_path = "";
+#endif // DISABLE_NATIVE_FILE_DIALOGS
 
         if (save_path) {
             return save_path;

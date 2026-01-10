@@ -17,6 +17,8 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#ifndef DISABLE_SERIAL
+
 #include "Serial.h"
 
 #include <iostream>
@@ -35,7 +37,7 @@
 #include <unistd.h>
 #include <sys/ioctl.h>
 #else
-#error "operating system not defined. must be either SYSTEM_MACOS, SYSTEM_UNIX or SYSTEM_WINDOWS"
+#warning "operating system not defined. must be either SYSTEM_MACOS, SYSTEM_UNIX or SYSTEM_WINDOWS"
 #endif
 
 #if !defined(SYSTEM_WINDOWS)
@@ -347,3 +349,5 @@ std::vector<std::string> Serial::list(const std::vector<std::string>& filters) {
 #endif
     return ports;
 }
+
+#endif // DISABLE_SERIAL

@@ -17,6 +17,8 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#ifndef DISABLE_NCURSES
+
 #ifdef SYSTEM_WINDOWS
 #include <pdcurses/curses.h>
 extern MEVENT mouse_event;
@@ -243,3 +245,5 @@ umfeld::SubsystemGraphics* umfeld_create_subsystem_graphics_terminal() {
     graphics->get_renderer_type      = umfeld::subsystem::get_renderer_type;
     return graphics;
 }
+
+#endif // DISABLE_NCURSES

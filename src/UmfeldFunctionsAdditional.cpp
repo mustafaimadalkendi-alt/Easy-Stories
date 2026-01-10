@@ -270,6 +270,8 @@ namespace umfeld {
             std::cerr << "Could not retrieve library location (GetModuleFileName)" << std::endl;
             return "";
         }
+#else
+        return "";
 #endif
     }
 

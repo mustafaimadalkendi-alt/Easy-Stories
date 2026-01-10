@@ -22,6 +22,8 @@ option(DISABLE_NCURSES "Disable ncurses support" OFF)
 option(DISABLE_OPENGL "Disable OpenGL support" OFF)
 option(DISABLE_FONT "Disable font rendering ( harfbuzz + freetype ) support" OFF)
 option(DISABLE_MIDI "Disable MIDI support" OFF)
+option(DISABLE_SERIAL "Disable Serial/UART support" OFF)
+option(DISABLE_NATIVE_FILE_DIALOGS "Disable native file dialogs support" OFF)
 
 option(DISABLE_MAIN "Disable main function" OFF)
 option(ENABLE_PEDANTIC_COMPILER "Enable pedantic compiler warnings" OFF)
@@ -239,13 +241,16 @@ set(_UMF_BASE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src)
 set(_UMF_PATTERNS
         ${_UMF_BASE_DIR}/*.cpp
         ${_UMF_BASE_DIR}/libraries/*.cpp
-        ${_UMF_BASE_DIR}/libraries/*.c
         ${_UMF_BASE_DIR}/libraries/libtess2/*.c
         ${_UMF_BASE_DIR}/libraries/clipper/*.cpp
         ${_UMF_BASE_DIR}/libraries/ip/*.cpp
         ${_UMF_BASE_DIR}/libraries/osc/*.cpp
         ${_UMF_BASE_DIR}/libraries/pffft/*.c
 )
+
+if (NOT DISABLE_NATIVE_FILE_DIALOGS)
+    list(APPEND _UMF_PATTERNS "${_UMF_BASE_DIR}/libraries/tinyfiledialogs.c")
+endif (NOT DISABLE_NATIVE_FILE_DIALOGS)
 
 # platform-specific additions
 
@@ -390,6 +395,8 @@ define_option_macro(DISABLE_NCURSES "DISABLING     : ncurses")
 define_option_macro(DISABLE_OPENGL "DISABLING     : OpenGL")
 define_option_macro(DISABLE_FONT "DISABLING     : font support with harfbuzz + freetype")
 define_option_macro(DISABLE_MIDI "DISABLING     : disable MIDI")
+define_option_macro(DISABLE_SERIAL "DISABLING     : disable Serial/UART")
+define_option_macro(DISABLE_NATIVE_FILE_DIALOGS "DISABLING     : disable tiny file dialogs")
 
 ##########################################################################################################
 ### CHECK SYSTEM TYPE                                                                                  ###

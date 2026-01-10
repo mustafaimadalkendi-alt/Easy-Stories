@@ -615,6 +615,7 @@ namespace umfeld {
                                     const uint32_t      out_sample_rate,
                                     const uint32_t      channels,
                                     std::vector<float>& output) {
+#ifndef DISABLE_NATIVE_FILE_DIALOGS
             // configure the resampler
             const ma_resampler_config config = ma_resampler_config_init(ma_format_f32, channels,
                                                                         in_sample_rate, out_sample_rate,
@@ -647,6 +648,7 @@ namespace umfeld {
                 output.resize(output_frames_written * channels); // trim to actual size
             }
             ma_resampler_uninit(&resampler, nullptr);
+#endif // DISABLE_NATIVE_FILE_DIALOGS
         }
     };
 } // namespace umfeld

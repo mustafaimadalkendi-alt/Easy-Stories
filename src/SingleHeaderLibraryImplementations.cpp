@@ -21,5 +21,7 @@
 #include "dr_wav.h"
 #define DR_MP3_IMPLEMENTATION
 #include "dr_mp3.h"
+#ifndef DISABLE_NATIVE_FILE_DIALOGS
 #define MINIAUDIO_IMPLEMENTATION
 #include "miniaudio.h"
+#endif
