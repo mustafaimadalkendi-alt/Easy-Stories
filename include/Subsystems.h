@@ -123,7 +123,6 @@ umfeld::Subsystem*          umfeld_create_subsystem_hid();
 umfeld::SubsystemLibraries* umfeld_create_subsystem_libraries();
 
 #ifdef DISABLE_OPENGL
-
 inline umfeld::SubsystemGraphics* _emit_opengl_stub_warning() {
     umfeld::warning("OpenGL support is disabled.");
     return nullptr;

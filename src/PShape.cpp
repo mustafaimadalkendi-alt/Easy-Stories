@@ -17,7 +17,7 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-// TODO PSHape is a work in progress and does not work at all ATM
+// TODO PShape is a work in progress and does not work at all ATM
 
 #include <iostream>
 #include "PShape.h"

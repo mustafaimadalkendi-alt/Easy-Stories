@@ -63,30 +63,30 @@ namespace umfeld {
 
     bool UShapeRendererOpenGL_3::is_triangle_type(const UShape& s) { return s.mode == TRIANGLES || s.mode == TRIANGLE_FAN || s.mode == TRIANGLE_STRIP; }
 
-    void UShapeRendererOpenGL_3::submit_shape(UShape& s) {
+    void UShapeRendererOpenGL_3::submit_shape(UShape& shape) {
         // NOTE only compute center for transparent shapes
-        if (s.transparent) {
-            computeShapeCenter(s);
+        if (shape.transparent) {
+            computeShapeCenter(shape);
             frame_transparent_shapes_count++;
         } else {
             frame_opaque_shapes_count++;
         }
-        if (s.light_enabled) {
+        if (shape.light_enabled) {
             frame_light_shapes_count++;
         } else {
             frame_flat_shapes_count++;
         }
-        if (s.texture_id != TEXTURE_NONE) {
+        if (shape.texture_id != TEXTURE_NONE) {
             frame_textured_shapes_count++;
         }
-        if (is_point_type(s)) {
+        if (is_point_type(shape)) {
             frame_point_shapes_count++;
         }
-        if (is_line_type(s)) {
+        if (is_line_type(shape)) {
             frame_line_shapes_count++;
         }
         frame_total_shapes_count++;
-        shapes.push_back(std::move(s));
+        shapes.push_back(std::move(shape));
     }
 
     void UShapeRendererOpenGL_3::flush(const glm::mat4& view_matrix, const glm::mat4& projection_matrix) {

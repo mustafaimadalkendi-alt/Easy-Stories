@@ -52,7 +52,6 @@ namespace umfeld {
         virtual void submit_shape(UShape& shape)                                             = 0;
         virtual void set_shader_program(PShader* shader, ShaderProgramType shader_role)      = 0;
 
-
     protected:
         PGraphics*            graphics{nullptr};
         std::vector<PShader*> default_shader_programs;
