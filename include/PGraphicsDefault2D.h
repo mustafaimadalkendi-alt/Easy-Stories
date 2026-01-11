@@ -34,7 +34,7 @@ namespace umfeld {
         }
 
     public:
-        explicit PGraphicsDefault2D(SDL_Renderer* renderer) : renderer(renderer) {}
+        explicit PGraphicsDefault2D(SDL_Renderer* renderer) : PGraphics(true), renderer(renderer) {}
 
         void strokeWeight(float weight) override {}
 

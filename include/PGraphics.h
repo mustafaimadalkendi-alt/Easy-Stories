@@ -55,6 +55,16 @@ namespace umfeld {
         PGraphics();
         ~PGraphics() override = default;
 
+    protected:
+        /**
+         * @brief Lightweight constructor that skips heavy initialization.
+         *        Use this for embedded platforms or custom implementations
+         *        that don't need the full PGraphics initialization.
+         * @param skip_init If true, skips font atlas and geometry generation
+         */
+        explicit PGraphics(bool skip_init);
+
+    public:
         void set_triangle_emitter_callback(void (*callback)(const UShape& shape, const PGraphics& graphics)) {
             this->triangle_emitter_callback = callback;
         }
@@ -376,8 +386,8 @@ namespace umfeld {
         int                              sphere_u_resolution{DEFAULT_SPHERE_RESOLUTION};
         int                              sphere_v_resolution{DEFAULT_SPHERE_RESOLUTION};
         static constexpr uint32_t        VBO_BUFFER_CHUNK_SIZE{1024 * 1024}; // 1MB
-        std::vector<Vertex>              shape_stroke_vertex_buffer{VBO_BUFFER_CHUNK_SIZE};
-        std::vector<Vertex>              shape_fill_vertex_buffer{VBO_BUFFER_CHUNK_SIZE};
+        std::vector<Vertex>              shape_stroke_vertex_buffer{};
+        std::vector<Vertex>              shape_fill_vertex_buffer{};
         bool                             model_matrix_dirty{false};
         glm::vec4                        current_normal{Vertex::DEFAULT_NORMAL};
         glm::mat4                        temp_view_matrix{};

@@ -217,7 +217,7 @@ namespace umfeld {
 #if (UMFELD_PRINT_CONSOLE)
         std::ostringstream os;
         ((os << to_printable(args)), ...);
-        const std::string message = timestamp() + " " + "UMFELD.CONSOLE : " + os.str();
+        const std::string message = std::string(console_emit_timestamp ? timestamp() + " " + "UMFELD.CONSOLE : " : "") + os.str();
         if (_console_output_function()) {
             _console_output_function()(message);
         } else {

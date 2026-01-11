@@ -42,12 +42,29 @@ using namespace umfeld;
 
 PGraphics::PGraphics() : PImage(0, 0), debug_font(new UFont()) {
     flip_y_texcoords = true;
+    shape_stroke_vertex_buffer.reserve(VBO_BUFFER_CHUNK_SIZE);
+    shape_fill_vertex_buffer.reserve(VBO_BUFFER_CHUNK_SIZE);
     PGraphics::fill_f(1.0f);
     PGraphics::stroke_f(0.0f);
     PGraphics::ellipseDetail(ELLIPSE_DETAIL_DEFAULT);
     generate_box(box_fill_vertices_LUT, true);
     generate_box(box_stroke_vertices_LUT, false);
     generate_sphere(sphere_vertices_LUT, sphere_u_resolution, sphere_u_resolution);
+}
+
+PGraphics::PGraphics(bool skip_init) : PImage(0, 0), debug_font(nullptr) {
+    // Lightweight constructor for embedded/custom platforms
+    // Skips font atlas generation and geometry generation
+    flip_y_texcoords = true;
+    PGraphics::fill_f(1.0f);
+    PGraphics::stroke_f(0.0f);
+    PGraphics::ellipseDetail(ELLIPSE_DETAIL_DEFAULT);
+    if (!skip_init) {
+        debug_font = new UFont();
+        generate_box(box_fill_vertices_LUT, true);
+        generate_box(box_stroke_vertices_LUT, false);
+        generate_sphere(sphere_vertices_LUT, sphere_u_resolution, sphere_u_resolution);
+    }
 }
 
 void PGraphics::beginDraw() {

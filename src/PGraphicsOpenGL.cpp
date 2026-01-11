@@ -322,7 +322,7 @@ namespace umfeld {
         }
     }
 
-    std::string PGraphicsOpenGL::OGL_get_error_string(const GLenum error) {
+    std::string PGraphicsOpenGL::OGL_get_error_string(const uint32_t error) {
         switch (error) {
             case GL_NO_ERROR: return "No error";
             case GL_INVALID_ENUM: return "Invalid enum (GL_INVALID_ENUM)";

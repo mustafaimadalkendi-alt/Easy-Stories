@@ -29,6 +29,16 @@ option(DISABLE_MAIN "Disable main function" OFF)
 option(ENABLE_PEDANTIC_COMPILER "Enable pedantic compiler warnings" OFF)
 option(ENABLE_PROFILING "Enable Tracy Profiler" OFF)
 
+# NOTE remove GLM discovery on PSP as it is included implicitly
+if (NOT DISABLE_GLM)
+    if (PSP)
+        message(WARNING "on PSP GLM is included implicitly and cannot be discovered via package manager. GLM discovery will be disabled but can still be used in code.")
+        set(DISABLE_GLM ON CACHE BOOL "Disable GLM support" FORCE)
+    endif (PSP)
+else ()
+    message(WARNING "GLM support  : ${DISABLE_GLM}")
+endif ()
+
 # TODO remove SDL3 dependency
 if (DISABLE_SDL3)
     message(WARNING "ATM it is not possible to disable SDL3. re-enabling SDL3 support.")
@@ -149,10 +159,29 @@ function(discover_library
 
     if (${FIND_PACKAGE_NAME}_FOUND)
         if (TARGET ${FIND_PACKAGE_TARGET})
-            target_link_libraries(${TARGET_NAME} ${LINK_SCOPE} ${FIND_PACKAGE_TARGET})
-            set(LIB_FOUND TRUE)
-            set(FOUND_METHOD "'find_package'")
-            set(USING_DESC "target")
+            # validate imported target include directories
+            set(_TARGET_INCLUDE_DIRS_VALID TRUE)
+            get_target_property(_TARGET_INC_DIRS ${FIND_PACKAGE_TARGET} INTERFACE_INCLUDE_DIRECTORIES)
+            if (_TARGET_INC_DIRS)
+                foreach (_INC_DIR IN LISTS _TARGET_INC_DIRS)
+                    # Skip generator expressions, they are evaluated later
+                    string(FIND "${_INC_DIR}" "$<" _GEN_EXPR_POS)
+                    if (_GEN_EXPR_POS EQUAL -1)
+                        if (NOT EXISTS "${_INC_DIR}")
+                            set(_TARGET_INCLUDE_DIRS_VALID FALSE)
+                            #                            message(STATUS "    WARNING: ${FIND_PACKAGE_TARGET} has invalid include path: ${_INC_DIR}")
+                            break()
+                        endif ()
+                    endif ()
+                endforeach ()
+            endif ()
+
+            if (_TARGET_INCLUDE_DIRS_VALID)
+                target_link_libraries(${TARGET_NAME} ${LINK_SCOPE} ${FIND_PACKAGE_TARGET})
+                set(LIB_FOUND TRUE)
+                set(FOUND_METHOD "'find_package'")
+                set(USING_DESC "target")
+            endif ()
         else ()
             string(TOUPPER ${FIND_PACKAGE_NAME} UPPER_NAME)
             if (DEFINED ${UPPER_NAME}_LIBRARIES)
@@ -406,8 +435,10 @@ define_option_macro(DISABLE_NATIVE_FILE_DIALOGS "DISABLING     : disable tiny fi
 #
 # - SYSTEM_MACOS
 # - SYSTEM_UNIX
-# - SYSTEM_UNIX_RASPBERRY_PI + SYSTEM_UNIX
+#     - SYSTEM_UNIX_RASPBERRY_PI ( + SYSTEM_UNIX )
+#     - SYSTEM_UNIX_ROCKNIX ( + SYSTEM_UNIX )
 # - SYSTEM_WINDOWS
+# - SYSTEM_PSP
 # - SYSTEM_UNDEFINED
 
 if (APPLE)
@@ -472,6 +503,11 @@ elseif (WIN32)
     message(STATUS "SYSTEM        : Windows")
     target_compile_definitions(umfeld-lib-interface INTERFACE SYSTEM_WINDOWS)
     target_compile_definitions(umfeld-lib PUBLIC SYSTEM_WINDOWS)
+elseif (PSP)
+    message(STATUS "SYSTEM        : PlayStation Portable (PSP)")
+    message(WARNING "PSP platform detected, but not very well explicitly supported ATM. Good Luck!")
+    target_compile_definitions(umfeld-lib-interface INTERFACE SYSTEM_PSP)
+    target_compile_definitions(umfeld-lib PUBLIC SYSTEM_PSP)
 else ()
     message(STATUS "SYSTEM        : Undefined, Good Luck!")
     target_compile_definitions(umfeld-lib-interface INTERFACE SYSTEM_UNDEFINED)
