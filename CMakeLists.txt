@@ -30,14 +30,12 @@ option(ENABLE_PEDANTIC_COMPILER "Enable pedantic compiler warnings" OFF)
 option(ENABLE_PROFILING "Enable Tracy Profiler" OFF)
 
 # NOTE remove GLM discovery on PSP as it is included implicitly
-if (NOT DISABLE_GLM)
-    if (PSP)
+if (PSP)
+    if (NOT DISABLE_GLM)
         message(WARNING "on PSP GLM is included implicitly and cannot be discovered via package manager. GLM discovery will be disabled but can still be used in code.")
         set(DISABLE_GLM ON CACHE BOOL "Disable GLM support" FORCE)
-    endif (PSP)
-else ()
-    message(WARNING "GLM support  : ${DISABLE_GLM}")
-endif ()
+    endif ()
+endif (PSP)
 
 # TODO remove SDL3 dependency
 if (DISABLE_SDL3)
