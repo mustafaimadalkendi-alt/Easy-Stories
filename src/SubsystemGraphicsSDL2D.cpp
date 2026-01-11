@@ -32,9 +32,13 @@ namespace umfeld::subsystem {
         umfeld::g->init(nullptr, w, h);
     }
 
-    static void setup_post() { printf("Setup Post\n"); }
+    static void setup_post() {
+        printf("Setup Post\n");
+    }
 
-    static void shutdown() { printf("Shutdown / TODO clean up window and renderer\n"); }
+    static void shutdown() {
+        printf("Shutdown / TODO clean up window and renderer\n");
+    }
 
     static bool init() {
         SDL_WindowFlags flags = 0;
@@ -143,7 +147,7 @@ namespace umfeld::subsystem {
     static const char* name() {
         return "SDL 2D";
     }
-} // namespace umfeld
+} // namespace umfeld::subsystem
 
 umfeld::SubsystemGraphics* umfeld_create_subsystem_graphics_sdl2d() {
     auto* graphics                   = new umfeld::SubsystemGraphics{};

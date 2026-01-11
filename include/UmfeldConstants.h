@@ -209,6 +209,7 @@ namespace umfeld {
         RENDERER_OPENGL_ES_3_0,              // iOS + Android + RPI4b+5
         RENDERER_SDL_2D,
         RENDERER_TERMINAL,
+        RENDERER_PSP,
         RENDERER_TEMPLATE,
         RENDERER_CUSTOM,
     };
