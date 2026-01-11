@@ -25,7 +25,7 @@
 
 namespace umfeld {
 
-    class PGraphicsDefault2D final : public PGraphics {
+    class PGraphicsSDL2D final : public PGraphics {
         void set_color_f(const ColorState& c) const {
             if (renderer == nullptr) {
                 return;
@@ -34,7 +34,7 @@ namespace umfeld {
         }
 
     public:
-        explicit PGraphicsDefault2D(SDL_Renderer* renderer) : PGraphics(true), renderer(renderer) {}
+        explicit PGraphicsSDL2D(SDL_Renderer* renderer) : PGraphics(true), renderer(renderer) {}
 
         void strokeWeight(float weight) override {}
 

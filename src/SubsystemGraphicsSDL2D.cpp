@@ -18,7 +18,7 @@
  */
 
 #include "Umfeld.h"
-#include "PGraphicsDefault2D.h"
+#include "PGraphicsSDL2D.h"
 
 namespace umfeld::subsystem {
     // TODO Ref https://github.com/libsdl-org/SDL/blob/main/docs/hello.c
@@ -82,7 +82,7 @@ namespace umfeld::subsystem {
 
     static PGraphics* create_native_graphics(const bool render_to_offscreen) {
         (void) render_to_offscreen;
-        return new PGraphicsDefault2D(sdl_renderer);
+        return new PGraphicsSDL2D(sdl_renderer);
     }
 
     // ReSharper disable once CppParameterMayBeConstPtrOrRef
