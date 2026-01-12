@@ -23,13 +23,63 @@
 namespace umfeld::subsystem {
     // TODO Ref https://github.com/libsdl-org/SDL/blob/main/docs/hello.c
 
-    static SDL_Window*   window       = nullptr;
-    static SDL_Renderer* sdl_renderer = nullptr;
+    static SDL_Window*   window        = nullptr;
+    static SDL_Renderer* sdl_renderer  = nullptr;
+    static float         pixel_density = 1.0f;
 
     static void setup_pre() {
+        if (window == nullptr) {
+            return;
+        }
+
+        if (g == nullptr) {
+            return;
+        }
+
+        int        framebuffer_width, framebuffer_height;
+        const bool success = SDL_GetWindowSizeInPixels(window, &framebuffer_width, &framebuffer_height);
+        if (!success) {
+            warning("Failed to get window size in pixels.");
+        }
+
         int w = 0, h = 0;
         SDL_GetRenderOutputSize(sdl_renderer, &w, &h);
+        console(fl("render output size"), width, " x ", height, " px");
+
+
+        pixel_density = SDL_GetWindowPixelDensity(window);
+        if (pixel_density <= 0) {
+            warning("failed to get valid pixel density: ", pixel_density, " defaulting to 1.0");
+            pixel_density = 1.0f;
+        }
+
+        console(fl("renderer"), g->name());
+        console(fl("render to offscreen"), g->render_to_offscreen ? "true" : "false");
+        console(fl("framebuffer size"), framebuffer_width, " x ", framebuffer_height, " px");
+        console(fl("graphics size"), width, " x ", height, " px");
+        console(fl("pixel_density"), pixel_density);
+
+        if (retina_support || pixel_density > 1.0f) {
+            // Set up logical presentation for proper high DPI handling.
+            // This makes the renderer work in logical coordinates (width x height)
+            // while SDL handles the scaling to the actual framebuffer size.
+            // SDL_LOGICAL_PRESENTATION_LETTERBOX maintains aspect ratio.
+            if (SDL_SetRenderLogicalPresentation(sdl_renderer,
+                                                 static_cast<int>(width),
+                                                 static_cast<int>(height),
+                                                 SDL_LOGICAL_PRESENTATION_STRETCH) != 0) {
+                warning("Failed to set render logical presentation: ", SDL_GetError());
+            }
+        } else {
+            SDL_SetRenderScale(sdl_renderer, pixel_density, pixel_density);
+        }
+
+        g->pixelDensity(pixel_density); // NOTE setting pixel density from actual configuration
         umfeld::g->init(nullptr, w, h);
+        // umfeld::g->init(nullptr, framebuffer_width, framebuffer_height);
+        g->width  = width;
+        g->height = height;
+        g->lock_init_properties(true);
     }
 
     static void setup_post() {
@@ -59,7 +109,9 @@ namespace umfeld::subsystem {
     }
 
     static void draw_pre() {
-        SDL_SetRenderScale(sdl_renderer, 1, 1);
+        // NOTE: High DPI is handled by SDL_WINDOW_HIGH_PIXEL_DENSITY flag and
+        // SDL_SetRenderLogicalPresentation in setup_pre().
+        // Do NOT call SDL_SetRenderScale here, as that would cause pixelation.
     }
 
     static void draw_post() {

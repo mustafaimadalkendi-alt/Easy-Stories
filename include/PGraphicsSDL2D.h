@@ -24,6 +24,8 @@
 #include "PGraphics.h"
 #include "UShapeRendererSDL2D.h"
 
+// TODO CLEAN UP!!!
+
 namespace umfeld {
 
     class PGraphicsSDL2D final : public PGraphics {
