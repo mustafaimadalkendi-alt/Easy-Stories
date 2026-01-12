@@ -45,6 +45,10 @@ namespace umfeld {
                                                           texture_cache(new SDL2DTextureCache(renderer)) {}
 
         ~PGraphicsSDL2D() override {
+            if (shape_renderer != nullptr) {
+                delete shape_renderer;
+                shape_renderer = nullptr;
+            }
             if (texture_cache != nullptr) {
                 delete texture_cache;
                 texture_cache = nullptr;
@@ -65,6 +69,9 @@ namespace umfeld {
             // framebuffer.width  = width;
             // framebuffer.height = height;
             console("PGraphicsSDL2D initialized with size: ", width, "x", height);
+            if (shape_renderer != nullptr) {
+                delete shape_renderer;
+            }
             shape_renderer = new UShapeRendererSDL2D(renderer, texture_cache);
             shape_renderer->init(this, {});
         }
@@ -79,6 +86,9 @@ namespace umfeld {
         }
 
         int texture_update_and_bind(PImage* img) override {
+            if (texture_cache == nullptr) {
+                return TEXTURE_NONE;
+            }
             return texture_cache->add(img);
         }
     };

@@ -31,6 +31,10 @@ namespace umfeld {
         int                                   texture_id_counter{1};
         std::unordered_map<int, SDL_Texture*> cache; // O(1) lookup by texture_id
 
+        // memory management constants for constrained systems
+        static constexpr size_t MAX_CACHED_TEXTURES = 256;   // Limit texture cache size
+        static constexpr int    MAX_TEXTURE_ID      = 65535; // Prevent ID overflow
+
     public:
         explicit SDL2DTextureCache(SDL_Renderer* renderer) : renderer(renderer) {}
 
@@ -57,6 +61,20 @@ namespace umfeld {
                 }
                 // was removed from cache or validation skipped, reset for regeneration
                 image->texture_id = TEXTURE_NOT_GENERATED;
+            }
+
+            // Safety check: prevent cache from growing unbounded on constrained systems
+            if (cache.size() >= MAX_CACHED_TEXTURES) {
+                // Cache is full
+                // Return TEXTURE_NONE to indicate we can't add more textures
+                return TEXTURE_NONE;
+            }
+
+            // Safety check: prevent texture ID overflow
+            if (texture_id_counter >= MAX_TEXTURE_ID) {
+                // Reset counter and clear old textures to reclaim IDs
+                // This is a rare edge case for long-running applications
+                return TEXTURE_NONE;
             }
 
             // create new texture

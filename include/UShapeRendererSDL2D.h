@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <SDL3/SDL.h>
 
 #include "UShapeRenderer.h"
@@ -30,14 +31,28 @@ namespace umfeld {
         SDL_Renderer*       renderer{nullptr};
         SDL2DTextureCache*  texture_cache{nullptr};
         std::vector<UShape> shapes;
+        std::vector<UShape> processed_shapes; // Reusable buffer to avoid per-frame allocations
         uint32_t            frame_total_shapes_count{0};
         bool                apply_model_transformations{true};
+
+        // Reusable render buffers to avoid per-shape heap allocations
+        mutable std::vector<SDL_Vertex> render_vertices;
+        mutable std::vector<SDL_FPoint> render_points;
+
+        // Memory management constants for constrained systems
+        static constexpr size_t MAX_SHAPES_PER_FRAME    = 1024; // Limit to prevent runaway allocation
+        static constexpr size_t MAX_VERTICES_PER_SHAPE  = 4096; // Limit vertex count per shape
+        static constexpr size_t INITIAL_BUFFER_SIZE     = 64;   // Reasonable initial allocation
+        static constexpr size_t BUFFER_SHRINK_THRESHOLD = 4096; // Shrink if capacity exceeds this when underutilized
 
     public:
         explicit UShapeRendererSDL2D(SDL_Renderer* renderer, SDL2DTextureCache* texture_cache) : renderer(renderer), texture_cache(texture_cache) {}
 
         ~UShapeRendererSDL2D() override {
             shapes.clear();
+            processed_shapes.clear();
+            render_vertices.clear();
+            render_points.clear();
         }
 
         void init(PGraphics* g, const std::vector<PShader*>& shader_programs) override {
@@ -45,16 +60,14 @@ namespace umfeld {
         }
 
         void flush(const glm::mat4& view_matrix, const glm::mat4& projection_matrix) override {
-            console_once("@flush processing total shapes: ", shapes.size());
-
             if (shapes.empty() || graphics == nullptr) {
                 prepare_next_flush_frame();
                 return;
             }
 
             // NOTE only submission order rendering is supported in SDL2D backend ATM
-            // if (graphics->get_render_mode() == RENDER_MODE_SORTED_BY_SUBMISSION_ORDER) {
-            std::vector<UShape> processed_shapes;
+            // Use member buffer to avoid per-frame heap allocation
+            processed_shapes.clear();
             processed_shapes.reserve(shapes.size());
             process_shapes_submission_order(processed_shapes);
             // flush_shapes_submission_order(processed_shapes, view_matrix, projection_matrix);
@@ -73,6 +86,19 @@ namespace umfeld {
             if (shape.vertices.empty()) {
                 return;
             }
+
+            // Safety check: limit shapes per frame to prevent memory exhaustion
+            if (frame_total_shapes_count >= MAX_SHAPES_PER_FRAME) {
+                warning_in_function_once("max shapes per frame exceeded (", MAX_SHAPES_PER_FRAME, "), dropping shape");
+                return;
+            }
+
+            // Safety check: limit vertices per shape to prevent excessive memory use
+            if (shape.vertices.size() > MAX_VERTICES_PER_SHAPE) {
+                warning_in_function_once("shape vertex count (", shape.vertices.size(), ") exceeds limit (", MAX_VERTICES_PER_SHAPE, "), truncating");
+                shape.vertices.resize(MAX_VERTICES_PER_SHAPE);
+            }
+
             frame_total_shapes_count++;
             shapes.push_back(std::move(shape));
 
@@ -298,9 +324,11 @@ namespace umfeld {
                     case QUADS:
                     case QUAD_STRIP:
                         convert_stroke_shape_for_native(stroke_shape); // NOTE this converts one of the above shapes to a *renderable* native shape
+                        break;
                     case POLYGON:
                     default:
                         stroke_shape.mode = stroke_shape.closed ? LINE_LOOP : LINE_STRIP; // TODO better use `draw_as` property
+                        break;
                 }
             }
             processed_shape_batch.push_back(std::move(stroke_shape));
@@ -318,60 +346,70 @@ namespace umfeld {
             if (graphics == nullptr) { return; }
 
             if (shape.mode == TRIANGLES) {
-                const uint32_t num_vertices = static_cast<uint32_t>(shape.vertices.size());
-                SDL_Vertex     vertices[shape.vertices.size()];
+                const size_t num_vertices = shape.vertices.size();
+                if (num_vertices == 0) { return; }
+
+                // Use reusable buffer to avoid per-shape heap allocations
+                render_vertices.resize(num_vertices);
                 console_once("triangle shape rendering: ", num_vertices);
-                for (size_t i = 0; i < shape.vertices.size(); ++i) {
+                for (size_t i = 0; i < num_vertices; ++i) {
                     // TODO maybe apply 3D transformations here as well
                     if (apply_model_transformations) {
                         const glm::vec4 pos = shape.model_matrix * glm::vec4(
                                                                        shape.vertices[i].position.x,
                                                                        shape.vertices[i].position.y,
                                                                        0.0f, 1.0f);
-                        vertices[i].position.x = pos.x;
-                        vertices[i].position.y = pos.y;
+                        render_vertices[i].position.x = pos.x;
+                        render_vertices[i].position.y = pos.y;
                     } else {
-                        vertices[i].position.x = shape.vertices[i].position.x;
-                        vertices[i].position.y = shape.vertices[i].position.y;
+                        render_vertices[i].position.x = shape.vertices[i].position.x;
+                        render_vertices[i].position.y = shape.vertices[i].position.y;
                     }
-                    vertices[i].color.r     = shape.vertices[i].color.r;
-                    vertices[i].color.g     = shape.vertices[i].color.g;
-                    vertices[i].color.b     = shape.vertices[i].color.b;
-                    vertices[i].color.a     = shape.vertices[i].color.a;
-                    vertices[i].tex_coord.x = shape.vertices[i].tex_coord.x;
-                    vertices[i].tex_coord.y = shape.vertices[i].tex_coord.y;
+                    render_vertices[i].color.r     = shape.vertices[i].color.r;
+                    render_vertices[i].color.g     = shape.vertices[i].color.g;
+                    render_vertices[i].color.b     = shape.vertices[i].color.b;
+                    render_vertices[i].color.a     = shape.vertices[i].color.a;
+                    render_vertices[i].tex_coord.x = shape.vertices[i].tex_coord.x;
+                    render_vertices[i].tex_coord.y = shape.vertices[i].tex_coord.y;
                 }
                 SDL_Texture* texture = nullptr;
-                if (shape.texture_id != TEXTURE_NONE) {
+                if (shape.texture_id != TEXTURE_NONE && texture_cache != nullptr) {
                     texture = texture_cache->get(shape.texture_id);
                 }
-                SDL_RenderGeometry(renderer, texture, vertices, num_vertices, nullptr, 0);
+                SDL_RenderGeometry(renderer, texture, render_vertices.data(), static_cast<int>(num_vertices), nullptr, 0);
             } else if (shape.mode == LINES ||
                        shape.mode == LINE_STRIP ||
                        shape.mode == LINE_LOOP) {
-                const int  num_vertices = shape.closed ? static_cast<int>(shape.vertices.size()) + 1 : static_cast<int>(shape.vertices.size());
-                SDL_FPoint vertices[num_vertices];
-                for (size_t i = 0; i < shape.vertices.size(); ++i) {
-                    vertices[i].x = shape.vertices[i].position.x;
-                    vertices[i].y = shape.vertices[i].position.y;
+                const size_t base_vertices = shape.vertices.size();
+                if (base_vertices == 0) { return; }
+
+                const size_t num_vertices = shape.closed ? base_vertices + 1 : base_vertices;
+                // Use reusable buffer to avoid per-shape heap allocations
+                render_points.resize(num_vertices);
+                for (size_t i = 0; i < base_vertices; ++i) {
+                    render_points[i].x = shape.vertices[i].position.x;
+                    render_points[i].y = shape.vertices[i].position.y;
                 }
                 if (shape.closed) {
-                    vertices[num_vertices - 1].x = shape.vertices.front().position.x;
-                    vertices[num_vertices - 1].y = shape.vertices.front().position.y;
+                    render_points[num_vertices - 1].x = shape.vertices.front().position.x;
+                    render_points[num_vertices - 1].y = shape.vertices.front().position.y;
                 }
                 const glm::vec4 c = shape.vertices.front().color;
                 SDL_SetRenderDrawColorFloat(renderer, c.r, c.g, c.b, c.a);
-                SDL_RenderLines(renderer, vertices, num_vertices);
+                SDL_RenderLines(renderer, render_points.data(), static_cast<int>(num_vertices));
             } else if (shape.mode == POINTS) {
-                const uint32_t num_points = static_cast<uint32_t>(shape.vertices.size());
-                SDL_FPoint     points[shape.vertices.size()];
-                for (size_t i = 0; i < shape.vertices.size(); ++i) {
-                    points[i].x = shape.vertices[i].position.x;
-                    points[i].y = shape.vertices[i].position.y;
+                const size_t num_points = shape.vertices.size();
+                if (num_points == 0) { return; }
+
+                // Use reusable buffer to avoid per-shape heap allocations
+                render_points.resize(num_points);
+                for (size_t i = 0; i < num_points; ++i) {
+                    render_points[i].x = shape.vertices[i].position.x;
+                    render_points[i].y = shape.vertices[i].position.y;
                 }
                 const glm::vec4 c = shape.vertices.front().color;
                 SDL_SetRenderDrawColorFloat(renderer, c.r, c.g, c.b, c.a);
-                SDL_RenderPoints(renderer, points, num_points);
+                SDL_RenderPoints(renderer, render_points.data(), static_cast<int>(num_points));
             } else {
                 warning_in_function_once("unsupported shape mode: ", shape.mode);
                 return;
@@ -381,7 +419,38 @@ namespace umfeld {
         void prepare_next_flush_frame() {
             const size_t current_size = shapes.size();
             shapes.clear();
-            shapes.reserve(current_size);
+
+            // Memory management for constrained systems:
+            // If buffers have grown excessively large relative to actual usage,
+            // shrink them to prevent long-term memory creep
+            if (shapes.capacity() > BUFFER_SHRINK_THRESHOLD && current_size < shapes.capacity() / 4) {
+                shapes.shrink_to_fit();
+                shapes.reserve(std::max(current_size * 2, INITIAL_BUFFER_SIZE));
+            } else {
+                shapes.reserve(current_size);
+            }
+
+            // Also manage processed_shapes buffer
+            if (processed_shapes.capacity() > BUFFER_SHRINK_THRESHOLD &&
+                processed_shapes.size() < processed_shapes.capacity() / 4) {
+                processed_shapes.clear();
+                processed_shapes.shrink_to_fit();
+            } else {
+                processed_shapes.clear();
+            }
+
+            // Periodically shrink render buffers if they've grown too large
+            if (render_vertices.capacity() > BUFFER_SHRINK_THRESHOLD &&
+                render_vertices.size() < render_vertices.capacity() / 4) {
+                render_vertices.clear();
+                render_vertices.shrink_to_fit();
+            }
+            if (render_points.capacity() > BUFFER_SHRINK_THRESHOLD &&
+                render_points.size() < render_points.capacity() / 4) {
+                render_points.clear();
+                render_points.shrink_to_fit();
+            }
+
             frame_total_shapes_count = 0;
         }
     };
