@@ -21,15 +21,23 @@
 
 #include <SDL3/SDL.h>
 
-#include "PGraphics.h"
 #include "UShapeRenderer.h"
+#include "PGraphicsSDL2D.h"
+#include "SDL2DTextureCache.h"
 
 namespace umfeld {
-
     class UShapeRendererSDL2D : public UShapeRenderer {
+        SDL_Renderer*       renderer{nullptr};
+        SDL2DTextureCache*  texture_cache{nullptr};
+        std::vector<UShape> shapes;
+        uint32_t            frame_total_shapes_count{0};
+
     public:
-        explicit UShapeRendererSDL2D(SDL_Renderer* renderer) : renderer(renderer) {}
-        ~UShapeRendererSDL2D() override = default;
+        explicit UShapeRendererSDL2D(SDL_Renderer* renderer, SDL2DTextureCache* texture_cache) : renderer(renderer), texture_cache(texture_cache) {}
+
+        ~UShapeRendererSDL2D() override {
+            shapes.clear();
+        }
 
         void init(PGraphics* g, const std::vector<PShader*>& shader_programs) override {
             graphics = g;
@@ -103,10 +111,6 @@ namespace umfeld {
         void set_shader_program(PShader* shader, ShaderProgramType shader_role) override {}
 
     private:
-        std::vector<UShape> shapes;
-        SDL_Renderer*       renderer{nullptr};
-        uint32_t            frame_total_shapes_count{0};
-
         void process_shapes_submission_order(std::vector<UShape>& processed_shapes) {
             console_once("@process_shapes_submission_order total shapes: ", shapes.size());
             // ReSharper disable once CppDFAConstantConditions
@@ -329,7 +333,11 @@ namespace umfeld {
                     vertices[i].tex_coord.x = shape.vertices[i].tex_coord.x;
                     vertices[i].tex_coord.y = shape.vertices[i].tex_coord.y;
                 }
-                SDL_RenderGeometry(renderer, nullptr, vertices, num_vertices, nullptr, 0);
+                SDL_Texture* texture = nullptr;
+                if (shape.texture_id != TEXTURE_NONE) {
+                    texture = texture_cache->get(shape.texture_id);
+                }
+                SDL_RenderGeometry(renderer, texture, vertices, num_vertices, nullptr, 0);
             } else if (shape.mode == LINES ||
                        shape.mode == LINE_STRIP ||
                        shape.mode == LINE_LOOP) {
@@ -369,5 +377,4 @@ namespace umfeld {
             frame_total_shapes_count = 0;
         }
     };
-
 } // namespace umfeld

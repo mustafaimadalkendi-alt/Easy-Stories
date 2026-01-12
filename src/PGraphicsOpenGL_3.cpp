@@ -217,7 +217,6 @@ void PGraphicsOpenGL_3::endDraw() {
 
 void PGraphicsOpenGL_3::texture(PImage* img) {
     PGraphics::texture(img);
-    // enable and
     if (img != nullptr) {
         texture_update_and_bind(img);
     } else {

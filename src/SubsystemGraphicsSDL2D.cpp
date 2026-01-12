@@ -59,7 +59,7 @@ namespace umfeld::subsystem {
         console(fl("graphics size"), width, " x ", height, " px");
         console(fl("pixel_density"), pixel_density);
 
-        if (retina_support || pixel_density > 1.0f) {
+        if (retina_support && pixel_density > 1.0f) {
             // Set up logical presentation for proper high DPI handling.
             // This makes the renderer work in logical coordinates (width x height)
             // while SDL handles the scaling to the actual framebuffer size.
@@ -82,12 +82,17 @@ namespace umfeld::subsystem {
         g->lock_init_properties(true);
     }
 
-    static void setup_post() {
-        printf("Setup Post\n");
-    }
+    static void setup_post() {}
 
     static void shutdown() {
-        printf("Shutdown / TODO clean up window and renderer\n");
+        if (sdl_renderer) {
+            SDL_DestroyRenderer(sdl_renderer);
+            sdl_renderer = nullptr;
+        }
+        if (window) {
+            SDL_DestroyWindow(window);
+            window = nullptr;
+        }
     }
 
     static bool init() {
@@ -112,10 +117,19 @@ namespace umfeld::subsystem {
         // NOTE: High DPI is handled by SDL_WINDOW_HIGH_PIXEL_DENSITY flag and
         // SDL_SetRenderLogicalPresentation in setup_pre().
         // Do NOT call SDL_SetRenderScale here, as that would cause pixelation.
+        if (g == nullptr) {
+            return;
+        }
+        g->beginDraw();
     }
 
     static void draw_post() {
-        SDL_RenderPresent(sdl_renderer);
+        if (g != nullptr) {
+            g->endDraw();
+        }
+        if (sdl_renderer != nullptr) {
+            SDL_RenderPresent(sdl_renderer);
+        }
     }
 
     static void set_flags(uint32_t& subsystem_flags) {

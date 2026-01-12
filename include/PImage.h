@@ -116,6 +116,7 @@ namespace umfeld {
     public:
         static uint32_t*    convert_bytes_to_pixels(int width, int height, int channels, const unsigned char* data);
         static PImage       convert_SDL_Surface_to_PImage(SDL_Surface* surface);
+        static SDL_Surface* copy_PImage_to_SDL_Surface(const PImage& image);
         static SDL_Surface* convert_PImage_to_SDL_Surface(const PImage& image);
     };
 } // namespace umfeld

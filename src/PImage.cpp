@@ -388,13 +388,24 @@ PImage PImage::convert_SDL_Surface_to_PImage(SDL_Surface* surface) {
     return image;
 }
 
-SDL_Surface* PImage::convert_PImage_to_SDL_Surface(const PImage& image) {
+/**
+  * Creates a new SDL_Surface with its own pixel buffer
+  * Copies the pixel data from PImage to the surface
+  * The returned surface is independent - safe to use even after PImage is modified/destroyed
+  * Caller must call SDL_DestroySurface() when done (this will free the copied buffer)
+  * @param image
+  * @return
+  */
+SDL_Surface* PImage::copy_PImage_to_SDL_Surface(const PImage& image) {
     if (!image.pixels || image.width <= 0 || image.height <= 0) {
         return nullptr;
     }
 
     // Create SDL surface with the correct channels
-    SDL_Surface* surface = SDL_CreateSurface(image.width, image.height, SDL_PIXELFORMAT_RGBA8888);
+    SDL_Surface* surface = SDL_CreateSurface(
+        image.width,
+        image.height,
+        SDL_PIXELFORMAT_RGBA8888);
     if (!surface) {
         return nullptr;
     }
@@ -404,3 +415,34 @@ SDL_Surface* PImage::convert_PImage_to_SDL_Surface(const PImage& image) {
 
     return surface;
 }
+
+/**
+  * Creates an SDL_Surface that shares the existing image.pixels buffer (zero-copy)
+  * More efficient - no memory allocation or copying
+  * Important caveat: The PImage.pixels buffer must remain valid while the surface is in use
+  * When calling SDL_DestroySurface(), it will not free the pixel buffer (since it was externally provided)
+  * @param image
+  * @return
+  */
+SDL_Surface* PImage::convert_PImage_to_SDL_Surface(const PImage& image) {
+    if (!image.pixels || image.width <= 0 || image.height <= 0) {
+        return nullptr;
+    }
+
+    const int w     = static_cast<int>(image.width);
+    const int h     = static_cast<int>(image.height);
+    const int pitch = w * sizeof(uint32_t); // bytes per row
+
+    // Create an SDL surface that shares the existing pixel buffer (no copy).
+    // The caller must ensure `image.pixels` remains valid while the surface is used.
+    SDL_Surface* surface = SDL_CreateSurfaceFrom(
+        w, h,
+        SDL_PIXELFORMAT_RGBA8888,
+        image.pixels,
+        pitch);
+
+    return surface;
+}
+
+
+

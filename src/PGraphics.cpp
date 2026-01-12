@@ -281,6 +281,12 @@ void PGraphics::background_f(const float a) {
     background_f(a, a, a);
 }
 
+void PGraphics::background_color(const color_t color) {
+    glm::vec4 _color;
+    color_unpack_f(color, _color.r, _color.g, _color.b, _color.a);
+    background_f(_color.r, _color.g, _color.b, _color.a);
+}
+
 void PGraphics::background_f(const float a, const float b, const float c, const float d) {
     static bool emitted_warning = false;
     if (!emitted_warning) {
@@ -289,12 +295,6 @@ void PGraphics::background_f(const float a, const float b, const float c, const 
         }
         emitted_warning = true;
     }
-}
-
-void PGraphics::background_color(const color_t color) {
-    glm::vec4 _color;
-    color_unpack_f(color, _color.r, _color.g, _color.b, _color.a);
-    background_f(_color.r, _color.g, _color.b, _color.a);
 }
 
 void PGraphics::colorMode(const ColorMode mode, const float max) {

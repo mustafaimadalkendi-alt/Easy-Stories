@@ -1,0 +1,140 @@
+/*
+ *  Umfeld
+ *
+ *  This file is part of the *Umfeld* library (https://github.com/dennisppaul/umfeld).
+ *  Copyright (c) 2025 Dennis P Paul.
+ *
+ *  This library is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, version 3.
+ *
+ *  This library is distributed in the hope that it will be useful, but
+ *  WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ *  General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with this program. If not, see <http://www.gnu.org/licenses/>.
+ */
+
+#pragma once
+
+#include <SDL3/SDL.h>
+#include <unordered_map>
+
+#include "PImage.h"
+
+namespace umfeld {
+    class SDL2DTextureCache {
+        const SDL_PixelFormat                 SDL_PIXEL_FORMAT = SDL_PIXELFORMAT_ABGR8888; // TODO why is this `SDL_PIXELFORMAT_RGBA8888`
+        SDL_Renderer*                         renderer;
+        int                                   texture_id_counter{1};
+        std::unordered_map<int, SDL_Texture*> cache; // O(1) lookup by texture_id
+
+    public:
+        explicit SDL2DTextureCache(SDL_Renderer* renderer) : renderer(renderer) {}
+
+        ~SDL2DTextureCache() {
+            // clean up all cached textures
+            for (auto& [id, texture]: cache) {
+                if (texture) {
+                    SDL_DestroyTexture(texture);
+                }
+            }
+            cache.clear();
+        }
+
+        int add(PImage* image, const bool validate_cached = true) {
+            if (image == nullptr) {
+                return TEXTURE_NONE;
+            }
+
+            // check if already cached
+            if (image->texture_id != TEXTURE_NOT_GENERATED) {
+                if (validate_cached && cache.find(image->texture_id) != cache.end()) {
+                    // already in cache, return existing ID
+                    return image->texture_id;
+                }
+                // was removed from cache or validation skipped, reset for regeneration
+                image->texture_id = TEXTURE_NOT_GENERATED;
+            }
+
+            // create new texture
+            SDL_Texture* texture = create_SDL_Texture_from_PImage(*image);
+            if (texture) {
+                const int id      = texture_id_counter++;
+                image->texture_id = id;
+                cache[id]         = texture;
+                return id;
+            }
+
+            return TEXTURE_NONE;
+        }
+
+        SDL_Texture* get(const int texture_id) const {
+            // TODO a little worried about performance here
+            const auto it = cache.find(texture_id);
+            return (it != cache.end()) ? it->second : nullptr;
+        }
+
+        void remove(const int texture_id) {
+            const auto it = cache.find(texture_id);
+            if (it != cache.end()) {
+                if (it->second) {
+                    SDL_DestroyTexture(it->second);
+                }
+                cache.erase(it);
+            }
+        }
+
+        void update(const PImage* image) const {
+            if (!image || image->texture_id == TEXTURE_NOT_GENERATED) {
+                return;
+            }
+            SDL_Texture* texture = get(image->texture_id);
+            if (texture && image->pixels) {
+                const int pitch = static_cast<int>(image->width) * sizeof(uint32_t);
+                SDL_UpdateTexture(texture, nullptr, image->pixels, pitch);
+            }
+        }
+
+        [[nodiscard]] size_t size() const { return cache.size(); }
+
+        /**
+         * Creates an SDL_Texture from a PImage.
+         * Note: SDL_Texture lives on the GPU, so a copy is always required.
+         * For frequent updates, consider using SDL_TEXTUREACCESS_STREAMING with SDL_LockTexture/SDL_UnlockTexture.
+         * Caller must call SDL_DestroyTexture() when done.
+         * @param image The source PImage
+         * @return SDL_Texture pointer or nullptr on failure
+         */
+        SDL_Texture* create_SDL_Texture_from_PImage(const PImage& image) const {
+            if (!renderer || !image.pixels || image.width <= 0 || image.height <= 0) {
+                return nullptr;
+            }
+
+            const int _width  = static_cast<int>(image.width);
+            const int _height = static_cast<int>(image.height);
+
+            // create a streaming texture for potential future updates
+            SDL_Texture* texture = SDL_CreateTexture(
+                renderer,
+                SDL_PIXEL_FORMAT,
+                SDL_TEXTUREACCESS_STREAMING,
+                _width, _height);
+
+            if (!texture) {
+                return nullptr;
+            }
+
+            // upload pixel data to texture
+            const int pitch = _width * sizeof(uint32_t);
+            if (!SDL_UpdateTexture(texture, nullptr, image.pixels, pitch)) {
+                SDL_DestroyTexture(texture);
+                return nullptr;
+            }
+
+            return texture;
+        }
+    };
+} // namespace umfeld
