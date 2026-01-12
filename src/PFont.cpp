@@ -34,9 +34,9 @@ struct FontData {
 static FT_Library g_ft; // init once somewhere: FT_Init_FreeType(&g_ft)
 
 PFont::PFont(const uint8_t* data,
-             size_t         size,
+             const size_t   size,
              const float    pixel_size,
-             const float    pixelDensity) : font_size((int) pixel_size) {
+             const float    pixelDensity) : font_size(static_cast<int>(pixel_size)) {
 
     if (!data || size == 0) {
         error("PFont / empty font data");
@@ -55,20 +55,20 @@ PFont::PFont(const uint8_t* data,
 
     if (FT_New_Memory_Face(freetype,
                            font->bytes.data(),
-                           (FT_Long) font->bytes.size(),
+                           static_cast<FT_Long>(font->bytes.size()),
                            0,
                            &font->face)) {
         error("PFont / FT_New_Memory_Face failed");
         return;
     }
 
-    FT_Set_Pixel_Sizes(font->face, 0, (FT_UInt) font_size);
+    FT_Set_Pixel_Sizes(font->face, 0, static_cast<FT_UInt>(font_size));
     font->hb_font = hb_ft_font_create(font->face, nullptr);
 
     // build atlas exactly like the file ctor
     create_font_atlas(*font, character_atlas);
 
-    // NOTE: tex creation stays in PGraphics, just like the file ctor
+    // NOTE tex creation stays in PGraphics, just like the file ctor
     width  = static_cast<float>(font->atlas_width);
     height = static_cast<float>(font->atlas_height);
     pixels = new uint32_t[static_cast<int>(width * height)];

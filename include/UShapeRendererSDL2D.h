@@ -31,6 +31,7 @@ namespace umfeld {
         SDL2DTextureCache*  texture_cache{nullptr};
         std::vector<UShape> shapes;
         uint32_t            frame_total_shapes_count{0};
+        bool                apply_model_transformations{true};
 
     public:
         explicit UShapeRendererSDL2D(SDL_Renderer* renderer, SDL2DTextureCache* texture_cache) : renderer(renderer), texture_cache(texture_cache) {}
@@ -112,10 +113,7 @@ namespace umfeld {
 
     private:
         void process_shapes_submission_order(std::vector<UShape>& processed_shapes) {
-            console_once("@process_shapes_submission_order total shapes: ", shapes.size());
-            // ReSharper disable once CppDFAConstantConditions
             if (shapes.empty() || graphics == nullptr) { return; }
-            console_once("@process_shapes_submission_order OK");
 
             for (auto& s: shapes) {
                 /* stroke shapes */
@@ -324,8 +322,18 @@ namespace umfeld {
                 SDL_Vertex     vertices[shape.vertices.size()];
                 console_once("triangle shape rendering: ", num_vertices);
                 for (size_t i = 0; i < shape.vertices.size(); ++i) {
-                    vertices[i].position.x  = shape.vertices[i].position.x;
-                    vertices[i].position.y  = shape.vertices[i].position.y;
+                    // TODO maybe apply 3D transformations here as well
+                    if (apply_model_transformations) {
+                        const glm::vec4 pos = shape.model_matrix * glm::vec4(
+                                                                       shape.vertices[i].position.x,
+                                                                       shape.vertices[i].position.y,
+                                                                       0.0f, 1.0f);
+                        vertices[i].position.x = pos.x;
+                        vertices[i].position.y = pos.y;
+                    } else {
+                        vertices[i].position.x = shape.vertices[i].position.x;
+                        vertices[i].position.y = shape.vertices[i].position.y;
+                    }
                     vertices[i].color.r     = shape.vertices[i].color.r;
                     vertices[i].color.g     = shape.vertices[i].color.g;
                     vertices[i].color.b     = shape.vertices[i].color.b;

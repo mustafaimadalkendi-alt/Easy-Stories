@@ -106,7 +106,7 @@ namespace umfeld::subsystem {
             return false;
         }
 
-        console(format_label("renderer Name"), SDL_GetRendererName(sdl_renderer));
+        console(format_label("renderer name"), SDL_GetRendererName(sdl_renderer));
         console(format_label("renderer property"), SDL_GetRendererProperties(sdl_renderer));
 
         SDL_ShowWindow(window);
