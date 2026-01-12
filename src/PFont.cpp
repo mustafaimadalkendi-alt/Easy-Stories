@@ -376,11 +376,11 @@ void PFont::create_font_atlas(FontData& font, const std::string& characters_in_a
     unsigned int           glyph_count;
     const hb_glyph_info_t* glyph_info = hb_buffer_get_glyph_infos(font.buffer, &glyph_count);
 
-    int           current_x      = 0;
-    int           current_y      = 0;
-    int           max_row_height = 0;
-    constexpr int atlas_width    = atlas_pixel_width;
-    int           atlas_height   = 0;
+    int       current_x      = 0;
+    int       current_y      = 0;
+    int       max_row_height = 0;
+    const int atlas_width    = next_power_of_two(atlas_pixel_width);
+    int       atlas_height   = 0;
 
     for (unsigned int i = 0; i < glyph_count; i++) {
         FT_Load_Glyph(font.face, glyph_info[i].codepoint, FT_LOAD_RENDER);
@@ -418,19 +418,19 @@ void PFont::create_font_atlas(FontData& font, const std::string& characters_in_a
     }
 
     atlas_height = current_y + max_row_height;      // calculated height from glyph layout
-    atlas_height = next_power_of_two(atlas_height); // Round up atlas height to power-of-two for hardware compatibility
+    atlas_height = next_power_of_two(atlas_height); // round up atlas height to power-of-two for hardware compatibility
 
     font.atlas_width  = atlas_width;
     font.atlas_height = atlas_height;
-    font.atlas.resize(atlas_width * atlas_height, 0);
+    font.atlas.resize(font.atlas_width * atlas_height, 0);
 
     for (const auto& pair: font.glyphs) {
         const Glyph& g = pair.second;
         for (int y = 0; y < g.height; y++) {
             for (int x = 0; x < g.width; x++) {
-                const int atlas_x                           = g.atlas_x + x;
-                const int atlas_y                           = g.atlas_y + y;
-                font.atlas[atlas_y * atlas_width + atlas_x] = g.bitmap[y * g.width + x];
+                const int atlas_x                                = g.atlas_x + x;
+                const int atlas_y                                = g.atlas_y + y;
+                font.atlas[atlas_y * font.atlas_width + atlas_x] = g.bitmap[y * g.width + x];
             }
         }
     }

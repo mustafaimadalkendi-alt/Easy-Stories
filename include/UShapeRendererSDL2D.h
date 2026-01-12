@@ -351,7 +351,6 @@ namespace umfeld {
 
                 // Use reusable buffer to avoid per-shape heap allocations
                 render_vertices.resize(num_vertices);
-                console_once("triangle shape rendering: ", num_vertices);
                 for (size_t i = 0; i < num_vertices; ++i) {
                     // TODO maybe apply 3D transformations here as well
                     if (apply_model_transformations) {

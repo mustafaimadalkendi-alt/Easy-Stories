@@ -307,4 +307,23 @@ namespace umfeld {
     inline Random get_random_mode() { return _random_mode(); }
     void          set_sketch_path(const std::string& path);
     void          pin_thread_to_core(int core_id);
+
+    /* --- power of two --- */
+
+    inline int next_power_of_two(int value) {
+        if (value <= 0) {
+            return 1;
+        }
+        value--;
+        value |= value >> 1;
+        value |= value >> 2;
+        value |= value >> 4;
+        value |= value >> 8;
+        value |= value >> 16;
+        return value + 1;
+    }
+
+    inline bool is_power_of_two(const int value) {
+        return value > 0 && (value & (value - 1)) == 0;
+    }
 } // namespace umfeld

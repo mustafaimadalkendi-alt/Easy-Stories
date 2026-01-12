@@ -35,7 +35,7 @@ namespace umfeld {
         static constexpr size_t MAX_CACHED_TEXTURES = 256;   // Limit texture cache size
         static constexpr int    MAX_TEXTURE_ID      = 65535; // Prevent ID overflow
 
-        // Helper: check if value is power of two
+        // check if value is power of two
         static bool is_power_of_two(const int value) {
             return value > 0 && (value & (value - 1)) == 0;
         }
