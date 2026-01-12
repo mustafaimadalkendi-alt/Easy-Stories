@@ -64,11 +64,11 @@ namespace umfeld::subsystem {
             // This makes the renderer work in logical coordinates (width x height)
             // while SDL handles the scaling to the actual framebuffer size.
             // SDL_LOGICAL_PRESENTATION_LETTERBOX maintains aspect ratio.
-            if (SDL_SetRenderLogicalPresentation(sdl_renderer,
+            if (!SDL_SetRenderLogicalPresentation(sdl_renderer,
                                                  static_cast<int>(width),
                                                  static_cast<int>(height),
-                                                 SDL_LOGICAL_PRESENTATION_STRETCH) != 0) {
-                warning("Failed to set render logical presentation: ", SDL_GetError());
+                                                 SDL_LOGICAL_PRESENTATION_STRETCH)) {
+                warning("failed to set render logical presentation: ", SDL_GetError());
             }
         } else {
             SDL_SetRenderScale(sdl_renderer, pixel_density, pixel_density);

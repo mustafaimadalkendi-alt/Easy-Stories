@@ -35,6 +35,11 @@ namespace umfeld {
         static constexpr size_t MAX_CACHED_TEXTURES = 256;   // Limit texture cache size
         static constexpr int    MAX_TEXTURE_ID      = 65535; // Prevent ID overflow
 
+        // Helper: check if value is power of two
+        static bool is_power_of_two(const int value) {
+            return value > 0 && (value & (value - 1)) == 0;
+        }
+
     public:
         explicit SDL2DTextureCache(SDL_Renderer* renderer) : renderer(renderer) {}
 
@@ -76,6 +81,25 @@ namespace umfeld {
                 // This is a rare edge case for long-running applications
                 return TEXTURE_NONE;
             }
+
+            // Check for power-of-two dimensions (required on PSP, recommended on other platforms)
+            const int img_width  = static_cast<int>(image->width);
+            const int img_height = static_cast<int>(image->height);
+            if (!is_power_of_two(img_width) || !is_power_of_two(img_height)) {
+#ifdef SYSTEM_PSP
+                // PSP hardware requires POT textures - this will likely fail or render incorrectly
+                warning_in_function_once("texture size ", img_width, "x", img_height, "px is not power-of-two. PSP requires POT textures (8,16,32,64,128,256,512).");
+                return TEXTURE_NONE;
+#endif
+            }
+
+#ifdef SYSTEM_PSP
+            // PSP max texture size is 512x512
+            if (img_width > 512 || img_height > 512) {
+                warning_in_function_once("texture size ", img_width, "x", img_height, "px exceeds PSP maximum of 512x512.");
+                return TEXTURE_NONE;
+            }
+#endif
 
             // create new texture
             SDL_Texture* texture = create_SDL_Texture_from_PImage(*image);

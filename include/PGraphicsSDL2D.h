@@ -29,13 +29,6 @@
 
 namespace umfeld {
     class PGraphicsSDL2D final : public PGraphics {
-        // // TODO remove this
-        // void set_color_f(const ColorState& c) const {
-        //     if (renderer == nullptr) {
-        //         return;
-        //     }
-        //     SDL_SetRenderDrawColorFloat(renderer, c.r, c.g, c.b, c.a);
-        // }
         SDL_Renderer*      renderer{nullptr};
         SDL2DTextureCache* texture_cache{nullptr};
 
@@ -78,11 +71,7 @@ namespace umfeld {
 
         void texture(PImage* img) override {
             PGraphics::texture(img);
-            if (img != nullptr) {
-                texture_update_and_bind(img);
-            } else {
-                texture_update_and_bind(nullptr);
-            }
+            texture_update_and_bind(img);
         }
 
         int texture_update_and_bind(PImage* img) override {

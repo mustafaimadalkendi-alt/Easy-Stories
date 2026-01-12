@@ -59,11 +59,24 @@ namespace umfeld {
     class PFont final : public PImage {
         const std::string character_atlas_default = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()[]{}-_=+;:'\",<.>/?`~—";
 
+        static int next_power_of_two(int value) {
+            if (value <= 0) {
+                return 1;
+            }
+            value--;
+            value |= value >> 1;
+            value |= value >> 2;
+            value |= value >> 4;
+            value |= value >> 8;
+            value |= value >> 16;
+            return value + 1;
+        }
+
     public:
         explicit PFont(const std::string& filepath, int font_size, float pixelDensity = 1);
         PFont(const uint8_t* data, size_t size, float pixel_size, float pixelDensity = 1);
 
-        static constexpr int atlas_pixel_width       = 512;
+        static constexpr int atlas_pixel_width       = 512; // must be power-of-two (POT)
         static constexpr int atlas_character_padding = 2;
         const float          font_size;
 

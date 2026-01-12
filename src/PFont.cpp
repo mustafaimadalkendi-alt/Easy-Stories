@@ -31,7 +31,7 @@ struct FontData {
     std::vector<uint8_t> bytes; // owns the font bytes (must outlive FT_Face)
 };
 
-static FT_Library g_ft; // init once somewhere: FT_Init_FreeType(&g_ft)
+// static FT_Library g_ft; // init once somewhere: FT_Init_FreeType(&g_ft)
 
 PFont::PFont(const uint8_t* data,
              const size_t   size,
@@ -417,7 +417,9 @@ void PFont::create_font_atlas(FontData& font, const std::string& characters_in_a
         }
     }
 
-    atlas_height      = current_y + max_row_height; // Fix last row height
+    atlas_height = current_y + max_row_height;      // calculated height from glyph layout
+    atlas_height = next_power_of_two(atlas_height); // Round up atlas height to power-of-two for hardware compatibility
+
     font.atlas_width  = atlas_width;
     font.atlas_height = atlas_height;
     font.atlas.resize(atlas_width * atlas_height, 0);
