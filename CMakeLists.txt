@@ -596,8 +596,7 @@ if (NOT DISABLE_GRAPHICS)
                 $<INSTALL_INTERFACE:include>
         )
         target_link_libraries(umfeld-lib PRIVATE glad)
-        #         target_include_directories(glad PUBLIC "${GLAD_DIR}/include")
-        #         target_link_libraries(umfeld-lib PUBLIC glad)
+        target_link_libraries(umfeld-lib-interface INTERFACE glad)
     endif (NOT DISABLE_OPENGL)
 endif (NOT DISABLE_GRAPHICS)
 

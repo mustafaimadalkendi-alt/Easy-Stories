@@ -21,9 +21,11 @@
 
 #ifndef DISABLE_OPENGL
 #include <SDL3/SDL.h>
-#ifndef OPENGL_ES_3_0
+#if defined(OPENGL_ES_3_0)
+#include "glad/gles2.h"
+#elif defined(OPENGL_3_3_CORE) || defined(OPENGL_2_0)
 #include "glad/gl.h"
 #else
-#include "glad/gles2.h"
+#warning "No OpenGL version defined"
 #endif
 #endif // DISABLE_OPENGL
