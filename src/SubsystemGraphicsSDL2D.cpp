@@ -65,9 +65,9 @@ namespace umfeld::subsystem {
             // while SDL handles the scaling to the actual framebuffer size.
             // SDL_LOGICAL_PRESENTATION_LETTERBOX maintains aspect ratio.
             if (!SDL_SetRenderLogicalPresentation(sdl_renderer,
-                                                 static_cast<int>(width),
-                                                 static_cast<int>(height),
-                                                 SDL_LOGICAL_PRESENTATION_STRETCH)) {
+                                                  static_cast<int>(width),
+                                                  static_cast<int>(height),
+                                                  SDL_LOGICAL_PRESENTATION_STRETCH)) {
                 warning("failed to set render logical presentation: ", SDL_GetError());
             }
         } else {
@@ -75,8 +75,8 @@ namespace umfeld::subsystem {
         }
 
         g->pixelDensity(pixel_density); // NOTE setting pixel density from actual configuration
-        umfeld::g->init(nullptr, w, h);
-        // umfeld::g->init(nullptr, framebuffer_width, framebuffer_height);
+        g->init(nullptr, w, h);
+        // g->init(nullptr, framebuffer_width, framebuffer_height);
         g->width  = width;
         g->height = height;
         g->lock_init_properties(true);
@@ -92,6 +92,10 @@ namespace umfeld::subsystem {
         if (window) {
             SDL_DestroyWindow(window);
             window = nullptr;
+        }
+        if (g) {
+            delete g;
+            g = nullptr;
         }
     }
 
@@ -138,6 +142,9 @@ namespace umfeld::subsystem {
 
     // ReSharper disable once CppParameterMayBeConstPtrOrRef
     [[maybe_unused]] static void event(SDL_Event* event) {
+        if (event == nullptr) {
+            return;
+        }
         if (event->type == SDL_EVENT_WINDOW_RESIZED) {
             warning("TODO implement resize in RENDERER_SDL_2D");
         }
@@ -145,6 +152,9 @@ namespace umfeld::subsystem {
 
     // ReSharper disable once CppParameterMayBeConstPtrOrRef
     [[maybe_unused]] static void event_in_update_loop(SDL_Event* event) {
+        if (event == nullptr) {
+            return;
+        }
         if (event->type == SDL_EVENT_WINDOW_RESIZED) {
             warning("TODO implement resize in RENDERER_SDL_2D");
         }
@@ -155,7 +165,6 @@ namespace umfeld::subsystem {
         return new PGraphicsSDL2D(sdl_renderer);
     }
 
-    // ReSharper disable once CppParameterMayBeConstPtrOrRef
     static void set_title(const std::string& title) {
         if (window) {
             SDL_SetWindowTitle(window, title.c_str());

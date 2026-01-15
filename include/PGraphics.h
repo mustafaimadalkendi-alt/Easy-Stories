@@ -53,7 +53,7 @@ namespace umfeld {
         float             depth_range = 10000.0f;
 
         PGraphics();
-        ~PGraphics() override = default;
+        virtual ~PGraphics();
 
     protected:
         /**

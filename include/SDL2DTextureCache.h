@@ -32,7 +32,11 @@ namespace umfeld {
         std::unordered_map<int, SDL_Texture*> cache; // O(1) lookup by texture_id
 
         // memory management constants for constrained systems
+#ifdef SYSTEM_PSP
+        static constexpr size_t MAX_CACHED_TEXTURES = 64;    // Reduced for PSP
+#else
         static constexpr size_t MAX_CACHED_TEXTURES = 256;   // Limit texture cache size
+#endif
         static constexpr int    MAX_TEXTURE_ID      = 65535; // Prevent ID overflow
 
         // check if value is power of two
@@ -71,8 +75,23 @@ namespace umfeld {
             // Safety check: prevent cache from growing unbounded on constrained systems
             if (cache.size() >= MAX_CACHED_TEXTURES) {
                 // Cache is full
-                // Return TEXTURE_NONE to indicate we can't add more textures
-                return TEXTURE_NONE;
+                // For now, clear the cache to allow new textures to be added.
+                // This is a simple eviction strategy. A more sophisticated one would use LRU.
+                warning_in_function_once("texture cache full (", MAX_CACHED_TEXTURES, "), clearing cache");
+                for (auto& [id, tex]: cache) {
+                    if (tex) {
+                        SDL_DestroyTexture(tex);
+                    }
+                }
+                cache.clear();
+                // We don't reset texture_id_counter here because it might still be in use by PImage objects
+                // but since we cleared the cache, we need to ensure those PImages are invalidated.
+                // However, PImage only knows its texture_id, not that it was evicted.
+                // This is why we have `validate_cached` in `add()`.
+#ifdef SYSTEM_PSP
+                // Aggressively hint to the OS that we cleared memory if possible
+                // (No direct way in SDL, but clearing cache is good)
+#endif
             }
 
             // Safety check: prevent texture ID overflow
@@ -130,7 +149,7 @@ namespace umfeld {
         }
 
         void update(const PImage* image) const {
-            if (!image || image->texture_id == TEXTURE_NOT_GENERATED) {
+            if (image == nullptr || image->texture_id == TEXTURE_NOT_GENERATED) {
                 return;
             }
             SDL_Texture* texture = get(image->texture_id);

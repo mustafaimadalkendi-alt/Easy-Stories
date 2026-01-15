@@ -49,6 +49,10 @@ namespace umfeld {
                         const std::string&         filename,
                         cairo_line_cap_t           stroke_cap = CAIRO_LINE_CAP_BUTT) {
 
+        if (g == nullptr) {
+            return;
+        }
+
         cairo_surface_t* surface = cairo_pdf_surface_create(filename.c_str(), g->width, g->height);
         cairo_t*         cr      = cairo_create(surface);
 

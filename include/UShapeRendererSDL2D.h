@@ -40,10 +40,16 @@ namespace umfeld {
         mutable std::vector<SDL_FPoint> render_points;
 
         // Memory management constants for constrained systems
+#ifdef SYSTEM_PSP
+        static constexpr size_t MAX_SHAPES_PER_FRAME    = 256;  // Reduced for PSP
+        static constexpr size_t MAX_VERTICES_PER_SHAPE  = 1024; // Reduced for PSP
+        static constexpr size_t BUFFER_SHRINK_THRESHOLD = 512;  // More aggressive shrinking
+#else
         static constexpr size_t MAX_SHAPES_PER_FRAME    = 1024; // Limit to prevent runaway allocation
         static constexpr size_t MAX_VERTICES_PER_SHAPE  = 4096; // Limit vertex count per shape
-        static constexpr size_t INITIAL_BUFFER_SIZE     = 64;   // Reasonable initial allocation
         static constexpr size_t BUFFER_SHRINK_THRESHOLD = 4096; // Shrink if capacity exceeds this when underutilized
+#endif
+        static constexpr size_t INITIAL_BUFFER_SIZE     = 64;   // Reasonable initial allocation
 
     public:
         explicit UShapeRendererSDL2D(SDL_Renderer* renderer, SDL2DTextureCache* texture_cache) : renderer(renderer), texture_cache(texture_cache) {}
@@ -56,7 +62,18 @@ namespace umfeld {
         }
 
         void init(PGraphics* g, const std::vector<PShader*>& shader_programs) override {
+            if (g == nullptr) {
+                return;
+            }
             graphics = g;
+#ifdef SYSTEM_PSP
+            // On PSP, reserve a smaller but safe amount
+            shapes.reserve(INITIAL_BUFFER_SIZE);
+            processed_shapes.reserve(INITIAL_BUFFER_SIZE);
+#else
+            shapes.reserve(256);
+            processed_shapes.reserve(256);
+#endif
         }
 
         void flush(const glm::mat4& view_matrix, const glm::mat4& projection_matrix) override {
@@ -426,6 +443,13 @@ namespace umfeld {
                 shapes.shrink_to_fit();
                 shapes.reserve(std::max(current_size * 2, INITIAL_BUFFER_SIZE));
             } else {
+#ifdef SYSTEM_PSP
+                // On PSP, we want to be even more aggressive if possible, but at least ensure we don't hold too much
+                if (shapes.capacity() > MAX_SHAPES_PER_FRAME) {
+                    shapes.shrink_to_fit();
+                    shapes.reserve(INITIAL_BUFFER_SIZE);
+                }
+#endif
                 shapes.reserve(current_size);
             }
 
@@ -435,6 +459,11 @@ namespace umfeld {
                 processed_shapes.clear();
                 processed_shapes.shrink_to_fit();
             } else {
+#ifdef SYSTEM_PSP
+                if (processed_shapes.capacity() > MAX_SHAPES_PER_FRAME) {
+                    processed_shapes.shrink_to_fit();
+                }
+#endif
                 processed_shapes.clear();
             }
 
@@ -444,11 +473,22 @@ namespace umfeld {
                 render_vertices.clear();
                 render_vertices.shrink_to_fit();
             }
+#ifdef SYSTEM_PSP
+            else if (render_vertices.capacity() > MAX_VERTICES_PER_SHAPE) {
+                render_vertices.shrink_to_fit();
+            }
+#endif
+
             if (render_points.capacity() > BUFFER_SHRINK_THRESHOLD &&
                 render_points.size() < render_points.capacity() / 4) {
                 render_points.clear();
                 render_points.shrink_to_fit();
             }
+#ifdef SYSTEM_PSP
+            else if (render_points.capacity() > MAX_VERTICES_PER_SHAPE) {
+                render_points.shrink_to_fit();
+            }
+#endif
 
             frame_total_shapes_count = 0;
         }

@@ -76,7 +76,15 @@ namespace umfeld::subsystem {
         subsystem_flags |= SDL_INIT_VIDEO;
     }
 
-    static void resize_graphics(SDL_Window*& window) {
+    static void resize_graphics(SDL_Window* window) {
+        if (g == nullptr) {
+            return;
+        }
+
+        if (window == nullptr) {
+            return;
+        }
+
         int  _width, _height;
         bool success = SDL_GetWindowSize(window, &_width, &_height);
         if (!success) {
@@ -116,12 +124,18 @@ namespace umfeld::subsystem {
 
     // ReSharper disable once CppParameterMayBeConstPtrOrRef
     static void event(SDL_Event* event) {
+        // if (event == nullptr) {
+        //     return;
+        // }
         // NOTE only call window resize in update loop to avoid conflicts with rendering
         // if (event->type == SDL_EVENT_WINDOW_RESIZED) {}
     }
 
     // ReSharper disable once CppParameterMayBeConstPtrOrRef
     static void event_in_update_loop(SDL_Event* event) {
+        if (event == nullptr) {
+            return;
+        }
         // NOTE only call window resize in update loop to avoid conflicts with rendering
         if (event->type == SDL_EVENT_WINDOW_RESIZED || event->type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED) {
             resize_graphics(window);

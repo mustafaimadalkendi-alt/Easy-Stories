@@ -843,12 +843,14 @@ void SDL_AppQuit(void* appstate, SDL_AppResult result) {
     if (umfeld::pixels != nullptr) {
         delete[] umfeld::pixels;
         umfeld::pixels = nullptr;
-        if (umfeld::g->displayDensity() > 1) {
-            // NOTE delete the pixel buffer if it was created with a display density
-            delete[] umfeld::g->pixels;
-            umfeld::g->pixels = nullptr;
-        } else {
-            umfeld::g->pixels = nullptr;
+        if (umfeld::g != nullptr) {
+            if (umfeld::g->displayDensity() > 1) {
+                // NOTE delete the pixel buffer if it was created with a display density
+                delete[] umfeld::g->pixels;
+                umfeld::g->pixels = nullptr;
+            } else {
+                umfeld::g->pixels = nullptr;
+            }
         }
     }
 

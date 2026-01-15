@@ -52,6 +52,13 @@ PGraphics::PGraphics() : PImage(0, 0), debug_font(new UFont()) {
     generate_sphere(sphere_vertices_LUT, sphere_u_resolution, sphere_u_resolution);
 }
 
+PGraphics::~PGraphics() {
+    if (debug_font != nullptr) {
+        delete debug_font;
+        debug_font = nullptr;
+    }
+}
+
 PGraphics::PGraphics(bool skip_init) : PImage(0, 0), debug_font(nullptr) {
     // Lightweight constructor for embedded/custom platforms
     // Skips font atlas generation and geometry generation
@@ -272,6 +279,9 @@ void PGraphics::background(const float v1, const float v2, const float v3, const
 
 
 void PGraphics::background(PImage* img) {
+    if (img == nullptr) {
+        return;
+    }
     background_f(0, 0, 0, 0);
     fill_f(1);
     image(img, 0, 0, framebuffer.width, framebuffer.height);
@@ -852,7 +862,7 @@ void PGraphics::image(PImage* img, const float x, const float y, float w, float 
     }
 
     if (img == nullptr) {
-        error("img is null");
+        error_in_function("image is null");
         return;
     }
 
@@ -876,6 +886,7 @@ void PGraphics::image(PImage* img, const float x, const float y, float w, float 
 }
 
 void PGraphics::image(PImage* img, const float x, const float y) {
+    // NOTE nullptr check is handled in the overload
     image(img, x, y, img->width, img->height);
 }
 

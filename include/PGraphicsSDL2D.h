@@ -25,8 +25,6 @@
 #include "UShapeRendererSDL2D.h"
 #include "SDL2DTextureCache.h"
 
-// TODO CLEAN UP!!!
-
 namespace umfeld {
     class PGraphicsSDL2D final : public PGraphics {
         SDL_Renderer*      renderer{nullptr};
@@ -64,12 +62,14 @@ namespace umfeld {
             console("PGraphicsSDL2D initialized with size: ", width, "x", height);
             if (shape_renderer != nullptr) {
                 delete shape_renderer;
+                shape_renderer = nullptr;
             }
             shape_renderer = new UShapeRendererSDL2D(renderer, texture_cache);
             shape_renderer->init(this, {});
         }
 
         void texture(PImage* img) override {
+            // NOTE can handle nullptr
             PGraphics::texture(img);
             texture_update_and_bind(img);
         }
