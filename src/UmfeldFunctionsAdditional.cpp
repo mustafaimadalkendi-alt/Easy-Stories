@@ -394,18 +394,22 @@ namespace umfeld {
     }
 
     uint32_t get_audio_sample_rate() {
+        if (!is_initialized()) { warning_in_function_once("only call function after `settings()` e.g in `setup()` or later"); }
         return audio_device != nullptr ? audio_device->sample_rate : 0;
     }
 
     int8_t get_audio_input_channels() {
+        if (!is_initialized()) { warning_in_function_once("only call function after `settings()` e.g in `setup()` or later"); }
         return audio_device != nullptr ? audio_device->input_channels : 0;
     }
 
     int8_t get_audio_output_channels() {
+        if (!is_initialized()) { warning_in_function_once("only call function after `settings()` e.g in `setup()` or later"); }
         return audio_device != nullptr ? audio_device->output_channels : 0;
     }
 
     uint32_t get_audio_buffer_size() {
+        if (!is_initialized()) { warning_in_function_once("only call function after `settings()` e.g in `setup()` or later"); }
         return audio_device != nullptr ? audio_device->buffer_size : 0;
     }
 
