@@ -32,7 +32,8 @@ namespace umfeld::subsystem {
     }
 
     static void handle_event(const SDL_Event& event) {
-        run_sdl_event_callback(event);
+        // NOTE moved to main umfeld event loop
+        //      run_sdl_event_callback(event);
 
         switch (event.type) {
             case SDL_EVENT_KEY_DOWN:

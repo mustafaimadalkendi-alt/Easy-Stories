@@ -380,7 +380,6 @@ PImage PImage::convert_SDL_Surface_to_PImage(SDL_Surface* surface) {
     }
 
     // Copy pixels
-    image.pixels = new uint32_t[width * height];
     std::memcpy(image.pixels, convertedSurface->pixels, width * height * sizeof(uint32_t));
 
     SDL_DestroySurface(convertedSurface); // Clean up converted surface

@@ -55,6 +55,9 @@ namespace umfeld {
     inline bool              equals(const std::string_view a, const std::string_view b) { return a == b; }
     bool                     begins_with(const std::string& str, const std::string& prefix);
     bool                     ends_with(const std::string& str, const std::string& suffix);
+    std::string              to_hex(uint32_t value);
+    std::string              to_hex(uint16_t value);
+    std::string              to_hex(uint8_t value);
     bool                     file_exists(const std::string& file_path);
     bool                     resource_file_exists(const std::string& resource_file_path);
     bool                     directory_exists(const std::string& dir_path);

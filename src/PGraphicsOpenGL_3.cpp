@@ -274,7 +274,7 @@ void PGraphicsOpenGL_3::hint(const uint16_t property) {
 }
 
 void PGraphicsOpenGL_3::upload_texture(PImage*         img,
-                                       const uint32_t* pixel_data,
+                                       const uint32_t* pixel_data, // TODO why does it not use img->pixels?
                                        const int       width,
                                        const int       height,
                                        const int       offset_x,

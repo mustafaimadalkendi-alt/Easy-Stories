@@ -69,6 +69,24 @@ namespace umfeld {
         return str.substr(str.size() - suffix.size()) == suffix;
     }
 
+    std::string to_hex(const uint32_t value) {
+        std::stringstream stream;
+        stream << "0x" << std::hex << std::setw(8) << std::setfill('0') << value;
+        return stream.str();
+    }
+
+    std::string to_hex(const uint16_t value) {
+        std::stringstream stream;
+        stream << "0x" << std::hex << std::setw(4) << std::setfill('0') << value;
+        return stream.str();
+    }
+
+    std::string to_hex(const uint8_t value) {
+        std::stringstream stream;
+        stream << "0x" << std::hex << std::setw(2) << std::setfill('0') << value;
+        return stream.str();
+    }
+
     /**
      * assumes a normalized color range ( i.e [0...1] )
      * @param color

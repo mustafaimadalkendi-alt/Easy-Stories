@@ -687,6 +687,8 @@ static void handle_event(const SDL_Event& event, bool& app_is_running) {
 }
 
 SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
+    umfeld::run_sdl_event_callback(*event);
+
     for (const umfeld::Subsystem* subsystem: umfeld::subsystems) {
         if (subsystem != nullptr && subsystem->event != nullptr) {
             subsystem->event(event);
