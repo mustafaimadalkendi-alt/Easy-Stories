@@ -44,6 +44,8 @@
 #include <pspdebug.h>
 #include <pspaudiolib.h>
 #include <pspaudio.h>
+#else
+#define PSP_NUM_AUDIO_SAMPLES 44100
 #endif
 
 #include "Umfeld.h"
