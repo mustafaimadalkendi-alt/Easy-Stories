@@ -73,7 +73,8 @@ namespace umfeld {
             bool          cached_require_buffer_resize{false};
             uint32_t      cached_max_vertices_per_draw{0};
             uint32_t      draw_calls_per_frame{0};
-            // TODO add more states like blend, depth_write/test …
+            LightingState last_lighting_state{};
+            bool          last_lighting_state_valid{false};
 
             void reset() {
                 cached_texture_id                = UINT32_MAX;
@@ -82,6 +83,7 @@ namespace umfeld {
                 cached_require_buffer_resize     = false;
                 cached_max_vertices_per_draw     = 0;
                 draw_calls_per_frame             = 0;
+                last_lighting_state_valid        = false;
             }
         };
 
@@ -97,6 +99,13 @@ namespace umfeld {
         std::vector<UShape>        shapes;
         ShapeCenterComputeStrategy shape_center_compute_strategy = ZERO_CENTER;
         FrameState                 frame_state_cache{};
+
+        std::vector<glm::mat4> flush_frame_matrices;
+        std::vector<Vertex>    current_vertex_buffer;
+        std::vector<UShape*>   opaque_custom_shapes;
+        std::vector<UShape*>   transparent_shapes;
+        std::unordered_map<GLuint, TextureBatch> flat_shape_batches;
+        std::unordered_map<GLuint, TextureBatch> light_shape_batches;
         int                        frame_total_shapes_count{0};       // NOTE set in 'submit_shape'
         int                        frame_flat_shapes_count{0};        // NOTE set in 'submit_shape'
         int                        frame_light_shapes_count{0};       // NOTE set in 'submit_shape'

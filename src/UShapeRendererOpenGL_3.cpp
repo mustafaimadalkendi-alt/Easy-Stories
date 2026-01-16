@@ -379,6 +379,12 @@ namespace umfeld {
         glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo);
 
         unbind_default_vertex_array();
+
+        /* reserve memory for frame buffers to avoid reallocations */
+        flush_frame_matrices.reserve(MAX_TRANSFORMS);
+        current_vertex_buffer.reserve(1024 * 1024); // NOTE match PGraphics::VBO_BUFFER_CHUNK_SIZE
+        opaque_custom_shapes.reserve(128);
+        transparent_shapes.reserve(128);
     }
 
     void UShapeRendererOpenGL_3::computeShapeCenter(UShape& s) const {
@@ -711,102 +717,47 @@ namespace umfeld {
                                                       const glm::mat4&           projection_matrix) {
         if (point_shapes.empty() && line_shapes.empty() && triangulated_shapes.empty()) { return; }
 
-        std::vector<UShape> opaque_flat_shapes;
-        std::vector<UShape> opaque_light_shapes;
-        std::vector<UShape> opaque_custom_shapes;
-        std::vector<UShape> transparent_shapes;
+        /* clear and reserve shape bins */
+        opaque_custom_shapes.clear();
+        transparent_shapes.clear();
+        flat_shape_batches.clear();
+        light_shape_batches.clear();
 
-        /* pre allocate shape bins */
-        // OPTIMIZE save this iteration by counting shapes at submission time ( and processing time )
-        size_t transparent_count = 0, light_count = 0, custom_count = 0, flat_count = 0;
-        for (const auto& s: triangulated_shapes) {
-            if (s.transparent) {
-                transparent_count++;
-            } else if (s.light_enabled) {
-                light_count++;
-            } else if (s.shader != nullptr || s.vertex_buffer != nullptr) {
-                custom_count++;
-            } else {
-                flat_count++;
-            }
-        }
-        transparent_shapes.reserve(transparent_count);
-        opaque_light_shapes.reserve(light_count);
-        opaque_custom_shapes.reserve(custom_count);
-        opaque_flat_shapes.reserve(flat_count);
-        /* sort opaque shapes into bins */
-        [[maybe_unused]] bool has_custom_transparent_shapes = false;
+        opaque_custom_shapes.reserve(triangulated_shapes.size());
+        transparent_shapes.reserve(triangulated_shapes.size());
+
+        /* sort shapes into bins and batches in a single pass */
         for (auto& s: triangulated_shapes) {
             if (s.transparent) {
-                transparent_shapes.emplace_back(std::move(s));
-                if (s.shader != nullptr || s.vertex_buffer != nullptr) {
-                    has_custom_transparent_shapes = true;
-                }
+                transparent_shapes.push_back(&s);
             } else if (s.light_enabled) {
-                opaque_light_shapes.emplace_back(std::move(s));
+                TextureBatch& batch = light_shape_batches[s.texture_id];
+                batch.texture_id    = s.texture_id;
+                batch.shapes.push_back(&s);
+                batch.max_vertices += s.vertices.size();
             } else if (s.shader != nullptr || s.vertex_buffer != nullptr) {
-                opaque_custom_shapes.emplace_back(std::move(s));
+                opaque_custom_shapes.push_back(&s);
             } else {
-                opaque_flat_shapes.emplace_back(std::move(s));
+                TextureBatch& batch = flat_shape_batches[s.texture_id];
+                batch.texture_id    = s.texture_id;
+                batch.shapes.push_back(&s);
+                batch.max_vertices += s.vertices.size();
             }
         }
 
-#if UMFELD_DEBUG_PRINT_FLUSH_SORT_BY_Z_ORDER_STATS
-        console_once("----------------------------");
-        console_once("FLUSH SORT_BY_Z_ORDER STATS");
-        console_once("----------------------------");
-        console_once(format_label("point shapes"), point_shapes.size());
-        console_once(format_label("line shapes"), line_shapes.size());
-        console_once(format_label("opaque flat shapes"), opaque_flat_shapes.size());
-        console_once(format_label("opaque light shapes"), opaque_light_shapes.size());
-        console_once(format_label("opaque custom shapes"), opaque_custom_shapes.size());
-        console_once(format_label("transparent shapes"), transparent_shapes.size());
-        console_once(format_label("has custom transparent shape"), has_custom_transparent_shapes ? "YES" : "NO");
-#endif
-
-        /* compute view_projection_matrix once perframe */
+        /* compute view_projection_matrix once per frame */
         const glm::mat4 view_projection_matrix = projection_matrix * view_matrix;
 
-        /* sort flat shapes into texture batches */
-        std::unordered_map<GLuint, TextureBatch> flat_shape_batches;
-        flat_shape_batches.reserve(frame_textured_shapes_count + 1); // TODO find better way to estimate size
-        // OPTIMIZE maybe not sort into texture batches if there are not a lot of different textures see `frame_textured_shapes_count`
-        for (auto& s: opaque_flat_shapes) {
-            TextureBatch& batch = flat_shape_batches[s.texture_id]; // use unordered_map for better performance with many textures
-            batch.texture_id    = s.texture_id;
-#if UMFELD_DEBUG_RENDER_BATCH_WARNING_UNSUPPORTED_SHAPE_FEATURES
-            if (s.transparent) {
-                error("why are there transparent shapes … this should never happen");
-            }
-#endif
-            batch.shapes.push_back(&s);
-            batch.max_vertices += s.vertices.size();
-        }
-        /* sort light shapes into texture batches */
-        std::unordered_map<GLuint, TextureBatch> light_shape_batches;
-        light_shape_batches.reserve(frame_light_shapes_count + 1); // TODO find better way to estimate size
-        // OPTIMIZE maybe not sort into texture batches if there are not a lot of different textures see `frame_textured_shapes_count`
-        for (auto& s: opaque_light_shapes) {
-            TextureBatch& batch = light_shape_batches[s.texture_id]; // use unordered_map for better performance with many textures
-            batch.texture_id    = s.texture_id;
-#if UMFELD_DEBUG_RENDER_BATCH_WARNING_UNSUPPORTED_SHAPE_FEATURES
-            if (s.transparent) {
-                error("why are there transparent shapes … this should never happen");
-            }
-#endif
-            batch.shapes.push_back(&s);
-            batch.max_vertices += s.vertices.size();
-        }
         /* compute depth and sort transparent shapes */
-        if (frame_transparent_shapes_count > 0) {
-            for (UShape& s: transparent_shapes) {
-                const glm::vec4 center_world_space = s.model_matrix * glm::vec4(s.center_object_space, 1.0f);
+        if (!transparent_shapes.empty()) {
+            for (UShape* s: transparent_shapes) {
+                const glm::vec4 center_world_space = s->model_matrix * glm::vec4(s->center_object_space, 1.0f);
                 const glm::vec4 center_view_space  = view_projection_matrix * center_world_space;
-                s.depth                            = center_view_space.z / center_view_space.w; // Proper NDC depth
+                s->depth                            = center_view_space.z / center_view_space.w; // Proper NDC depth
             }
             std::sort(transparent_shapes.begin(), transparent_shapes.end(),
-                      [](const UShape& A, const UShape& B) {
-                          return A.depth > B.depth;
+                      [](const UShape* A, const UShape* B) {
+                          return A->depth > B->depth;
                       }); // back to front
         }
 
@@ -817,7 +768,7 @@ namespace umfeld {
         set_per_frame_default_shader_uniforms(view_projection_matrix, view_matrix);
 
         /* render pass: opaque flat shapes */
-        if (frame_opaque_shapes_count > 0) {
+        if (!flat_shape_batches.empty()) {
             enable_depth_testing();
             enable_depth_buffer_writing();
             OGL_disable_blending();
@@ -827,7 +778,7 @@ namespace umfeld {
             }
         }
         /* render pass: opaque light shapes */
-        if (frame_light_shapes_count > 0) {
+        if (!light_shape_batches.empty()) {
             enable_depth_testing();
             enable_depth_buffer_writing();
             OGL_disable_blending();
@@ -837,8 +788,8 @@ namespace umfeld {
             }
         }
         /* render pass: opaque custom shapes */
-        for (auto& shape: opaque_custom_shapes) {
-            render_shape(shape);
+        for (const auto* shape: opaque_custom_shapes) {
+            render_shape(*shape);
         }
         /* render pass: opaque point + line shapes ( e.g native or shader ) */
         // TODO point and line shapes ( that are not triangulated )
@@ -877,13 +828,13 @@ namespace umfeld {
         enable_depth_testing();
         disable_depth_buffer_writing();
         OGL_enable_blending();
-        if (frame_transparent_shapes_count > 0) {
+        if (!transparent_shapes.empty()) {
             // NOTE always force depth test for transparent shapes
             // TODO check if this can also be made an option
             bool cache_hint_force_depth_test       = graphics->hint_force_enable_depth_test;
             graphics->hint_force_enable_depth_test = true;
-            for (auto& shape: transparent_shapes) {
-                render_shape(shape);
+            for (auto* shape: transparent_shapes) {
+                render_shape(*shape);
             }
             graphics->hint_force_enable_depth_test = cache_hint_force_depth_test;
         }
@@ -1746,9 +1697,6 @@ namespace umfeld {
 #endif
 
         /* process in chunks to respect MAX_TRANSFORMS limit */
-        std::vector<glm::mat4> flush_frame_matrices;
-        std::vector<Vertex>    current_vertex_buffer;
-        current_vertex_buffer.reserve(batch.max_vertices);
         for (size_t offset = 0; offset < shapes_to_render.size(); offset += MAX_TRANSFORMS) {
             const size_t chunkSize = std::min(static_cast<size_t>(MAX_TRANSFORMS), shapes_to_render.size() - offset);
             /* upload transforms for this chunk */
@@ -1758,29 +1706,32 @@ namespace umfeld {
                 const auto* s = shapes_to_render[offset + i];
                 flush_frame_matrices.push_back(s->model_matrix);
             }
-            // OPTIMIZE this only needs to happen once per frame
-            // TODO maybe move this outside of loop
+
             glBindBuffer(GL_UNIFORM_BUFFER, ubo);
             glBufferSubData(GL_UNIFORM_BUFFER, 0,
                             static_cast<GLsizeiptr>(flush_frame_matrices.size() * sizeof(glm::mat4)),
                             flush_frame_matrices.data());
 
-
-            // TODO this needs to be OPTIMIZE e.g by caching last used lighting state
-            for (size_t i = 0; i < chunkSize; ++i) {
-                const auto* s = shapes_to_render[offset + i];
-                if (s->light_enabled) {
-                    if (s->texture_id == TEXTURE_NONE) {
-                        set_light_uniforms(shader_color_lights.uniforms, s->lighting);
-                    } else {
-                        set_light_uniforms(shader_texture_lights.uniforms, s->lighting);
-                    }
-                }
-            }
             /* prepare vertex buffer and set transform ID */
             current_vertex_buffer.clear();
             for (size_t i = 0; i < chunkSize; ++i) {
                 const auto*    s            = shapes_to_render[offset + i];
+
+                // OPTIMIZE cache lighting state
+                if (s->light_enabled) {
+                    bool lighting_changed = !frame_state_cache.last_lighting_state_valid ||
+                                           memcmp(&s->lighting, &frame_state_cache.last_lighting_state, sizeof(LightingState)) != 0;
+                    if (lighting_changed) {
+                        if (s->texture_id == TEXTURE_NONE) {
+                            set_light_uniforms(shader_color_lights.uniforms, s->lighting);
+                        } else {
+                            set_light_uniforms(shader_texture_lights.uniforms, s->lighting);
+                        }
+                        frame_state_cache.last_lighting_state = s->lighting;
+                        frame_state_cache.last_lighting_state_valid = true;
+                    }
+                }
+
                 const auto&    v            = s->vertices;
                 const size_t   m            = (v.size() / 3) * 3; // NOTE combine size calculation and triangle alignment
                 const uint16_t transform_id = static_cast<uint16_t>(i + PER_VERTEX_TRANSFORM_ID_START);

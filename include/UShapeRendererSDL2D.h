@@ -85,7 +85,10 @@ namespace umfeld {
             // NOTE only submission order rendering is supported in SDL2D backend ATM
             // Use member buffer to avoid per-frame heap allocation
             processed_shapes.clear();
-            processed_shapes.reserve(shapes.size());
+            // Reserve to avoid reallocations during processing
+            if (processed_shapes.capacity() < shapes.size()) {
+                processed_shapes.reserve(shapes.size());
+            }
             process_shapes_submission_order(processed_shapes);
             // flush_shapes_submission_order(processed_shapes, view_matrix, projection_matrix);
             for (auto& shape: processed_shapes) {
@@ -445,50 +448,51 @@ namespace umfeld {
             } else {
 #ifdef SYSTEM_PSP
                 // On PSP, we want to be even more aggressive if possible, but at least ensure we don't hold too much
-                if (shapes.capacity() > MAX_SHAPES_PER_FRAME) {
+                if (shapes.capacity() > MAX_SHAPES_PER_FRAME * 2) {
                     shapes.shrink_to_fit();
                     shapes.reserve(INITIAL_BUFFER_SIZE);
                 }
 #endif
-                shapes.reserve(current_size);
+                if (shapes.capacity() < current_size) {
+                    shapes.reserve(current_size);
+                }
             }
 
             // Also manage processed_shapes buffer
             if (processed_shapes.capacity() > BUFFER_SHRINK_THRESHOLD &&
                 processed_shapes.size() < processed_shapes.capacity() / 4) {
-                processed_shapes.clear();
                 processed_shapes.shrink_to_fit();
             } else {
 #ifdef SYSTEM_PSP
-                if (processed_shapes.capacity() > MAX_SHAPES_PER_FRAME) {
+                if (processed_shapes.capacity() > MAX_SHAPES_PER_FRAME * 2) {
                     processed_shapes.shrink_to_fit();
                 }
 #endif
-                processed_shapes.clear();
             }
+            processed_shapes.clear();
 
             // Periodically shrink render buffers if they've grown too large
             if (render_vertices.capacity() > BUFFER_SHRINK_THRESHOLD &&
                 render_vertices.size() < render_vertices.capacity() / 4) {
-                render_vertices.clear();
                 render_vertices.shrink_to_fit();
             }
 #ifdef SYSTEM_PSP
-            else if (render_vertices.capacity() > MAX_VERTICES_PER_SHAPE) {
+            else if (render_vertices.capacity() > MAX_VERTICES_PER_SHAPE * 2) {
                 render_vertices.shrink_to_fit();
             }
 #endif
+            render_vertices.clear();
 
             if (render_points.capacity() > BUFFER_SHRINK_THRESHOLD &&
                 render_points.size() < render_points.capacity() / 4) {
-                render_points.clear();
                 render_points.shrink_to_fit();
             }
 #ifdef SYSTEM_PSP
-            else if (render_points.capacity() > MAX_VERTICES_PER_SHAPE) {
+            else if (render_points.capacity() > MAX_VERTICES_PER_SHAPE * 2) {
                 render_points.shrink_to_fit();
             }
 #endif
+            render_points.clear();
 
             frame_total_shapes_count = 0;
         }

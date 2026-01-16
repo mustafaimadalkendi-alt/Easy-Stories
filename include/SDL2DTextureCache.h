@@ -84,10 +84,12 @@ namespace umfeld {
                     }
                 }
                 cache.clear();
-                // We don't reset texture_id_counter here because it might still be in use by PImage objects
-                // but since we cleared the cache, we need to ensure those PImages are invalidated.
-                // However, PImage only knows its texture_id, not that it was evicted.
-                // This is why we have `validate_cached` in `add()`.
+                // When cache is cleared, all previously generated texture IDs become invalid.
+                // We MUST reset the counter to ensure we don't eventually overflow it,
+                // and because PImage objects only know they need to re-add if their id is not in cache (if validate_cached=true)
+                // or if we reset their id.
+                texture_id_counter = 1;
+
 #ifdef SYSTEM_PSP
                 // Aggressively hint to the OS that we cleared memory if possible
                 // (No direct way in SDL, but clearing cache is good)
@@ -98,7 +100,14 @@ namespace umfeld {
             if (texture_id_counter >= MAX_TEXTURE_ID) {
                 // Reset counter and clear old textures to reclaim IDs
                 // This is a rare edge case for long-running applications
-                return TEXTURE_NONE;
+                warning_in_function_once("texture ID counter overflow, clearing cache");
+                for (auto& [id, tex]: cache) {
+                    if (tex) {
+                        SDL_DestroyTexture(tex);
+                    }
+                }
+                cache.clear();
+                texture_id_counter = 1;
             }
 
             // Check for power-of-two dimensions (required on PSP, recommended on other platforms)
