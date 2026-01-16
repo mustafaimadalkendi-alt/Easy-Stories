@@ -80,7 +80,7 @@ namespace umfeld {
             static std::default_random_engine            generator(static_cast<unsigned>(std::chrono::system_clock::now().time_since_epoch().count()));
             static std::uniform_real_distribution<float> distribution(0.0, 1.0);
             const auto                                   angle = static_cast<float>(distribution(generator) * 2 * M_PI);
-            return {(cos(angle)), (sin(angle))};
+            return {((float)cos(angle)), ((float)sin(angle))};
         }
 
         // Make a new 3D unit vector with a random direction
@@ -89,12 +89,12 @@ namespace umfeld {
             static std::uniform_real_distribution<float> distribution(0.0, 1.0);
             const auto                                   angle1 = static_cast<float>(distribution(generator) * 2 * M_PI);
             const auto                                   angle2 = static_cast<float>(distribution(generator) * 2 * M_PI);
-            return {cos(angle1) * sin(angle2), sin(angle1) * sin(angle2), (cos(angle2))};
+            return {(float)cos(angle1) * (float)sin(angle2), (float)sin(angle1) * (float)sin(angle2), ((float)cos(angle2))};
         }
 
         // Make a new 2D unit vector from an angle
         static PVector fromAngle(float angle) {
-            return {(cos(angle)), (sin(angle))};
+            return {((float)cos(angle)), ((float)sin(angle))};
         }
 
         // Get a copy of the vector
@@ -224,8 +224,8 @@ namespace umfeld {
 
         // Rotate the vector by an angle (2D only)
         void rotate(float angle) {
-            const float new_x = x * cos(angle) - y * sin(angle);
-            const float new_y = x * sin(angle) + y * cos(angle);
+            const float new_x = x * (float)cos(angle) - y * (float)sin(angle);
+            const float new_y = x * (float)sin(angle) + y * (float)cos(angle);
             x                 = new_x;
             y                 = new_y;
         }
@@ -242,7 +242,7 @@ namespace umfeld {
             const float dotProduct = dot(v1, v2);
             const float magV1      = v1.mag();
             const float magV2      = v2.mag();
-            return acos(dotProduct / (magV1 * magV2));
+            return (float)acos(dotProduct / (magV1 * magV2));
         }
 
         // Return a representation of the vector as a float array
