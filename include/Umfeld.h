@@ -93,14 +93,20 @@ namespace umfeld {
     inline bool       double_buffered      = true;
 
     /* public variables *mainly for internal use* */
-
-    inline bool                    use_esc_key_to_quit = true;
-    inline bool                    request_shutdown    = false;
-    inline std::vector<Subsystem*> subsystems;
+    
+    inline bool                    use_esc_key_to_quit  = true;
+    inline bool                    request_shutdown     = false;
     inline SubsystemGraphics*      subsystem_graphics   = nullptr;
     inline SubsystemAudio*         subsystem_audio      = nullptr;
     inline SubsystemLibraries*     subsystem_libraries  = nullptr;
     inline Subsystem*              subsystem_hid_events = nullptr;
+    inline std::vector<Subsystem*> subsystems;
+    /**
+     * @brief if enabled graphics and audio subsystem will be initialized first and only then events
+     * and other client-side subsystems will be initialized sequentially. this might fix issues with
+     * some platforms / backends where graphics or audio initialization should happen fisrt.
+     */
+    inline bool initialize_client_side_subsystems_deferred = true;
 
     // TODO move these functions to `UmfeldFunctions`
 

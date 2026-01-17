@@ -509,17 +509,70 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
 
     /* 2. initialize SDL */
 
-    uint32_t subsystem_flags = compile_subsystems_flag();
-
-    for (const umfeld::Subsystem* subsystem: umfeld::subsystems) {
-        if (subsystem != nullptr && subsystem->set_flags != nullptr) {
-            subsystem->set_flags(subsystem_flags);
+    if (!umfeld::initialize_client_side_subsystems_deferred) {
+        umfeld::console(umfeld::format_label("init subsystems"), "initializing all subsystems at once.");
+        uint32_t subsystem_flags = compile_subsystems_flag();
+        for (const umfeld::Subsystem* subsystem: umfeld::subsystems) {
+            if (subsystem != nullptr && subsystem->set_flags != nullptr) {
+                subsystem->set_flags(subsystem_flags);
+            }
         }
-    }
-
-    if (!SDL_Init(subsystem_flags)) {
-        umfeld::error(umfeld::format_label("couldn't initialize SDL"), SDL_GetError());
-        return SDL_APP_FAILURE;
+        if (!SDL_Init(subsystem_flags)) {
+            umfeld::error(umfeld::format_label("couldn't initialize SDL"), SDL_GetError());
+            return SDL_APP_FAILURE;
+        }
+    } else {
+        // NOTE conotrolled intialization of core subsystems ( i.e graphics, audio, events )
+        umfeld::console(umfeld::format_label("init subsystems"), "deferred initialization of client-side subsystems.");
+        if (umfeld::subsystem_graphics != nullptr) {
+            uint32_t subsystem_flags = 0;
+            umfeld::subsystem_graphics->set_flags(subsystem_flags);
+            if (!SDL_InitSubSystem(subsystem_flags)) {
+                umfeld::error(umfeld::format_label("couldn't initialize SDL"), "@(", umfeld::subsystem_graphics->name(), ")", SDL_GetError());
+            } else {
+                umfeld::console(umfeld::format_label(""), "- ", umfeld::subsystem_graphics->name());
+            }
+        }
+        if (umfeld::subsystem_audio != nullptr) {
+            uint32_t subsystem_flags = 0;
+            umfeld::subsystem_audio->set_flags(subsystem_flags);
+            if (!SDL_InitSubSystem(subsystem_flags)) {
+                umfeld::error(umfeld::format_label("couldn't initialize SDL"), "@(", umfeld::subsystem_audio->name(), ")", SDL_GetError());
+            } else {
+                umfeld::console(umfeld::format_label(""), "- ", umfeld::subsystem_audio->name());
+            }
+        }
+        if (umfeld::subsystem_hid_events != nullptr) {
+            uint32_t subsystem_flags = 0;
+            umfeld::subsystem_hid_events->set_flags(subsystem_flags);
+            if (!SDL_InitSubSystem(subsystem_flags)) {
+                umfeld::error(umfeld::format_label("couldn't initialize SDL"), "@(", umfeld::subsystem_hid_events->name(), ")", SDL_GetError());
+            } else {
+                umfeld::console(umfeld::format_label(""), "- ", umfeld::subsystem_hid_events->name());
+            }
+        }
+        umfeld::console(umfeld::format_label(""), "(client-side subsystems)");
+        // NOTE deferred initialization of client-side subsystems subsystems
+        for (const umfeld::Subsystem* subsystem: umfeld::subsystems) {
+            if (subsystem == umfeld::subsystem_graphics) {
+                continue; // skip graphics subsystem
+            }
+            if (subsystem == umfeld::subsystem_audio) {
+                continue; // skip audio subsystem
+            }
+            if (subsystem == umfeld::subsystem_hid_events) {
+                continue; // skip events subsystem
+            }
+            if (subsystem != nullptr && subsystem->set_flags != nullptr) {
+                uint32_t client_added_subsystem_flags = 0;
+                subsystem->set_flags(client_added_subsystem_flags);
+                if (!SDL_InitSubSystem(client_added_subsystem_flags)) {
+                    umfeld::error(umfeld::format_label("couldn't initialize SDL"), "@(", subsystem->name(), ")", SDL_GetError());
+                } else {
+                    umfeld::console(umfeld::format_label(""), "- ", subsystem->name ? subsystem->name() : "( no name specified )");
+                }
+            }
+        }
     }
 
     if (umfeld::subsystem_graphics != nullptr) {
