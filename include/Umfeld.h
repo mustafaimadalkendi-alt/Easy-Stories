@@ -93,20 +93,27 @@ namespace umfeld {
     inline bool       double_buffered      = true;
 
     /* public variables *mainly for internal use* */
-    
-    inline bool                    use_esc_key_to_quit  = true;
-    inline bool                    request_shutdown     = false;
-    inline SubsystemGraphics*      subsystem_graphics   = nullptr;
-    inline SubsystemAudio*         subsystem_audio      = nullptr;
-    inline SubsystemLibraries*     subsystem_libraries  = nullptr;
-    inline Subsystem*              subsystem_hid_events = nullptr;
-    inline std::vector<Subsystem*> subsystems;
+
     /**
-     * @brief if enabled graphics and audio subsystem will be initialized first and only then events
-     * and other client-side subsystems will be initialized sequentially. this might fix issues with
-     * some platforms / backends where graphics or audio initialization should happen fisrt.
+     * @brief if enabled graphics, audio and event subsystem will be initialized first and only then
+     * events and other client-side subsystems will be initialized sequentially. this might fix issues
+     * with some platforms / backends where graphics or audio initialization should happen fisrt.
      */
     inline bool initialize_client_side_subsystems_deferred = true;
+    /**
+     * @brief if enabled, pressing the `ESC` key will request application shutdown.
+     */
+    inline bool use_esc_key_to_quit = true;
+    /**
+     * @brief  if set to true application tries to shutdown gracefully as soon as possible.
+     */
+    inline bool request_shutdown = false;
+
+    inline SubsystemGraphics*      subsystem_graphics   = nullptr;
+    inline SubsystemAudio*         subsystem_audio      = nullptr;
+    inline Subsystem*              subsystem_hid_events = nullptr;
+    inline SubsystemLibraries*     subsystem_libraries  = nullptr;
+    inline std::vector<Subsystem*> subsystems;
 
     // TODO move these functions to `UmfeldFunctions`
 

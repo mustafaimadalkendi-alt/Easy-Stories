@@ -249,6 +249,18 @@ namespace umfeld::subsystem {
 
     static void set_flags(uint32_t& subsystem_flags) {
         subsystem_flags |= SDL_INIT_GAMEPAD;
+        // subsystem_flags |= SDL_INIT_HAPTIC;
+        // TODO try haptic subsystem
+        //      see https://wiki.libsdl.org/SDL3/CategoryHaptic
+        //
+        // #include "SDL3/SDL_haptic.h"
+        //
+        // SDL_InitSubSystem(SDL_INIT_HAPTIC);
+        //
+        // SDL_Gamepad*  gp     = gamepad_get_native(index);
+        // SDL_Joystick* js     = SDL_GetGamepadJoystick(gp);
+        // SDL_Haptic*   haptic = SDL_OpenHapticFromJoystick(js);
+        // ..
     }
 
     static bool is_hid_event(const SDL_Event* event) {
