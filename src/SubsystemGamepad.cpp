@@ -260,7 +260,7 @@ namespace umfeld::subsystem {
         // SDL_Gamepad*  gp     = gamepad_get_native(index);
         // SDL_Joystick* js     = SDL_GetGamepadJoystick(gp);
         // SDL_Haptic*   haptic = SDL_OpenHapticFromJoystick(js);
-        // ..
+        // ...
     }
 
     static bool is_hid_event(const SDL_Event* event) {

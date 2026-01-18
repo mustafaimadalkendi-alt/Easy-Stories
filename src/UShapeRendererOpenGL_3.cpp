@@ -1044,7 +1044,8 @@ namespace umfeld {
         point_shape.vertices                      = std::move(triangulated_vertices);
         point_shape.filled                        = true;
         point_shape.mode                          = TRIANGLES; // TODO better use `draw_as` property
-        point_shape.transparent                   = has_transparent_vertices(point_shape.vertices) ? true : point_shape.texture_id != TEXTURE_NONE;
+        // NOTE `point_shape.transparent` is already set by PGraphics::submit_* but we might want to check for texture too
+        point_shape.transparent = point_shape.transparent || point_shape.texture_id != TEXTURE_NONE;
         processed_triangle_shapes.push_back(std::move(point_shape));
     }
 
@@ -1168,7 +1169,6 @@ namespace umfeld {
         std::vector<UShape> converted_shapes;
         converted_shapes.reserve(stroke_shape.vertices.size());
         PGraphics::convert_stroke_shape_to_line_strip(stroke_shape, converted_shapes);
-        const bool shape_has_transparent_vertices = has_transparent_vertices(stroke_shape.vertices);
         for (auto& cs: converted_shapes) {
             // TODO @maybe move this to PGraphics
             const std::vector<Vertex> triangulated_vertices = generate_tube_mesh(cs.vertices,
@@ -1177,7 +1177,7 @@ namespace umfeld {
             cs.vertices                                     = std::move(triangulated_vertices);
             cs.filled                                       = true;
             cs.mode                                         = TRIANGLES; // TODO better use `draw_as` property
-            cs.transparent                                  = shape_has_transparent_vertices;
+            cs.transparent                                  = stroke_shape.transparent;
             processed_triangle_shapes.push_back(std::move(cs));
         }
         warning_in_function_once("stroke render mode 'STROKE_RENDER_MODE_TUBE_3D' is not tested ...");
@@ -1581,47 +1581,24 @@ namespace umfeld {
             return;
         }
 
+        out.reserve(out.size() + estimate_triangle_count(s));
+
         auto pushTri = [&](size_t i0, size_t i1, size_t i2) {
-            Vertex a       = v[i0];
-            a.transform_id = transformID;
-            out.push_back(a);
-            Vertex b       = v[i1];
-            b.transform_id = transformID;
-            out.push_back(b);
-            Vertex c       = v[i2];
-            c.transform_id = transformID;
-            out.push_back(c);
+            out.emplace_back(v[i0]);
+            out.back().transform_id = transformID;
+            out.emplace_back(v[i1]);
+            out.back().transform_id = transformID;
+            out.emplace_back(v[i2]);
+            out.back().transform_id = transformID;
         };
-        // OPTIMIZE this is supposedly faster … profile!
-        // auto pushTri = [&](size_t i0, size_t i1, size_t i2) {
-        //     out.emplace_back(v[i0]);
-        //     out.back().transform_id = transformID;
-        //     out.emplace_back(v[i1]);
-        //     out.back().transform_id = transformID;
-        //     out.emplace_back(v[i2]);
-        //     out.back().transform_id = transformID;
-        // };
 
         switch (s.mode) {
             case TRIANGLES: {
                 const size_t m = n / 3 * 3;
                 for (size_t i = 0; i < m; ++i) {
-                    Vertex vv       = v[i];
-                    vv.transform_id = transformID;
-                    out.push_back(vv);
-                    // OPTIMIZE this is supposedly faster … profile!
-                    // out.emplace_back(v[i]);
-                    // out.back().transform_id = transformID;
+                    out.emplace_back(v[i]);
+                    out.back().transform_id = transformID;
                 }
-                // NOTE on MacBook Pro this is approx 6 µsec faster than
-                //      ```
-                //      const size_t m = n / 3 * 3;
-                //      for (size_t i = 0; i < m; ++i) {
-                //          Vertex vv       = v[i];
-                //          vv.transform_id = transformID;
-                //          out.push_back(vv);
-                //      }
-                //      ```
                 break;
             }
             case TRIANGLE_STRIP: {
@@ -1699,6 +1676,13 @@ namespace umfeld {
         /* process in chunks to respect MAX_TRANSFORMS limit */
         for (size_t offset = 0; offset < shapes_to_render.size(); offset += MAX_TRANSFORMS) {
             const size_t chunkSize = std::min(static_cast<size_t>(MAX_TRANSFORMS), shapes_to_render.size() - offset);
+
+            /* calculate total vertices for this chunk to reserve space */
+            size_t chunk_vertex_count = 0;
+            for (size_t i = 0; i < chunkSize; ++i) {
+                chunk_vertex_count += (shapes_to_render[offset + i]->vertices.size() / 3) * 3;
+            }
+
             /* upload transforms for this chunk */
             flush_frame_matrices.clear();
             flush_frame_matrices.reserve(chunkSize);
@@ -1714,13 +1698,16 @@ namespace umfeld {
 
             /* prepare vertex buffer and set transform ID */
             current_vertex_buffer.clear();
+            current_vertex_buffer.resize(chunk_vertex_count);
+
+            size_t vertex_offset = 0;
             for (size_t i = 0; i < chunkSize; ++i) {
                 const auto*    s            = shapes_to_render[offset + i];
 
                 // OPTIMIZE cache lighting state
                 if (s->light_enabled) {
-                    bool lighting_changed = !frame_state_cache.last_lighting_state_valid ||
-                                           memcmp(&s->lighting, &frame_state_cache.last_lighting_state, sizeof(LightingState)) != 0;
+                    const bool lighting_changed = !frame_state_cache.last_lighting_state_valid ||
+                                            memcmp(&s->lighting, &frame_state_cache.last_lighting_state, sizeof(LightingState)) != 0;
                     if (lighting_changed) {
                         if (s->texture_id == TEXTURE_NONE) {
                             set_light_uniforms(shader_color_lights.uniforms, s->lighting);
@@ -1735,10 +1722,14 @@ namespace umfeld {
                 const auto&    v            = s->vertices;
                 const size_t   m            = (v.size() / 3) * 3; // NOTE combine size calculation and triangle alignment
                 const uint16_t transform_id = static_cast<uint16_t>(i + PER_VERTEX_TRANSFORM_ID_START);
+
+                Vertex* dest = &current_vertex_buffer[vertex_offset];
+                const Vertex* src = v.data();
                 for (size_t j = 0; j < m; ++j) {
-                    current_vertex_buffer.emplace_back(v[j]);
-                    current_vertex_buffer.back().transform_id = transform_id;
+                    dest[j] = src[j];
+                    dest[j].transform_id = transform_id;
                 }
+                vertex_offset += m;
             }
             /* adapt buffer size if necessary */
             constexpr uint32_t opengl_shape_mode = GL_TRIANGLES;
@@ -1769,25 +1760,36 @@ namespace umfeld {
         }
 
         /* process in chunks to respect MAX_TRANSFORMS limit */
-        std::vector<glm::mat4> flush_frame_matrices;
-        std::vector<Vertex>    current_vertex_buffer;
-        current_vertex_buffer.reserve(batch_max_vertices);
         for (size_t offset = 0; offset < line_shape_batch.size(); offset += MAX_TRANSFORMS) {
             const size_t chunkSize = std::min(static_cast<size_t>(MAX_TRANSFORMS), line_shape_batch.size() - offset);
+
+            /* calculate total vertices for this chunk to reserve space */
+            size_t chunk_vertex_count = 0;
+            for (size_t i = 0; i < chunkSize; ++i) {
+                chunk_vertex_count += (line_shape_batch[offset + i].vertices.size() / 3) * 3;
+            }
+
             /* upload transforms for this chunk */
             flush_frame_matrices.clear();
             flush_frame_matrices.reserve(chunkSize);
             current_vertex_buffer.clear();
+            current_vertex_buffer.resize(chunk_vertex_count);
+
+            size_t vertex_offset = 0;
             /* prepare vertex buffer and set transform ID */
             for (size_t i = 0; i < chunkSize; ++i) {
                 const auto&    s            = line_shape_batch[offset + i];
                 const auto&    v            = s.vertices;
                 const size_t   m            = (v.size() / 3) * 3; // NOTE combine size calculation and triangle alignment
                 const uint16_t transform_id = static_cast<uint16_t>(i + PER_VERTEX_TRANSFORM_ID_START);
+
+                Vertex* dest = &current_vertex_buffer[vertex_offset];
+                const Vertex* src = v.data();
                 for (size_t j = 0; j < m; ++j) {
-                    current_vertex_buffer.emplace_back(v[j]);
-                    current_vertex_buffer.back().transform_id = transform_id;
+                    dest[j] = src[j];
+                    dest[j].transform_id = transform_id;
                 }
+                vertex_offset += m;
                 flush_frame_matrices.push_back(s.model_matrix);
             }
             glBindBuffer(GL_UNIFORM_BUFFER, ubo);

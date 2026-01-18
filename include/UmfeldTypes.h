@@ -77,10 +77,12 @@ namespace umfeld {
     struct ShapeState {
         ShapeMode mode{POLYGON};
         bool      started{false};
+        bool      has_transparency{false};
 
         void reset() {
-            mode    = POLYGON;
-            started = false;
+            mode             = POLYGON;
+            started          = false;
+            has_transparency = false;
         }
     };
 

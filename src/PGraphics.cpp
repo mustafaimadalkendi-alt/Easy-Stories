@@ -1568,6 +1568,7 @@ void PGraphics::printProjection() {
 void PGraphics::beginShape(const int shape) {
     shape_fill_vertex_buffer.clear();
     shape_stroke_vertex_buffer.clear();
+    current_shape.reset();
     current_shape.mode = static_cast<ShapeMode>(shape);
     shape_curve_points.clear();
 }
@@ -1591,11 +1592,19 @@ void PGraphics::vertex(const float x, const float y, const float z, const float 
     const glm::vec3 tex_coord{u, v, 0.0f};
 
     if (color_stroke.active) {
-        shape_stroke_vertex_buffer.emplace_back(position, as_vec4(color_stroke), tex_coord, current_normal);
+        const glm::vec4 color = as_vec4(color_stroke);
+        shape_stroke_vertex_buffer.emplace_back(position, color, tex_coord, current_normal);
+        if (color.a < 1.0f) {
+            current_shape.has_transparency = true;
+        }
     }
 
     if (color_fill.active && shape_can_have_fill(current_shape.mode)) {
-        shape_fill_vertex_buffer.emplace_back(position, as_vec4(color_fill), tex_coord, current_normal);
+        const glm::vec4 color = as_vec4(color_fill);
+        shape_fill_vertex_buffer.emplace_back(position, color, tex_coord, current_normal);
+        if (color.a < 1.0f) {
+            current_shape.has_transparency = true;
+        }
     }
 }
 
@@ -1605,10 +1614,18 @@ void PGraphics::vertex(const Vertex& v) {
     }
     // TODO maybe use v.color instead of color_fill? 'shape_fill_vertex_buffer.emplace_back(v);'
     if (color_stroke.active) {
-        shape_stroke_vertex_buffer.emplace_back(v.position, as_vec4(color_stroke), v.tex_coord, v.normal);
+        const glm::vec4 color = as_vec4(color_stroke);
+        shape_stroke_vertex_buffer.emplace_back(v.position, color, v.tex_coord, v.normal);
+        if (color.a < 1.0f) {
+            current_shape.has_transparency = true;
+        }
     }
     if (color_fill.active && shape_can_have_fill(current_shape.mode)) {
-        shape_fill_vertex_buffer.emplace_back(v.position, as_vec4(color_fill), v.tex_coord, v.normal);
+        const glm::vec4 color = as_vec4(color_fill);
+        shape_fill_vertex_buffer.emplace_back(v.position, color, v.tex_coord, v.normal);
+        if (color.a < 1.0f) {
+            current_shape.has_transparency = true;
+        }
     }
 }
 
@@ -1637,16 +1654,16 @@ void PGraphics::curveVertex(float x, float y, float z) {
 
 int PGraphics::get_current_texture_id() const { return current_texture == nullptr ? TEXTURE_NONE : current_texture->texture_id; }
 
-void PGraphics::submit_stroke_shape(const bool closed, const bool force_transparent) const {
+void PGraphics::submit_stroke_shape(const bool closed, const bool force_transparent) {
     const bool _force_transparent = stroke_render_mode == STROKE_RENDER_MODE_TRIANGULATE_2D ? true : force_transparent;
     if (!shape_stroke_vertex_buffer.empty()) {
         UShape s;
         s.mode         = current_shape.mode;
         s.stroke       = current_stroke_state;
         s.filled       = false;
-        s.vertices     = shape_stroke_vertex_buffer;
+        s.vertices     = std::move(shape_stroke_vertex_buffer);
         s.model_matrix = model_matrix;
-        s.transparent  = _force_transparent ? true : has_transparent_vertices(shape_stroke_vertex_buffer);
+        s.transparent  = _force_transparent ? true : current_shape.has_transparency;
         s.closed       = closed;
         s.texture_id   = get_current_texture_id();
         s.shader       = current_custom_shader;
@@ -1654,15 +1671,15 @@ void PGraphics::submit_stroke_shape(const bool closed, const bool force_transpar
     }
 }
 
-void PGraphics::submit_fill_shape(const bool closed, const bool force_transparent) const {
+void PGraphics::submit_fill_shape(const bool closed, const bool force_transparent) {
     if (shape_renderer != nullptr && !shape_fill_vertex_buffer.empty()) {
         UShape s;
         // NOTE no need to copy stroke info for filled shape
         s.mode          = current_shape.mode;
         s.filled        = true;
-        s.vertices      = shape_fill_vertex_buffer;
+        s.vertices      = std::move(shape_fill_vertex_buffer);
         s.model_matrix  = model_matrix;
-        s.transparent   = force_transparent ? true : has_transparent_vertices(shape_fill_vertex_buffer);
+        s.transparent   = force_transparent ? true : current_shape.has_transparency;
         s.closed        = closed;
         s.texture_id    = get_current_texture_id();
         s.light_enabled = lights_enabled;
@@ -1735,8 +1752,8 @@ void PGraphics::emit_shape_stroke_points(const UShape& shape, const float point_
 }
 
 void PGraphics::convert_stroke_shape_to_line_strip(UShape& s, std::vector<UShape>& shapes) {
-    std::vector<Vertex> shape_stroke_vertex_buffer = s.vertices;
-    const int           shape_mode_cache           = s.mode;
+    const std::vector<Vertex>& shape_stroke_vertex_buffer = s.vertices;
+    const int                  shape_mode_cache           = s.mode;
 
     if (!shape_stroke_vertex_buffer.empty()) {
         // helper struct to configure vertex group processing
@@ -1808,8 +1825,8 @@ void PGraphics::convert_stroke_shape_to_line_strip(UShape& s, std::vector<UShape
 
 void PGraphics::convert_fill_shape_to_triangles(UShape& s) const {
     // NOTE used by UShapeRendererOpenGL_3::convert_fill_shape_to_triangles
-    const std::vector<Vertex> shape_fill_vertex_buffer = s.vertices;
-    const int                 shape_mode_cache         = s.mode;
+    const std::vector<Vertex>& shape_fill_vertex_buffer = s.vertices;
+    const int                  shape_mode_cache         = s.mode;
     // TODO what if polygon has only 3 ( triangle ) or 4 vertices ( quad )? could shortcut … here
     if (!shape_fill_vertex_buffer.empty()) {
         switch (shape_mode_cache) {

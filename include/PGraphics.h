@@ -131,8 +131,8 @@ namespace umfeld {
         virtual void vertex(float x, float y, float z = 0.0f);
         virtual void vertex(float x, float y, float z, float u, float v);
         virtual void vertex(const Vertex& v);
-        void         submit_stroke_shape(bool closed, bool force_transparent = false) const;
-        void         submit_fill_shape(bool closed, bool force_transparent = false) const;
+        void         submit_stroke_shape(bool closed, bool force_transparent = false);
+        void         submit_fill_shape(bool closed, bool force_transparent = false);
 
         // ## Color
 
