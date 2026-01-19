@@ -252,12 +252,12 @@ namespace umfeld {
     }
 
     static float wyrand01() {
-        return (wyrand() >> 40) / static_cast<float>(1ULL << 24); // top 24 bits
+        return static_cast<float>(wyrand() >> 40) / static_cast<float>(1ULL << 24); // top 24 bits
     }
 
     static float fastRandom01() {
-        seed = 1664525 * seed + 1013904223;                          // LCG parameters
-        return (seed & 0x00FFFFFF) / static_cast<float>(0x01000000); // keep only lower 24 bits for better float resolution
+        seed = 1664525 * seed + 1013904223;                                            // LCG parameters
+        return static_cast<float>(seed & 0x00FFFFFF) / static_cast<float>(0x01000000); // keep only lower 24 bits for better float resolution
     }
 
     static float xorshiftRandom01() {
@@ -266,7 +266,7 @@ namespace umfeld {
         x ^= x >> 17;
         x ^= x << 5;
         seed = x;
-        return (x & 0x00FFFFFF) / static_cast<float>(0x01000000);
+        return static_cast<float>(x & 0x00FFFFFF) / static_cast<float>(0x01000000);
     }
 
     float random(const float max) {
@@ -278,13 +278,13 @@ namespace umfeld {
     uint32_t pcg32() {
         const uint64_t oldstate   = pcg_state;
         pcg_state                 = oldstate * 6364136223846793005ULL + 1;
-        const uint32_t xorshifted = static_cast<uint32_t>(((oldstate >> 18u) ^ oldstate) >> 27u);
+        const auto     xorshifted = static_cast<uint32_t>(((oldstate >> 18u) ^ oldstate) >> 27u);
         const uint32_t rot        = oldstate >> 59u;
         return (xorshifted >> rot) | (xorshifted << ((-rot) & 31));
     }
 
     float pcgRandom01() {
-        return (pcg32() & 0x00FFFFFF) / static_cast<float>(0x01000000);
+        return static_cast<float>(pcg32() & 0x00FFFFFF) / static_cast<float>(0x01000000);
     }
 
     static float normalized_random() {
@@ -339,8 +339,8 @@ namespace umfeld {
             return;
         }
         umfeld::enable_graphics = true;
-        umfeld::width           = width;
-        umfeld::height          = height;
+        umfeld::width           = static_cast<float>(width);
+        umfeld::height          = static_cast<float>(height);
         umfeld::renderer        = renderer;
     }
 
@@ -635,7 +635,7 @@ namespace umfeld {
             if (!is_base64(c)) {
                 break;
             }
-            val = (val << 6) + base64_chars.find(c);
+            val = static_cast<int>((val << 6) + base64_chars.find(static_cast<char>(c)));
             valb += 6;
             if (valb >= 0) {
                 output.push_back((val >> valb) & 0xFF);
@@ -808,7 +808,7 @@ namespace umfeld {
             warning("Failed to write to file: ", file_path);
             return false;
         }
-        file.write(reinterpret_cast<const char*>(data.data()), data.size());
+        file.write(reinterpret_cast<const char*>(data.data()), static_cast<long>(data.size()));
         return true;
     }
 
@@ -893,7 +893,7 @@ namespace umfeld {
             error("loadImage() failed! file not found: '", file, "'. the 'sketchPath()' is currently set to '", sketchPath(), "'. looking for file at: '", absolute_path, "'");
             return nullptr;
         }
-        return new PFont(absolute_path, size);
+        return new PFont(absolute_path, static_cast<int>(size));
 
         // const std::string absolute_path = resolve_data_path(file);
         // if (!file_exists(absolute_path)) {
@@ -924,8 +924,8 @@ namespace umfeld {
             return;
         }
 
-        const int _width  = image->width;
-        const int _height = image->height;
+        const int _width  = static_cast<int>(image->width);
+        const int _height = static_cast<int>(image->height);
 
         if (ends_with(filename, ".png")) {
             stbi_write_png(filename.c_str(), _width, _height, DEFAULT_BYTES_PER_PIXELS, image->pixels, _width * DEFAULT_BYTES_PER_PIXELS);

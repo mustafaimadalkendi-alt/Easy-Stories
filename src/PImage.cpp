@@ -157,11 +157,11 @@ PImage::PImage(const uint8_t* raw_byte_pixel_data, const int width, const int he
     }
     if (raw_byte_pixel_data != nullptr) {
         const int requested_channels = channels;
-        pixels                       = convert_bytes_to_pixels(this->width, this->height, channels, raw_byte_pixel_data);
+        pixels                       = convert_bytes_to_pixels(static_cast<int>(this->width), static_cast<int>(this->height), channels, raw_byte_pixel_data);
         if (requested_channels != channels) {
             warning("unsupported image channels, defaulting to RGBA forcing 4 color channels.");
         }
-        PImage::init(pixels, this->width, this->height);
+        PImage::init(pixels, static_cast<int>(this->width), static_cast<int>(this->height));
     } else {
         error("failed to create image. raw byte data is null");
         return;
@@ -174,7 +174,7 @@ PImage::PImage(const uint8_t* raw_byte_data, const uint32_t length) : width(0),
     int      _width              = 0;
     int      _height             = 0;
     int      _channels           = 0;
-    uint8_t* raw_pixel_byte_data = stbi_load_from_memory(raw_byte_data, length, &_width, &_height, &_channels, 0);
+    uint8_t* raw_pixel_byte_data = stbi_load_from_memory(raw_byte_data, static_cast<int>(length), &_width, &_height, &_channels, 0);
     // console("creating image from raw image data: ", _width, "x", _height, " with ", _channels, " channels");
     pixels = convert_bytes_to_pixels(_width, _height, _channels, raw_pixel_byte_data);
     PImage::init(pixels, _width, _height);
@@ -380,7 +380,7 @@ PImage PImage::convert_SDL_Surface_to_PImage(SDL_Surface* surface) {
     }
 
     // Copy pixels
-    std::memcpy(image.pixels, convertedSurface->pixels, width * height * sizeof(uint32_t));
+    std::memcpy(image.pixels, convertedSurface->pixels, static_cast<size_t>(width) * static_cast<size_t>(height) * sizeof(uint32_t));
 
     SDL_DestroySurface(convertedSurface); // Clean up converted surface
 
@@ -402,15 +402,15 @@ SDL_Surface* PImage::copy_PImage_to_SDL_Surface(const PImage& image) {
 
     // Create SDL surface with the correct channels
     SDL_Surface* surface = SDL_CreateSurface(
-        image.width,
-        image.height,
+        static_cast<int>(image.width),
+        static_cast<int>(image.height),
         SDL_PIXELFORMAT_RGBA8888);
     if (!surface) {
         return nullptr;
     }
 
     // Copy pixel data into the surface
-    std::memcpy(surface->pixels, image.pixels, image.width * image.height * sizeof(uint32_t));
+    std::memcpy(surface->pixels, image.pixels, static_cast<size_t>(image.width) * static_cast<size_t>(image.height) * sizeof(uint32_t));
 
     return surface;
 }
@@ -430,7 +430,7 @@ SDL_Surface* PImage::convert_PImage_to_SDL_Surface(const PImage& image) {
 
     const int w     = static_cast<int>(image.width);
     const int h     = static_cast<int>(image.height);
-    const int pitch = w * sizeof(uint32_t); // bytes per row
+    const int pitch = w * static_cast<int>(sizeof(uint32_t)); // bytes per row
 
     // Create an SDL surface that shares the existing pixel buffer (no copy).
     // The caller must ensure `image.pixels` remains valid while the surface is used.
@@ -442,6 +442,3 @@ SDL_Surface* PImage::convert_PImage_to_SDL_Surface(const PImage& image) {
 
     return surface;
 }
-
-
-

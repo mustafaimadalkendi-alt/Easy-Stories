@@ -398,6 +398,14 @@ if (ENABLE_PEDANTIC_COMPILER)
             -Wextra # enable extra warnings
             -Wpedantic # enable pedantic warnings
             #            -Werror # treat warnings as errors
+            -Wconversion
+            -Wshadow
+    )
+    target_compile_options(umfeld-lib-interface INTERFACE
+            -Wall
+            -Wextra
+            -Wconversion
+            -Wshadow
     )
 endif (ENABLE_PEDANTIC_COMPILER)
 

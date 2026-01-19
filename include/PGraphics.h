@@ -53,7 +53,7 @@ namespace umfeld {
         float             depth_range = 10000.0f;
 
         PGraphics();
-        virtual ~PGraphics();
+        ~PGraphics() override;
 
     protected:
         /**
@@ -304,7 +304,7 @@ namespace umfeld {
         int                 getPixelDensity() const { return pixel_density; }
         void                set_point_render_mode(const PointRenderMode point_render_mode) { this->point_render_mode = point_render_mode; }
         PointRenderMode     get_point_render_mode() const { return point_render_mode; }
-        int                 get_point_size() const { return current_stroke_state.point_weight; }
+        int                 get_point_size() const { return static_cast<int>(current_stroke_state.point_weight); }
         void                set_stroke_render_mode(const StrokeRenderMode stroke_render_mode) { this->stroke_render_mode = stroke_render_mode; }
         StrokeRenderMode    get_stroke_render_mode() const { return stroke_render_mode; }
         void                stroke_properties(float stroke_join_round_resolution, float stroke_cap_round_resolution, float stroke_join_miter_max_angle);

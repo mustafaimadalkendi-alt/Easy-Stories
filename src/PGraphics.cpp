@@ -138,6 +138,7 @@ void PGraphics::hint(const uint16_t property) {
         case DISABLE_DEPTH_TEST: {
             hint_force_enable_depth_test = false;
         } break;
+        default:;
     }
 }
 
@@ -147,7 +148,7 @@ int PGraphics::displayDensity() {
 
 void PGraphics::pixelDensity(const int density) {
     if (init_properties_locked) {
-        resize(width, height);
+        resize(static_cast<int>(width), static_cast<int>(height));
     }
     pixel_density = density;
 }
@@ -284,7 +285,7 @@ void PGraphics::background(PImage* img) {
     }
     background_f(0, 0, 0, 0);
     fill_f(1);
-    image(img, 0, 0, framebuffer.width, framebuffer.height);
+    image(img, 0, 0, static_cast<float>(framebuffer.width), static_cast<float>(framebuffer.height));
 }
 
 void PGraphics::background_f(const float a) {
@@ -1715,7 +1716,7 @@ void PGraphics::debug_text(const std::string& text, const float x, const float y
     // NOTE ignore 'stroke'
     s.filled = true;
     s.vertices.reserve(text.size() * 6);
-    debug_font->generate(s.vertices, text, x, y, glm::vec4(color_fill));
+    UFont::generate(s.vertices, text, x, y, as_vec4(color_fill));
     s.model_matrix  = model_matrix;
     s.transparent   = true;
     s.closed        = false;
