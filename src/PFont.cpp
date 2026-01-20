@@ -19,112 +19,179 @@
 
 #ifndef DISABLE_FONT
 
+#include "harfbuzz/hb.h"
+#include "harfbuzz/hb-ft.h"
+#include <ft2build.h>
+#include FT_FREETYPE_H
+#include FT_OUTLINE_H
+
 #include "Umfeld.h"
 #include "PFont.h"
 
 using namespace umfeld;
 
-struct FontData {
-    FT_Face              face    = nullptr;
-    hb_font_t*           hb_font = nullptr;
-    hb_buffer_t*         buffer  = nullptr;
-    std::vector<uint8_t> bytes; // owns the font bytes (must outlive FT_Face)
+struct umfeld::PFont::Glyph {
+    std::vector<unsigned char> bitmap;
+    int                        width{};
+    int                        height{};
+    int                        left{};
+    int                        top{};
+    int                        advance{};
+    int                        atlas_x{};
+    int                        atlas_y{};
 };
 
-// static FT_Library g_ft; // init once somewhere: FT_Init_FreeType(&g_ft)
+struct umfeld::PFont::FontData {
+    FT_Library                          freetype{nullptr};
+    std::unordered_map<uint32_t, Glyph> glyphs;
+    int                                 ascent{};
+    int                                 descent{};
+    int                                 line_gap{};
+    int                                 atlas_width{};
+    int                                 atlas_height{};
+    std::vector<unsigned char>          atlas;
+    FT_Face                             face{nullptr};
+    hb_font_t*                          hb_font{nullptr};
+    hb_buffer_t*                        buffer{nullptr};
+    std::vector<uint8_t>                bytes;
+};
+
+struct OutlineContext {
+    std::vector<std::vector<glm::vec2>>& outlines;
+    glm::vec2                            current_point;
+    float                                scale;
+
+    OutlineContext(std::vector<std::vector<glm::vec2>>& out, const float scale)
+        : outlines(out), current_point(), scale(scale) {
+        outlines.emplace_back();
+    }
+
+    void move_to(const float x, const float y) {
+        outlines.emplace_back();
+        current_point = {x * scale, -y * scale}; // flip y and scale
+        outlines.back().push_back(current_point);
+    }
+
+    void line_to(const float x, const float y) {
+        current_point = {x * scale, -y * scale};
+        outlines.back().push_back(current_point);
+    }
+
+    void conic_to(float cx, float cy, const float x, const float y) {
+        // Approximate conic (quadratic Bézier) with straight line
+        // TODO: replace with curve tessellation if needed
+        current_point = {x * scale, -y * scale};
+        outlines.back().push_back(current_point);
+    }
+
+    void cubic_to(float cx1, float cy1, float cx2, float cy2, const float x, const float y) {
+        // Approximate cubic Bézier with straight line
+        // TODO: replace with curve tessellation if needed
+        current_point = {x * scale, -y * scale};
+        outlines.back().push_back(current_point);
+    }
+};
+
+static int move_to_callback(const FT_Vector* to, void* user) {
+    auto* ctx = static_cast<OutlineContext*>(user);
+    ctx->move_to(to->x / 64.0f, to->y / 64.0f);
+    return 0;
+}
+
+static int line_to_callback(const FT_Vector* to, void* user) {
+    auto* ctx = static_cast<OutlineContext*>(user);
+    ctx->line_to(to->x / 64.0f, to->y / 64.0f);
+    return 0;
+}
+
+static int conic_to_callback(const FT_Vector* control, const FT_Vector* to, void* user) {
+    auto* ctx = static_cast<OutlineContext*>(user);
+    ctx->conic_to(control->x / 64.0f, control->y / 64.0f, to->x / 64.0f, to->y / 64.0f);
+    return 0;
+}
+
+static int cubic_to_callback(const FT_Vector* c1, const FT_Vector* c2, const FT_Vector* to, void* user) {
+    auto* ctx = static_cast<OutlineContext*>(user);
+    ctx->cubic_to(
+        c1->x / 64.0f, c1->y / 64.0f,
+        c2->x / 64.0f, c2->y / 64.0f,
+        to->x / 64.0f, to->y / 64.0f);
+    return 0;
+}
+
 
 PFont::PFont(const uint8_t* data,
              const size_t   size,
              const float    pixel_size,
              const float    pixelDensity) : font_size(static_cast<int>(pixel_size)) {
+    (void) pixelDensity;
+    init(data, size, "");
+}
 
-    if (!data || size == 0) {
-        error("PFont / empty font data");
+PFont::PFont(const std::string& filepath,
+             const int          font_size,
+             const float        pixelDensity) : font_size(font_size) {
+    (void) pixelDensity;
+    init(nullptr, 0, filepath);
+}
+
+void PFont::init(const uint8_t* data, size_t size, const std::string& filepath) {
+    const std::string character_atlas = character_atlas_default;
+
+    font = new FontData();
+    if (FT_Init_FreeType(&font->freetype)) {
+        error("PFont / FT_Init_FreeType failed");
         return;
     }
 
-    const std::string character_atlas = character_atlas_default;
-    (void) pixelDensity; // TODO implement pixel density
-
-    // init freetype + structs exactly like the file ctor
-    FT_Init_FreeType(&freetype);
-
-    font = new FontData();
-    font->bytes.assign(data, data + size); // keep alive for FT_New_Memory_Face
     font->buffer = hb_buffer_create();
 
-    if (FT_New_Memory_Face(freetype,
-                           font->bytes.data(),
-                           static_cast<FT_Long>(font->bytes.size()),
-                           0,
-                           &font->face)) {
-        error("PFont / FT_New_Memory_Face failed");
+    if (!filepath.empty()) {
+        if (!file_exists(filepath)) {
+            error("PFont / file not found: '", filepath, "'");
+            return;
+        }
+        if (FT_New_Face(font->freetype, filepath.c_str(), 0, &font->face)) {
+            error("PFont / FT_New_Face failed: ", filepath);
+            return;
+        }
+    } else if (data && size > 0) {
+        font->bytes.assign(data, data + size);
+        if (FT_New_Memory_Face(font->freetype,
+                               font->bytes.data(),
+                               static_cast<FT_Long>(font->bytes.size()),
+                               0,
+                               &font->face)) {
+            error("PFont / FT_New_Memory_Face failed");
+            return;
+        }
+    } else {
+        error("PFont / No font source provided");
         return;
     }
 
     FT_Set_Pixel_Sizes(font->face, 0, static_cast<FT_UInt>(font_size));
     font->hb_font = hb_ft_font_create(font->face, nullptr);
 
-    // build atlas exactly like the file ctor
     create_font_atlas(*font, character_atlas);
 
-    // NOTE tex creation stays in PGraphics, just like the file ctor
     width  = static_cast<float>(font->atlas_width);
     height = static_cast<float>(font->atlas_height);
     pixels = new uint32_t[static_cast<int>(width * height)];
+    clean_up_pixel_buffer = true;
     set_auto_generate_mipmap(true);
     copy_atlas_to_rgba(*font, reinterpret_cast<unsigned char*>(pixels));
 
-    console(format_label("PFont"), "atlas created (memory)");
+    console(format_label("PFont"), "atlas created", filepath.empty() ? "(memory)" : filepath);
     console(format_label("PFont atlas size"), width, "×", height, " px");
     textSize(font_size);
     textLeading(font_size * 1.2f);
 
 #ifdef PFONT_DEBUG_FONT
-    DEBUG_save_font_atlas(*font, std::string("<memory>") + "--font_atlas.png");
-    DEBUG_save_text(*font, "AVTAWaToVAWeYoyo Hamburgefonts", std::string("<memory>") + "--text.png");
+    std::string debug_name = filepath.empty() ? "memory_font" : filepath;
+    DEBUG_save_font_atlas(*font, debug_name + "--font_atlas.png");
+    DEBUG_save_text(*font, "AVTAWaToVAWeYoyo Hamburgefonts", debug_name + "--text.png");
 #endif
-}
-
-PFont::PFont(const std::string& filepath,
-             const int          font_size,
-             const float        pixelDensity) : font_size(font_size) {
-    if (!file_exists(filepath)) {
-        error("PFont / file not found: '", filepath, "'");
-        return;
-    }
-
-    const std::string character_atlas = character_atlas_default;
-    (void) pixelDensity; // TODO implement pixel density
-
-    /* init freetype and font struct */
-    const char* filepath_c = filepath.c_str();
-    FT_Init_FreeType(&freetype);
-    font         = new FontData();
-    font->buffer = hb_buffer_create();
-    FT_New_Face(freetype, filepath_c, 0, &font->face);
-    FT_Set_Pixel_Sizes(font->face, 0, font_size);
-    font->hb_font = hb_ft_font_create(font->face, nullptr);
-
-    create_font_atlas(*font, character_atlas);
-
-    // TODO see if pixel density needs to or should be respected in the atlas
-
-    // tex_id = create_font_texture(*font); // NOTE this is done in PGraphics
-    width  = static_cast<float>(font->atlas_width);
-    height = static_cast<float>(font->atlas_height);
-    pixels = new uint32_t[static_cast<int>(width * height)];
-    set_auto_generate_mipmap(true); // NOTE set mipmap generation to true by default
-    copy_atlas_to_rgba(*font, reinterpret_cast<unsigned char*>(pixels));
-
-    console(format_label("PFont"), "atlas created");
-    console(format_label("PFont atlas size"), width, "×", height, " px");
-    textSize(font_size);
-    textLeading(font_size * 1.2f);
-#ifdef PFONT_DEBUG_FONT
-    DEBUG_save_font_atlas(*font, font_filepath + "--font_atlas.png");
-    DEBUG_save_text(*font, "AVTAWaToVAWeYoyo Hamburgefonts", font_filepath + "--text.png");
-#endif //PFONT_DEBUG_FONT
 }
 
 PFont::~PFont() {
@@ -138,15 +205,48 @@ PFont::~PFont() {
         if (font->face) {
             FT_Done_Face(font->face);
         }
+        FT_Done_FreeType(font->freetype);
         delete font;
-
-        hb_buffer_destroy(font->buffer);
-        // hb_font_destroy(font->hb_font);
-        // FT_Done_Face(font->face);
-        // delete font;
-        FT_Done_FreeType(freetype);
-        delete pixels;
+        font = nullptr;
     }
+    // NOTE: PImage destructor handles deleting the 'pixels' array if it was allocated via PImage methods.
+    // However, here it is allocated via 'new uint32_t[]'. If PImage's destructor does 'delete[] pixels',
+    // then we should not delete it here. Usually, PImage should manage its own pixels.
+}
+
+void PFont::copy_atlas_to_rgba(const FontData& font, unsigned char* atlas_rgba) {
+    for (int y = 0; y < font.atlas_height; y++) {
+        for (int x = 0; x < font.atlas_width; x++) {
+            const unsigned char val = font.atlas[y * font.atlas_width + x];
+            const int           idx = (y * font.atlas_width + x) * 4;
+            // Store as white pixels with varying alpha (standard for text textures)
+            atlas_rgba[idx + 0] = 255; // R
+            atlas_rgba[idx + 1] = 255; // G
+            atlas_rgba[idx + 2] = 255; // B
+            atlas_rgba[idx + 3] = val; // A
+        }
+    }
+}
+
+float PFont::get_text_width(const FontData& font, const std::string& text) {
+    hb_buffer_clear_contents(font.buffer);
+
+    hb_buffer_add_utf8(font.buffer, text.c_str(), -1, 0, -1);
+    hb_buffer_set_direction(font.buffer, HB_DIRECTION_LTR);
+    hb_buffer_set_script(font.buffer, HB_SCRIPT_LATIN);
+    hb_buffer_set_language(font.buffer, hb_language_from_string("en", 2));
+
+    hb_shape(font.hb_font, font.buffer, nullptr, 0);
+
+    unsigned int               glyph_count;
+    const hb_glyph_position_t* glyph_pos = hb_buffer_get_glyph_positions(font.buffer, &glyph_count);
+
+    float width = 0.0f;
+    for (unsigned int i = 0; i < glyph_count; ++i) {
+        width += static_cast<float>(glyph_pos[i].x_advance) / 64.0f; // divide by 64 to convert from subpixels
+    }
+
+    return width;
 }
 
 void PFont::outline(const std::string& text, std::vector<std::vector<glm::vec2>>& outlines) const {
@@ -181,22 +281,21 @@ void PFont::outline(const std::string& text, std::vector<std::vector<glm::vec2>>
             const float    text_scale = text_size / font_size;
             OutlineContext ctx(outlines, text_scale);
 
-            // offset pen position before decomposition
-            FT_Outline* outline = &font->face->glyph->outline;
+            FT_Outline outline = font->face->glyph->outline;
+            FT_Matrix  matrix;
+            FT_Vector  delta;
 
-            // move all outline points manually before decomposing
-            for (int j = 0; j < outline->n_points; ++j) {
-                outline->points[j].x += pen_x;
-                outline->points[j].y += pen_y;
-            }
+            // Identity matrix
+            matrix.xx = 1 << 16; matrix.xy = 0;
+            matrix.yx = 0;       matrix.yy = 1 << 16;
 
-            FT_Outline_Decompose(outline, &funcs, &ctx);
+            delta.x = static_cast<FT_Pos>(pen_x);
+            delta.y = static_cast<FT_Pos>(pen_y);
 
-            // restore original outline (optional, in case reused)
-            for (int j = 0; j < outline->n_points; ++j) {
-                outline->points[j].x -= pen_x;
-                outline->points[j].y -= pen_y;
-            }
+            FT_Outline_Transform(&outline, &matrix);
+            FT_Outline_Translate(&outline, delta.x, delta.y);
+
+            FT_Outline_Decompose(&outline, &funcs, &ctx);
         }
 
         pen_x += pos[i].x_advance;
@@ -434,6 +533,26 @@ void PFont::create_font_atlas(FontData& font, const std::string& characters_in_a
             }
         }
     }
+}
+
+float PFont::textAscent() const {
+    if (font == nullptr) {
+        return 0.0f;
+    }
+    if (font_size == 0) {
+        return 0.0f;
+    }
+    return font->ascent * (text_size / font_size);
+}
+
+float PFont::textDescent() const {
+    if (font == nullptr) {
+        return 0.0f;
+    }
+    if (font_size == 0) {
+        return 0.0f;
+    }
+    return font->descent * (text_size / font_size);
 }
 
 #ifdef PFONT_DEBUG_FONT
