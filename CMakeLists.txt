@@ -664,6 +664,18 @@ if (NOT DISABLE_SDL3)
             "SDL3/SDL.h"    # manual header
             PRIVATE         # link scope
     )
+#    if (NOT DISABLE_FONT)
+#        discover_library(
+#                umfeld-lib
+#                SDL3_ttf             # find_package name
+#                SDL3_ttf::SDL3_ttf   # modern target name
+#                sdl3-ttf             # pkg-config name
+#                SDL3_TTF             # variable prefix
+#                "SDL3_ttf"           # manual lib names
+#                "SDL3_ttf/SDL_ttf.h" # manual header
+#                PRIVATE              # link scope
+#        )
+#    endif (NOT DISABLE_FONT)
 endif (NOT DISABLE_SDL3)
 
 if (NOT DISABLE_CURL)
@@ -1146,3 +1158,4 @@ install(FILES ${CMAKE_CURRENT_BINARY_DIR}/umfeld.pc
 ##########################################################################################################
 ### END OF SCRIPT                                                                                      ###
 ##########################################################################################################
+
