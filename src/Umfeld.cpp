@@ -750,6 +750,10 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
 
     umfeld::event_cache.push_back(*event);
 
+    // TODO maybe add some more event types here e.g
+    //      - SDL_EVENT_DID_ENTER_BACKGROUND
+    //      - SDL_EVENT_DID_ENTER_FOREGROUND
+
     /* only quit events */
     handle_event(*event, umfeld::_app_is_running);
     if (!umfeld::_app_is_running) {
