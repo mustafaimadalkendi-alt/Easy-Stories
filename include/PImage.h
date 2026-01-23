@@ -56,20 +56,26 @@ namespace umfeld {
         void updatePixels(PGraphics* graphics, int x, int y, int w, int h);
         void update(PGraphics* graphics, const uint32_t* pixel_data);
         void update(PGraphics* graphics, const uint32_t* pixel_data, int width, int height, int offset_x, int offset_y);
-        void update(PGraphics* graphics, const float* pixel_data, int width, int height, int offset_x, int offset_y);
+        void update_f(PGraphics* graphics, const float* pixel_data, int width, int height, int offset_x, int offset_y);
 
-        void set(const uint16_t x, const uint16_t y, const uint32_t c) const {
-            if (x >= static_cast<uint16_t>(width) || y >= static_cast<uint16_t>(height)) {
+        void set(const uint32_t x, const uint32_t y, const uint32_t c) const {
+            if (x >= static_cast<uint32_t>(width) || y >= static_cast<uint32_t>(height)) {
                 return;
             }
-            pixels[y * static_cast<uint16_t>(width) + x] = c;
+            if (pixels == nullptr) {
+                return;
+            }
+            pixels[y * static_cast<uint32_t>(width) + x] = c;
         }
 
-        uint32_t get(const uint16_t x, const uint16_t y) const {
-            if (x >= static_cast<uint16_t>(width) || y >= static_cast<uint16_t>(height)) {
+        uint32_t get(const uint32_t x, const uint32_t y) const {
+            if (x >= static_cast<uint32_t>(width) || y >= static_cast<uint32_t>(height)) {
                 return 0;
             }
-            const uint32_t c = pixels[y * static_cast<uint16_t>(width) + x];
+            if (pixels == nullptr) {
+                return 0;
+            }
+            const uint32_t c = pixels[y * static_cast<uint32_t>(width) + x];
             return c;
         }
 

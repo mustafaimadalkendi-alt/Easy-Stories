@@ -45,8 +45,10 @@ namespace umfeld {
     // Color
     void    rgb_to_hsb_f(float r, float g, float b, float& h, float& s, float& v);
     void    hsb_to_rgb_f(float h, float s, float v, float& r, float& g, float& b);
-    color_t color_pack_f(float r, float g, float b, float a);
     void    color_unpack_f(color_t color, float& r, float& g, float& b, float& a);
+    color_t color_pack_f(float r, float g, float b, float a);
+    void    color_unpack_i(color_t color, uint8_t& r, uint8_t& g, uint8_t& b, uint8_t& a);
+    color_t color_pack_i(uint8_t r, uint8_t g, uint8_t b, uint8_t a);
     float   red_f(color_t color);
     float   green_f(color_t color);
     float   blue_f(color_t color);

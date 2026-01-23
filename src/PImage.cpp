@@ -23,6 +23,7 @@
 #include "Umfeld.h"
 #include "PImage.h"
 #include "PGraphics.h"
+#include "UmfeldFunctionsAdditional.h"
 
 using namespace umfeld;
 
@@ -231,9 +232,9 @@ uint32_t* PImage::convert_bytes_to_pixels(const int width, const int height, con
     for (int i = 0; i < width * height; ++i) {
         const int j = i * channels;
         if (channels == 4) {
-            pixels[i] = ABGRi(data[j + 0], data[j + 1], data[j + 2], data[j + 3]);
+            pixels[i] = color_pack_i(data[j + 0], data[j + 1], data[j + 2], data[j + 3]);
         } else if (channels == 3) {
-            pixels[i] = ABGRi(data[j + 0], data[j + 1], data[j + 2], 0xFF);
+            pixels[i] = color_pack_i(data[j + 0], data[j + 1], data[j + 2], 0xFF);
         }
     }
 
@@ -248,7 +249,7 @@ void PImage::init(uint32_t* pixels,
                   const int width,
                   const int height) {
     if (pixels == nullptr) {
-        warning(umfeld::format_label("PImage::init()"), "pixel buffer is not initialized ( might be intentional )");
+        warning(format_label("PImage::init()"), "pixel buffer is not initialized ( might be intentional )");
     }
     this->pixels = pixels;
     this->width  = static_cast<float>(width);
@@ -263,12 +264,12 @@ static float clamp(const float x) {
     return (x < 0 ? 0 : x) > 1 ? 1 : x;
 }
 
-void PImage::update(PGraphics*   graphics,
-                    const float* pixel_data, // NOTE this is the float version of pixel data, i.e. [0.0, 1.0] range
-                    const int    width,
-                    const int    height,
-                    const int    offset_x,
-                    const int    offset_y) {
+void PImage::update_f(PGraphics*   graphics,
+                      const float* pixel_data, // NOTE this is the float version of pixel data, i.e. [0.0, 1.0] range
+                      const int    width,
+                      const int    height,
+                      const int    offset_x,
+                      const int    offset_y) {
     /* NOTE pixel data must be 4 times the length of pixels */
     const int             length = width * height;
     std::vector<uint32_t> _pixels(length);
@@ -276,10 +277,10 @@ void PImage::update(PGraphics*   graphics,
     warning_in_function_once("PImage::update() might mix up colors due to different color formats ( RGBA <-> ABGR )");
     for (int i = 0; i < width * height; ++i) {
         const int j = i * 4;
-        _pixels[i]  = RGBAf(clamp(pixel_data[j + 0]),
-                            clamp(pixel_data[j + 1]),
-                            clamp(pixel_data[j + 2]),
-                            clamp(pixel_data[j + 3]));
+        _pixels[i]  = color_pack_f(clamp(pixel_data[j + 0]),
+                                   clamp(pixel_data[j + 1]),
+                                   clamp(pixel_data[j + 2]),
+                                   clamp(pixel_data[j + 3]));
     }
     update(graphics, _pixels.data(), width, height, offset_x, offset_y);
 }

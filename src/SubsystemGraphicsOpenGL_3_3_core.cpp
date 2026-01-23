@@ -35,8 +35,8 @@ namespace umfeld::subsystem {
         info.major_version        = 3;
         info.minor_version        = 3;
         info.profile              = SDL_GL_CONTEXT_PROFILE_CORE;
-        info.width                = width;
-        info.height               = height;
+        info.width                = (int)width;
+        info.height               = (int)height;
         info.depth_buffer_depth   = depth_buffer_depth;
         info.stencil_buffer_depth = stencil_buffer_depth;
         info.double_buffered      = double_buffered;
@@ -114,10 +114,10 @@ namespace umfeld::subsystem {
         console("--------------------------------");
 #endif
 
-        width  = _width;
-        height = _height;
+        width  = (float)_width;
+        height = (float)_height;
         g->resize(framebuffer_width, framebuffer_height);
-        g->pixelDensity(pixel_density);
+        g->pixelDensity((int)pixel_density);
         g->width  = width;
         g->height = height;
     }

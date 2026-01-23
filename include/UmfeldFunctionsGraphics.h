@@ -26,6 +26,20 @@
 
 namespace umfeld {
 
+    // Image
+
+    // ### Pixels
+
+    // blend()
+    // copy()
+    // filter()
+    uint32_t get(uint32_t x, uint32_t y);
+    void     loadPixels(bool update_logical_buffer = true);
+    // mask()
+    // pixels[]
+    void set(uint32_t x, uint32_t y, uint32_t c);
+    void updatePixels(bool update_logical_buffer = true);
+
     // ## Color
 
     // ### Creating & Reading
@@ -205,8 +219,6 @@ namespace umfeld {
     void     printProjection();
     void     lights();
     void     noLights();
-    void     loadPixels(bool update_logical_buffer = true);
-    void     updatePixels(bool update_logical_buffer = true);
 
     /* --- additional --- */
 

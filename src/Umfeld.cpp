@@ -522,7 +522,7 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
             return SDL_APP_FAILURE;
         }
     } else {
-        // NOTE conotrolled intialization of core subsystems ( i.e graphics, audio, events )
+        // NOTE controlled intialization of core subsystems ( i.e graphics, audio, events )
         umfeld::console(umfeld::format_label("init subsystems"), "deferred initialization of client-side subsystems.");
         if (umfeld::subsystem_graphics != nullptr) {
             uint32_t subsystem_flags = 0;
@@ -688,7 +688,7 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
     for (const umfeld::Subsystem* subsystem: umfeld::subsystems) {
         if (subsystem != nullptr) {
             umfeld::console("    ",
-                            "(", umfeld::nf(subsystem->id, 2), ") ",
+                            "SUBSYS(", umfeld::nf(subsystem->id, 2), ") ",
                             subsystem->name() != nullptr ? subsystem->name() : "(unknown)");
         } else {
             umfeld::console("    ",

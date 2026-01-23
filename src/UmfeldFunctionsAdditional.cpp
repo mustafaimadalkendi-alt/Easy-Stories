@@ -87,6 +87,11 @@ namespace umfeld {
         return stream.str();
     }
 
+    static constexpr uint8_t REDxx_SHIFT = 0;
+    static constexpr uint8_t GREEN_SHIFT = 8;
+    static constexpr uint8_t BLUEx_SHIFT = 16;
+    static constexpr uint8_t ALPHA_SHIFT = 24;
+
     /**
      * assumes a normalized color range ( i.e [0...1] )
      * @param color
@@ -96,10 +101,10 @@ namespace umfeld {
      * @param a
      */
     void color_unpack_f(const color_t color, float& r, float& g, float& b, float& a) {
-        r = static_cast<float>(color >> 24 & 0xFF) / 255.0f;
-        g = static_cast<float>(color >> 16 & 0xFF) / 255.0f;
-        b = static_cast<float>(color >> 8 & 0xFF) / 255.0f;
-        a = static_cast<float>(color & 0xFF) / 255.0f;
+        a = static_cast<float>(color >> ALPHA_SHIFT & 0xFF) / 255.0f;
+        b = static_cast<float>(color >> BLUEx_SHIFT & 0xFF) / 255.0f;
+        g = static_cast<float>(color >> GREEN_SHIFT & 0xFF) / 255.0f;
+        r = static_cast<float>(color >> REDxx_SHIFT & 0xFF) / 255.0f;
     }
 
     /**
@@ -115,23 +120,59 @@ namespace umfeld {
         const uint32_t ig = static_cast<uint32_t>(g * 255.0f) & 0xFF;
         const uint32_t ib = static_cast<uint32_t>(b * 255.0f) & 0xFF;
         const uint32_t ia = static_cast<uint32_t>(a * 255.0f) & 0xFF;
-        return ir << 24 | ig << 16 | ib << 8 | ia;
+        return ia << ALPHA_SHIFT |
+               ib << BLUEx_SHIFT |
+               ig << GREEN_SHIFT |
+               ir << REDxx_SHIFT;
+    }
+    /**
+     * assumes a normalized color range ( i.e [0...1] )
+     * @param color
+     * @param r
+     * @param g
+     * @param b
+     * @param a
+     */
+    void color_unpack_i(const color_t color, uint8_t& r, uint8_t& g, uint8_t& b, uint8_t& a) {
+        a = color >> ALPHA_SHIFT & 0xFF;
+        b = color >> BLUEx_SHIFT & 0xFF;
+        g = color >> GREEN_SHIFT & 0xFF;
+        r = color >> REDxx_SHIFT & 0xFF;
+    }
+
+    /**
+     * assumes a normalized color range ( i.e [0...1] )
+     * @param r
+     * @param g
+     * @param b
+     * @param a
+     * @return
+     */
+    color_t color_pack_i(const uint8_t r, const uint8_t g, const uint8_t b, const uint8_t a) {
+        const uint32_t ir = static_cast<uint32_t>(r) & 0xFF;
+        const uint32_t ig = static_cast<uint32_t>(g) & 0xFF;
+        const uint32_t ib = static_cast<uint32_t>(b) & 0xFF;
+        const uint32_t ia = static_cast<uint32_t>(a) & 0xFF;
+        return ia << ALPHA_SHIFT |
+               ib << BLUEx_SHIFT |
+               ig << GREEN_SHIFT |
+               ir << REDxx_SHIFT;
     }
 
     float red_f(const color_t color) {
-        return static_cast<float>(color >> 24 & 0xFF) / 255.0f;
+        return static_cast<float>(color >> REDxx_SHIFT & 0xFF) / 255.0f;
     }
 
     float green_f(const color_t color) {
-        return static_cast<float>(color >> 16 & 0xFF) / 255.0f;
+        return static_cast<float>(color >> GREEN_SHIFT & 0xFF) / 255.0f;
     }
 
     float blue_f(const color_t color) {
-        return static_cast<float>(color >> 8 & 0xFF) / 255.0f;
+        return static_cast<float>(color >> BLUEx_SHIFT & 0xFF) / 255.0f;
     }
 
     float alpha_f(const color_t color) {
-        return static_cast<float>(color >> 0 & 0xFF) / 255.0f;
+        return static_cast<float>(color >> ALPHA_SHIFT & 0xFF) / 255.0f;
     }
 
     /**
@@ -270,7 +311,7 @@ namespace umfeld {
 #if defined(__APPLE__) || defined(__linux__)
         Dl_info info;
         // Get the address of a function within the library (can be any function)
-        if (dladdr((void*) &get_executable_location, &info)) {
+        if (dladdr(reinterpret_cast<const void*>(&get_executable_location), &info)) {
             const std::filesystem::path lib_path(info.dli_fname);                                // Full path to the library
             return lib_path.parent_path().string() + std::filesystem::path::preferred_separator; // Return the directory without the library name
         } else {
@@ -355,9 +396,9 @@ namespace umfeld {
         }
         enable_audio                     = true;
         audio_unit_info.input_device_id  = input_device_id;
-        audio_unit_info.input_channels   = input_channels;
+        audio_unit_info.input_channels   = static_cast<int8_t>(input_channels);
         audio_unit_info.output_device_id = output_device_id;
-        audio_unit_info.output_channels  = output_channels;
+        audio_unit_info.output_channels  = static_cast<int8_t>(output_channels);
         audio_unit_info.buffer_size      = buffer_size;
         audio_unit_info.sample_rate      = sample_rate;
         audio_unit_info.threaded         = threaded;
@@ -377,10 +418,10 @@ namespace umfeld {
         enable_audio                       = true;
         audio_unit_info.input_device_id    = AUDIO_DEVICE_FIND_BY_NAME;
         audio_unit_info.input_device_name  = input_device_name;
-        audio_unit_info.input_channels     = input_channels;
+        audio_unit_info.input_channels     = static_cast<int8_t>(input_channels);
         audio_unit_info.output_device_id   = AUDIO_DEVICE_FIND_BY_NAME;
         audio_unit_info.output_device_name = output_device_name;
-        audio_unit_info.output_channels    = output_channels;
+        audio_unit_info.output_channels    = static_cast<int8_t>(output_channels);
         audio_unit_info.buffer_size        = buffer_size;
         audio_unit_info.sample_rate        = sample_rate;
         audio_unit_info.threaded           = threaded;
@@ -575,6 +616,7 @@ namespace umfeld {
         float*                sample_buffer        = AudioFileReader::load(absolute_path, channels, sample_rate, length);
         static constexpr bool print_debug_messages = false;
         if (print_debug_messages) {
+            // ReSharper disable once CppDFAUnreachableCode
             console("LOADED SAMPLE INFO");
             console("channels         : ", channels);
             console("audio_sample_rate: ", sample_rate);

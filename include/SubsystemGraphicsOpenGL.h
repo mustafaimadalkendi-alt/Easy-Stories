@@ -133,6 +133,7 @@ namespace umfeld {
         /* display window */
 
         SDL_ShowWindow(window);
+        SDL_SyncWindow(window);
 
         /* initialize GLAD */
 // TODO maybe move to subsystem

@@ -109,6 +109,8 @@ namespace umfeld {
      */
     inline bool request_shutdown = false;
 
+    inline bool auto_flush_before_loadPixels = true;
+
     inline SubsystemGraphics*      subsystem_graphics   = nullptr;
     inline SubsystemAudio*         subsystem_audio      = nullptr;
     inline Subsystem*              subsystem_hid_events = nullptr;
@@ -143,7 +145,7 @@ namespace umfeld {
         if (subsystem != nullptr) {
             subsystems.push_back(subsystem);
             subsystem->id = subsystem_id;
-            console(format_label("added subsystem"), "(", nf(subsystem->id, 2), ") ", subsystem->name() != nullptr ? subsystem->name() : "(unknown)");
+            console(format_label("added subsystem"), "SUBSYS(", nf(subsystem->id, 2), ") ", subsystem->name() != nullptr ? subsystem->name() : "(unknown)");
             subsystem_id++;
         }
     }

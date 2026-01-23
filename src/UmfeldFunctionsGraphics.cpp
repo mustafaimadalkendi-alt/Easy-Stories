@@ -26,6 +26,167 @@
 
 namespace umfeld {
 
+    // Image
+
+    // ### Pixels
+
+    uint32_t get(const uint32_t x, const uint32_t y) {
+        if (g == nullptr) { return 0; }
+
+        if (g->displayDensity() > 1) {
+            if (pixels == nullptr) {
+                error_in_function("pixels is null, cannot get pixel.");
+                return 0;
+            }
+            const uint32_t c = pixels[y * static_cast<uint32_t>(width) + x];
+            return c;
+        }
+        return g->get(x, y);
+    }
+
+    void set(const uint32_t x, const uint32_t y, const uint32_t c) {
+        if (g == nullptr) { return; }
+
+        if (g->displayDensity() > 1) {
+            if (pixels == nullptr) {
+                error_in_function("pixels is null, cannot set pixel.");
+                return;
+            }
+            pixels[y * static_cast<uint32_t>(width) + x] = c;
+        } else {
+            g->set(x, y, c);
+        }
+    }
+
+    void loadPixels(const bool update_logical_buffer) {
+        if (g == nullptr) { return; }
+
+        if (g->pixels == nullptr || pixels == nullptr) {
+            error_in_function("pixels is null, cannot load pixels.");
+            return;
+        }
+
+        if (auto_flush_before_loadPixels) {
+            flush();
+        }
+
+        g->download_colorbuffer(g->pixels);
+
+        const int d      = g->displayDensity();
+        const int phys_w = static_cast<int>(width * static_cast<float>(d));
+
+        if (!update_logical_buffer || d <= 1) {
+            return;
+        }
+
+        // NOTE down-scale pixels from physical to logical size
+        //      `g->pixels` ( physical size (w*d*h*d) ) to `pixels` ( logical size (w*h) )
+
+        const int width_i  = static_cast<int>(width);
+        const int height_i = static_cast<int>(height);
+
+        if (update_logical_buffer) {
+            if (d == 2) {
+                for (int y = 0; y < height_i; ++y) {
+                    for (int x = 0; x < width_i; ++x) {
+                        const uint32_t* p  = &g->pixels[(y * 2) * phys_w + x * 2];
+                        const uint32_t  c0 = p[0];
+                        const uint32_t  c1 = p[1];
+                        const uint32_t  c2 = p[phys_w];
+                        const uint32_t  c3 = p[phys_w + 1];
+
+                        const uint32_t r = ((c0 >> 16) & 0xFF) + ((c1 >> 16) & 0xFF) +
+                                           ((c2 >> 16) & 0xFF) + ((c3 >> 16) & 0xFF);
+                        const uint32_t g_ = ((c0 >> 8) & 0xFF) + ((c1 >> 8) & 0xFF) +
+                                            ((c2 >> 8) & 0xFF) + ((c3 >> 8) & 0xFF);
+                        const uint32_t b = (c0 & 0xFF) + (c1 & 0xFF) +
+                                           (c2 & 0xFF) + (c3 & 0xFF);
+                        const uint32_t a = ((c0 >> 24) & 0xFF) + ((c1 >> 24) & 0xFF) +
+                                           ((c2 >> 24) & 0xFF) + ((c3 >> 24) & 0xFF);
+                        pixels[y * width_i + x] = ((a / 4) << 24) | ((r / 4) << 16) | ((g_ / 4) << 8) | (b / 4);
+                    }
+                }
+            } else if (d > 2) {
+                for (int y = 0; y < height_i; ++y) {
+                    for (int x = 0; x < width_i; ++x) {
+                        uint32_t r = 0, g_ = 0, b = 0, a = 0;
+
+                        const int base_y = y * d;
+                        const int base_x = x * d;
+
+                        for (int dy = 0; dy < d; ++dy) {
+                            const uint32_t* row = &g->pixels[(base_y + dy) * phys_w];
+                            for (int dx = 0; dx < d; ++dx) {
+                                const uint32_t color = row[base_x + dx];
+                                r += (color >> 16) & 0xFF;
+                                g_ += (color >> 8) & 0xFF;
+                                b += (color >> 0) & 0xFF;
+                                a += (color >> 24) & 0xFF;
+                            }
+                        }
+
+                        const int area = d * d;
+                        r /= area;
+                        g_ /= area;
+                        b /= area;
+                        a /= area;
+
+                        pixels[y * width_i + x] = (a << 24) | (r << 16) | (g_ << 8) | b;
+                    }
+                }
+            }
+        }
+    }
+
+    void updatePixels(const bool update_logical_buffer) {
+        if (g == nullptr) { return; }
+
+        if (g->pixels == nullptr || pixels == nullptr) {
+            error_in_function("pixels is null, cannot load pixels.");
+            return;
+        }
+
+        // NOTE up-scale pixels from logical to physical size
+        //      `pixels` ( logical size (w*h) ) to `g->pixels` ( physical size (w*d*h*d) )
+
+        const int d      = g->displayDensity();
+        const int phys_w = width * d;
+
+        if (update_logical_buffer) {
+            if (d == 2) {
+                const int width_i = static_cast<int>(width);
+                for (int y = 0; y < height; ++y) {
+                    const uint32_t* src_row   = &pixels[y * width_i];
+                    uint32_t*       dest_row0 = &g->pixels[(y * 2 + 0) * phys_w];
+                    uint32_t*       dest_row1 = &g->pixels[(y * 2 + 1) * phys_w];
+                    for (int x = 0; x < width; ++x) {
+                        const uint32_t c = src_row[x];
+                        const int      i = x * 2;
+                        dest_row0[i + 0] = c;
+                        dest_row0[i + 1] = c;
+                        dest_row1[i + 0] = c;
+                        dest_row1[i + 1] = c;
+                    }
+                }
+            } else if (d > 2) {
+                const int width_i = static_cast<int>(width);
+                for (int y = 0; y < height; ++y) {
+                    const uint32_t* src_row = &pixels[y * width_i];
+                    for (int dy = 0; dy < d; ++dy) {
+                        uint32_t* dest_row = &g->pixels[(y * d + dy) * phys_w];
+                        for (int x = 0; x < width; ++x) {
+                            const uint32_t c = src_row[x];
+                            for (int dx = 0; dx < d; ++dx) {
+                                dest_row[x * d + dx] = c;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        g->upload_colorbuffer(g->pixels);
+    }
+
     // ## Color
 
     // ### Creating & Reading
@@ -97,7 +258,7 @@ namespace umfeld {
 
     color_t color_f(const float r, const float g, const float b, const float a) {
         if (umfeld::g == nullptr) { return color_pack_f(r, g, b, a); }
-        return umfeld::g->color_f(r, g, b, a);
+        return PGraphics::color_f(r, g, b, a);
     }
 
     color_t color_f(const float brightness, const float alpha) {
@@ -747,132 +908,6 @@ namespace umfeld {
         if (g == nullptr) { return; }
         g->texture_wrap(wrap);
     }
-
-    void loadPixels(const bool update_logical_buffer) {
-        if (g == nullptr) { return; }
-
-        if (g->pixels == nullptr || pixels == nullptr) {
-            error_in_function("pixels is null, cannot load pixels.");
-            return;
-        }
-
-        g->download_colorbuffer(g->pixels);
-
-        const int d      = g->displayDensity();
-        const int phys_w = width * d;
-
-        if (!update_logical_buffer || d <= 1) {
-            return;
-        }
-
-        // NOTE down-scale pixels from physical to logical size
-        //      `g->pixels` ( physical size (w*d*h*d) ) to `pixels` ( logical size (w*h) )
-
-        const int width_i  = static_cast<int>(width);
-        const int height_i = static_cast<int>(height);
-
-        if (update_logical_buffer) {
-            if (d == 2) {
-                for (int y = 0; y < height_i; ++y) {
-                    for (int x = 0; x < width_i; ++x) {
-                        const uint32_t* p  = &g->pixels[(y * 2) * phys_w + x * 2];
-                        const uint32_t  c0 = p[0];
-                        const uint32_t  c1 = p[1];
-                        const uint32_t  c2 = p[phys_w];
-                        const uint32_t  c3 = p[phys_w + 1];
-
-                        const uint32_t r = ((c0 >> 16) & 0xFF) + ((c1 >> 16) & 0xFF) +
-                                           ((c2 >> 16) & 0xFF) + ((c3 >> 16) & 0xFF);
-                        const uint32_t g_ = ((c0 >> 8) & 0xFF) + ((c1 >> 8) & 0xFF) +
-                                            ((c2 >> 8) & 0xFF) + ((c3 >> 8) & 0xFF);
-                        const uint32_t b = (c0 & 0xFF) + (c1 & 0xFF) +
-                                           (c2 & 0xFF) + (c3 & 0xFF);
-                        const uint32_t a = ((c0 >> 24) & 0xFF) + ((c1 >> 24) & 0xFF) +
-                                           ((c2 >> 24) & 0xFF) + ((c3 >> 24) & 0xFF);
-                        pixels[y * width_i + x] = ((a / 4) << 24) | ((r / 4) << 16) | ((g_ / 4) << 8) | (b / 4);
-                    }
-                }
-            } else if (d > 2) {
-                for (int y = 0; y < height_i; ++y) {
-                    for (int x = 0; x < width_i; ++x) {
-                        uint32_t r = 0, g_ = 0, b = 0, a = 0;
-
-                        const int base_y = y * d;
-                        const int base_x = x * d;
-
-                        for (int dy = 0; dy < d; ++dy) {
-                            const uint32_t* row = &g->pixels[(base_y + dy) * phys_w];
-                            for (int dx = 0; dx < d; ++dx) {
-                                const uint32_t color = row[base_x + dx];
-                                r += (color >> 16) & 0xFF;
-                                g_ += (color >> 8) & 0xFF;
-                                b += (color >> 0) & 0xFF;
-                                a += (color >> 24) & 0xFF;
-                            }
-                        }
-
-                        const int area = d * d;
-                        r /= area;
-                        g_ /= area;
-                        b /= area;
-                        a /= area;
-
-                        pixels[y * width_i + x] = (a << 24) | (r << 16) | (g_ << 8) | b;
-                    }
-                }
-            }
-        }
-    }
-
-    void updatePixels(const bool update_logical_buffer) {
-        if (g == nullptr) { return; }
-
-        if (g->pixels == nullptr || pixels == nullptr) {
-            error_in_function("pixels is null, cannot load pixels.");
-            return;
-        }
-
-        // NOTE up-scale pixels from logical to physical size
-        //      `pixels` ( logical size (w*h) ) to `g->pixels` ( physical size (w*d*h*d) )
-
-        const int d      = g->displayDensity();
-        const int phys_w = width * d;
-
-        if (update_logical_buffer) {
-            if (d == 2) {
-                const int width_i = static_cast<int>(width);
-                for (int y = 0; y < height; ++y) {
-                    const uint32_t* src_row   = &pixels[y * width_i];
-                    uint32_t*       dest_row0 = &g->pixels[(y * 2 + 0) * phys_w];
-                    uint32_t*       dest_row1 = &g->pixels[(y * 2 + 1) * phys_w];
-                    for (int x = 0; x < width; ++x) {
-                        const uint32_t c = src_row[x];
-                        const int      i = x * 2;
-                        dest_row0[i + 0] = c;
-                        dest_row0[i + 1] = c;
-                        dest_row1[i + 0] = c;
-                        dest_row1[i + 1] = c;
-                    }
-                }
-            } else if (d > 2) {
-                const int width_i = static_cast<int>(width);
-                for (int y = 0; y < height; ++y) {
-                    const uint32_t* src_row = &pixels[y * width_i];
-                    for (int dy = 0; dy < d; ++dy) {
-                        uint32_t* dest_row = &g->pixels[(y * d + dy) * phys_w];
-                        for (int x = 0; x < width; ++x) {
-                            const uint32_t c = src_row[x];
-                            for (int dx = 0; dx < d; ++dx) {
-                                dest_row[x * d + dx] = c;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        g->upload_colorbuffer(g->pixels);
-    }
-
 
     static void draw_glyph(const int ox, const int oy, const int pixel_size, const uint8_t rows[7]) {
         for (int r = 0; r < 7; r++) {
