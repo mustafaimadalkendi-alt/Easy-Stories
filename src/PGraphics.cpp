@@ -182,20 +182,18 @@ float PGraphics::red(const color_t color) const {
 }
 
 float PGraphics::hue(const uint32_t color) const {
-    const float r = static_cast<float>((color & 0xFF000000) >> 24) / 255.0f;
-    const float g = static_cast<float>((color & 0x00FF0000) >> 16) / 255.0f;
-    const float b = static_cast<float>((color & 0x0000FF00) >> 8) / 255.0f;
-    float       h, s, v;
+    float r, g, b, a;
+    color_unpack_f(color, r, g, b, a);
+    float h, s, v;
     rgb_to_hsb_f(r, g, b, h, s, v);
     h = map(h, 0.0, 1.0, 0.0, color_mode_state.range.r);
     return h;
 }
 
 float PGraphics::saturation(const uint32_t color) const {
-    const float r = static_cast<float>((color & 0xFF000000) >> 24) / 255.0f;
-    const float g = static_cast<float>((color & 0x00FF0000) >> 16) / 255.0f;
-    const float b = static_cast<float>((color & 0x0000FF00) >> 8) / 255.0f;
-    float       h, s, v;
+    float r, g, b, a;
+    color_unpack_f(color, r, g, b, a);
+    float h, s, v;
     rgb_to_hsb_f(r, g, b, h, s, v);
     s = map(s, 0.0, 1.0, 0.0, color_mode_state.range.g);
     return s;
@@ -203,10 +201,9 @@ float PGraphics::saturation(const uint32_t color) const {
 
 
 float PGraphics::brightness(const uint32_t color) const {
-    const float r = static_cast<float>((color & 0xFF000000) >> 24) / 255.0f;
-    const float g = static_cast<float>((color & 0x00FF0000) >> 16) / 255.0f;
-    const float b = static_cast<float>((color & 0x0000FF00) >> 8) / 255.0f;
-    float       h, s, v;
+    float r, g, b, a;
+    color_unpack_f(color, r, g, b, a);
+    float h, s, v;
     rgb_to_hsb_f(r, g, b, h, s, v);
     v = map(v, 0.0, 1.0, 0.0, color_mode_state.range.b);
     return v;

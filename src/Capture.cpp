@@ -18,6 +18,7 @@
  */
 
 #include "Capture.h"
+#include "Umfeld.h"
 
 #if defined(ENABLE_CAPTURE) && !defined(DISABLE_GRAPHICS) && !defined(DISABLE_VIDEO)
 #ifdef __cplusplus
@@ -519,7 +520,7 @@ namespace umfeld {
 #endif
 
         if (!inputFormat) {
-            std::cerr << "Input channels not found" << std::endl;
+            umfeld::error( "Input channels not found");
             return devices;
         }
 
