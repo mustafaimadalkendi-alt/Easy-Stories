@@ -1084,8 +1084,8 @@ void PGraphicsOpenGL_3::download_colorbuffer(uint32_t* pixels) {
 
 void PGraphicsOpenGL_3::OGL3_flip_pixel_buffer(uint32_t* pixels) {
     const int d      = displayDensity();
-    const int phys_w = width * d;
-    const int phys_h = height * d;
+    const int phys_w = static_cast<int>(width) * d;
+    const int phys_h = static_cast<int>(height) * d;
 // #define MORE_COMPATIBLE_FLIP_PIXEL_BUFFER
 #ifdef MORE_COMPATIBLE_FLIP_PIXEL_BUFFER
     const auto tmp = new uint32_t[phys_w * phys_h];

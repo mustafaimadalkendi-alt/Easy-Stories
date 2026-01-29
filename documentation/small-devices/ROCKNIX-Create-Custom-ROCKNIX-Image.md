@@ -26,17 +26,18 @@ make docker-H700
 make docker-RK3326
 ```
 
-@note(2025-12-04, "building a clean image did not work on macOS ( on apple silicon ) with docker. build fails with *weird* docker issues likely related to the emulation layer." ). these commands were used:
-
-```sh
-cd $HOME/Documents/dev/rocknix
-git clone https://github.com/ROCKNIX/distribution.git
-cd distribution
-make docker-image-build
-export TMPDIR=/tmp # fixes tmp dir issue on macOS
-make docker-H700
-make docker-RK3326
-```
+> [!NOTE] Building with Docker on macOS is Broken
+> @date(2025-12-04) building a clean image did not work on macOS ( on apple silicon ) with docker. build fails with *weird* docker issues likely related to the emulation layer. these commands were used:
+> 
+> ```sh
+> cd $HOME/Documents/dev/rocknix
+> git clone https://github.com/ROCKNIX/distribution.git
+> cd distribution
+> make docker-image-build
+> export TMPDIR=/tmp # fixes tmp dir issue on macOS
+> make docker-H700
+> make docker-RK3326
+> ```
 
 ## add packages to ROCKNIX
 
@@ -52,7 +53,7 @@ after a distribution build ran through cleanly packages can be added. according 
 
 ```sh
 export ROCKNIX_PATH=/mnt/rocknix/distribution
-export SDL_PKG_VERSION="3.2.28" # also needed for sources and in `package.mk`
+export SDL_PKG_VERSION="3.4.0" # also needed for sources and in `package.mk`
 ```
 
 #### 2. add sources
@@ -342,88 +343,89 @@ cp $IMAGE_PATH/device_trees/sun50i-h700-anbernic-rg40xx-v.dtb $IMAGE_PATH/dtb.im
 ```
 
 ---
+==@TOOD(UPDATE configuration)==
 
 ## appendix: configurations
 
 ### ROCKNIX Configuration
 
 ```
- =================================================================================
- Configuration for ROCKNIX (community)
- =================================================================================
+=================================================================================
+Configuration for ROCKNIX (community)
+=================================================================================
 
- Buildsystem configuration:
- ======================================================
- - CPU:					 cortex-a53
- - Kernel Architecture:			 arm64
- - Userland Architecture:		 arm
- - FLOAT:				 hard
- - FPU:					 crypto-neon-fp-armv8
- - CPU features:			 32bit neon
- - LTO (Link Time Optimization) support: yes
- - GOLD (Google Linker) Support:	 yes
- - MOLD (Modern Linker) Support:
- - Default Linker:
- - Accelerated arm libc functions:
- - LLVM support:			 no
- - DEBUG:				 no
- - CFLAGS:				  -march=armv8-a+crc -mtune=cortex-a53 -mfloat-abi=hard -mfpu=crypto-neon-fp-armv8 -mabi=aapcs-linux -Wno-psabi -Wa,-mno-warn-deprecated -Wall -pipe
- - LDFLAGS:				 -march=armv8-a+crc -mtune=cortex-a53 -mfloat-abi=hard -mfpu=crypto-neon-fp-armv8 -Wl,--as-needed
- - Local Ccache:			 no
- - CONFIG_SHELL:			 /bin/dash
+Buildsystem configuration:
+======================================================
+- CPU:                                  cortex-a53
+- Kernel Architecture:                  arm64
+- Userland Architecture:                arm
+- FLOAT:                                hard
+- FPU:                                  crypto-neon-fp-armv8
+- CPU features:                         32bit neon
+- LTO (Link Time Optimization) support: yes
+- GOLD (Google Linker) Support:         yes
+- MOLD (Modern Linker) Support:
+- Default Linker:
+- Accelerated arm libc functions:
+- LLVM support:                         no
+- DEBUG:                                no
+- CFLAGS:                                -march=armv8-a+crc -mtune=cortex-a53 -mfloat-abi=hard -mfpu=crypto-neon-fp-armv8 -mabi=aapcs-linux -Wno-psabi -Wa,-mno-warn-deprecated -Wall -pipe
+- LDFLAGS:                              -march=armv8-a+crc -mtune=cortex-a53 -mfloat-abi=hard -mfpu=crypto-neon-fp-armv8 -Wl,--as-needed
+- Local Ccache:                         no
+- CONFIG_SHELL:                         /bin/dash
 
- Misc. hardware configuration:
- ======================================================
- - ALSA support:
- - Pulseaudio support:
- - Bluetooth support:			 yes
+Misc. hardware configuration:
+======================================================
+- ALSA support:
+- Pulseaudio support:
+- Bluetooth support:                    yes
 
- Image Filesystems:
- ======================================================
- - Flash Size (MiB): 			 2048
- - Storage Size (MiB): 			 32
- - SquashFS Compression Method: 	 lzo
+Image Filesystems:
+======================================================
+- Flash Size (MiB):                     2048
+- Storage Size (MiB):                   32
+- SquashFS Compression Method:          lzo
 
- Misc. Filesystems:
- ======================================================
- - Swap Support:			 yes
-   - Swapfile default size:
+Misc. Filesystems:
+======================================================
+- Swap Support:                         yes
+- Swapfile default size:
 
- Network service configuration:
- ======================================================
- - Avahi (Zeroconf) support:		 yes
- - NFS mounting support:		 yes
- - SAMBA mounting support:		 no
- - SAMBA server support:		 yes
- - SFTP server support:			 yes
- - OpenVPN support:			 no
- - WireGuard support:			 yes
+Network service configuration:
+======================================================
+- Avahi (Zeroconf) support:             yes
+- NFS mounting support:                 yes
+- SAMBA mounting support:               no
+- SAMBA server support:                 yes
+- SFTP server support:                  yes
+- OpenVPN support:                      no
+- WireGuard support:                    yes
 
- Graphic configuration:
- ======================================================
- - Graphic Drivers:			 panfrost
- - Display Server:			 wl
- - Window Manager / Compositor:		 swaywm-env
- - OpenGL (GLX) support (provider):	 yes (mesa)
- - OpenGL ES support (provider):	 yes (mesa)
- - Vulkan API support (provider):	 no
+Graphic configuration:
+======================================================
+- Graphic Drivers:                      panfrost
+- Display Server:                       wl
+- Window Manager / Compositor:          swaywm-env
+- OpenGL (GLX) support (provider):      yes (mesa)
+- OpenGL ES support (provider):         yes (mesa)
+- Vulkan API support (provider):        no
 
- Video Acceleration configuration:
- ======================================================
- - VA-API Support:			 no
- - VDPAU Support:			 no
+Video Acceleration configuration:
+======================================================
+- VA-API Support:                       no
+- VDPAU Support:                        no
 
- OS configuration:
- ======================================================
- - OEM Support:				 no
- - Default ROOT Password:		 rocknix
- - Bootloader:				 u-boot
- - UDevil support:			 yes
- - Installer support:			 no
+OS configuration:
+======================================================
+- OEM Support:                          no
+- Default ROOT Password:                rocknix
+- Bootloader:                           u-boot
+- UDevil support:                       yes
+- Installer support:                    no
 
- =================================================================================
- End Configuration for ROCKNIX
- =================================================================================
+=================================================================================
+End Configuration for ROCKNIX
+=================================================================================
 ```
 
 ### SDL Configuration

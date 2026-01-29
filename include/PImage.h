@@ -54,6 +54,7 @@ namespace umfeld {
 
         void updatePixels(PGraphics* graphics);
         void updatePixels(PGraphics* graphics, int x, int y, int w, int h);
+        void update();
         void update(PGraphics* graphics, const uint32_t* pixel_data);
         void update(PGraphics* graphics, const uint32_t* pixel_data, int width, int height, int offset_x, int offset_y);
         void update_f(PGraphics* graphics, const float* pixel_data, int width, int height, int offset_x, int offset_y);

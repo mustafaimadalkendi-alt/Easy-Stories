@@ -286,10 +286,21 @@ void PImage::update_f(PGraphics*   graphics,
 }
 
 void PImage::update_full_internal(PGraphics* graphics) {
+    if (graphics == nullptr) {
+        return;
+    }
+    if (!pixels) {
+        error("pixel array not initialized");
+        return;
+    }
     graphics->upload_texture(this,
                              pixels,
                              static_cast<int>(width), static_cast<int>(height),
                              0, 0);
+}
+
+void PImage::update() {
+    update_full_internal(g);
 }
 
 void PImage::update(PGraphics* graphics, const uint32_t* pixel_data) {
