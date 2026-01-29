@@ -18,12 +18,12 @@ the goal is to build a clean, distributable ROCKNIX image with docker for RK3326
 following instructions [Building ROCKNIX locally](https://rocknix.org/contribute/build/) ( with docker already installed ):
 
 ```sh
+export ROCKNIX_PATH=/mnt/rocknix/distribution # used later
 cd /mnt/rocknix/
 git clone https://github.com/ROCKNIX/distribution.git
 cd distribution
 make docker-image-build 
-make docker-H700
-make docker-RK3326
+make docker-H700 # or make docker-RK3326
 ```
 
 > [!NOTE] Building with Docker on macOS is Broken
@@ -35,8 +35,7 @@ make docker-RK3326
 > cd distribution
 > make docker-image-build
 > export TMPDIR=/tmp # fixes tmp dir issue on macOS
-> make docker-H700
-> make docker-RK3326
+> make docker-H700 # or make docker-RK3326
 > ```
 
 ## add packages to ROCKNIX
@@ -75,9 +74,7 @@ mkdir -p $ROCKNIX_PATH/projects/ROCKNIX/packages/graphics/SDL3
 #### 4. add `package.mk` to package folder with configuration
 
 ```sh
-nano $ROCKNIX_PATH/projects/ROCKNIX/packages/graphics/SDL3/package.mk
-# or maybe later like this:
-cat \<<EOF > $ROCKNIX_PATH/projects/ROCKNIX/packages/graphics/SDL3/package.mk
+cat <<EOF > $ROCKNIX_PATH/projects/ROCKNIX/packages/graphics/SDL3/package.mk
 # SPDX-License-Identifier: GPL-2.0
 # Copyright (C) 2018-present Team LibreELEC (https://libreelec.tv)
 
@@ -93,11 +90,13 @@ PKG_LONGDESC="Simple DirectMedia Layer is a cross-platform development library d
 PKG_SHORTDESC="Simple DirectMedia Layer is a cross-platform development library"
 #PKG_DEPENDS_HOST="toolchain:host distutilscross:host"
 PKG_TOOLCHAIN="cmake"
-PKG_CMAKE_OPTS_TARGET="-DSDL_SHARED=ON \
-                       -DSDL_STATIC=OFF \
-                       -DSDL_TESTS=OFF \
-                       -DSDL_INSTALL_TESTS=OFF \
-                       -DSDL_DISABLE_INSTALL_DOCS=ON"
+PKG_CMAKE_OPTS_TARGET=" \
+  -DSDL_SHARED=ON \
+  -DSDL_STATIC=OFF \
+  -DSDL_TESTS=OFF \
+  -DSDL_INSTALL_TESTS=OFF \
+  -DSDL_X11_XSCRNSAVER=OFF \
+"
 EOF
 ```
     
@@ -130,7 +129,7 @@ export ARCH=aarch64
 
 ### add PortAudio
 
-⚠️⚠️⚠️ NOTE `portaudio` was not added as 19.6.0 was already installed ⚠️⚠️⚠️
+⚠️⚠️⚠️ NOTE `portaudio` 19.7.0 was not added as 19.6.0 was already installed. maybe remove this section from the documentation ⚠️⚠️⚠️
 
 #### 1. Set paths + version
 
@@ -189,7 +188,7 @@ EOF
 
 #### 5. Add to virtual packages
 
-Add portaudio to the relevant virtual packages (like you did for SDL3):
+Add `portaudio` to the relevant virtual packages (like you did for SDL3):
 
 ```sh
 nano $ROCKNIX_PATH/projects/ROCKNIX/packages/virtual/arm/package.mk
@@ -260,10 +259,8 @@ PKG_LONGDESC="RtMidi provides a common API for realtime MIDI input/output across
 
 PKG_TOOLCHAIN="cmake"
 PKG_CMAKE_OPTS_TARGET="-DRTMIDI_BUILD_SHARED_LIBS=ON \
-                       -DRTMIDI_BUILD_STATIC_LIBS=OFF \
                        -DRTMIDI_API_ALSA=ON \
                        -DRTMIDI_API_JACK=OFF \
-                       -DRTMIDI_API_OSS=OFF \
                        -DRTMIDI_API_CORE=OFF \
                        -DRTMIDI_API_WINMM=OFF"
 EOF
@@ -298,8 +295,7 @@ export ARCH=aarch64
 
 ```sh
 cd $ROCKNIX_PATH
-make docker-H700 # or 
-make docker-RK3326
+make docker-H700 # or make docker-RK3326
 ```
 
 ## create ROCKNIX image
@@ -311,9 +307,9 @@ cd $ROCKNIX_PATH
 make docker-shell
 
 export PROJECT=ROCKNIX
-export DEVICE=H700 # or
-export DEVICE=RK3326
+export DEVICE=H700 # or export DEVICE=RK3326
 export ARCH=aarch64
+
 ./scripts/image mkimage
 ```
 
@@ -343,102 +339,103 @@ cp $IMAGE_PATH/device_trees/sun50i-h700-anbernic-rg40xx-v.dtb $IMAGE_PATH/dtb.im
 ```
 
 ---
-==@TOOD(UPDATE configuration)==
 
 ## appendix: configurations
 
 ### ROCKNIX Configuration
 
 ```
-=================================================================================
-Configuration for ROCKNIX (community)
-=================================================================================
+ =================================================================================
+ Configuration for ROCKNIX (community)
+ =================================================================================
 
-Buildsystem configuration:
-======================================================
-- CPU:                                  cortex-a53
-- Kernel Architecture:                  arm64
-- Userland Architecture:                arm
-- FLOAT:                                hard
-- FPU:                                  crypto-neon-fp-armv8
-- CPU features:                         32bit neon
-- LTO (Link Time Optimization) support: yes
-- GOLD (Google Linker) Support:         yes
-- MOLD (Modern Linker) Support:
-- Default Linker:
-- Accelerated arm libc functions:
-- LLVM support:                         no
-- DEBUG:                                no
-- CFLAGS:                                -march=armv8-a+crc -mtune=cortex-a53 -mfloat-abi=hard -mfpu=crypto-neon-fp-armv8 -mabi=aapcs-linux -Wno-psabi -Wa,-mno-warn-deprecated -Wall -pipe
-- LDFLAGS:                              -march=armv8-a+crc -mtune=cortex-a53 -mfloat-abi=hard -mfpu=crypto-neon-fp-armv8 -Wl,--as-needed
-- Local Ccache:                         no
-- CONFIG_SHELL:                         /bin/dash
+ Buildsystem configuration:
+ ======================================================
+ - CPU:                                  cortex-a53
+ - Kernel Architecture:                  arm64
+ - Userland Architecture:                arm
+ - FLOAT:                                hard
+ - FPU:                                  crypto-neon-fp-armv8
+ - CPU features:                         32bit neon
+ - LTO (Link Time Optimization) support: yes
+ - GOLD (Google Linker) Support:         yes
+ - MOLD (Modern Linker) Support:
+ - Default Linker:
+ - Accelerated arm libc functions:
+ - LLVM support:                         no
+ - DEBUG:                                no
+ - CFLAGS:                                -march=armv8-a+crc -mtune=cortex-a53 -mfloat-abi=hard -mfpu=crypto-neon-fp-armv8 -mabi=aapcs-linux -Wno-psabi -Wa,-mno-warn-deprecated -Wall -pipe
+ - LDFLAGS:                              -march=armv8-a+crc -mtune=cortex-a53 -mfloat-abi=hard -mfpu=crypto-neon-fp-armv8 -Wl,--as-needed
+ - Local Ccache:                         no
+ - CONFIG_SHELL:                         /bin/dash
 
-Misc. hardware configuration:
-======================================================
-- ALSA support:
-- Pulseaudio support:
-- Bluetooth support:                    yes
+ Misc. hardware configuration:
+ ======================================================
+ - ALSA support:
+ - Pulseaudio support:
+ - Bluetooth support:                    yes
 
-Image Filesystems:
-======================================================
-- Flash Size (MiB):                     2048
-- Storage Size (MiB):                   32
-- SquashFS Compression Method:          lzo
+ Image Filesystems:
+ ======================================================
+ - Flash Size (MiB):                     2048
+ - Storage Size (MiB):                   32
+ - SquashFS Compression Method:          lzo
 
-Misc. Filesystems:
-======================================================
-- Swap Support:                         yes
-- Swapfile default size:
+ Misc. Filesystems:
+ ======================================================
+ - Swap Support:                         yes
+   - Swapfile default size:
 
-Network service configuration:
-======================================================
-- Avahi (Zeroconf) support:             yes
-- NFS mounting support:                 yes
-- SAMBA mounting support:               no
-- SAMBA server support:                 yes
-- SFTP server support:                  yes
-- OpenVPN support:                      no
-- WireGuard support:                    yes
+ Network service configuration:
+ ======================================================
+ - Avahi (Zeroconf) support:             yes
+ - NFS mounting support:                 yes
+ - SAMBA mounting support:               no
+ - SAMBA server support:                 yes
+ - SFTP server support:                  yes
+ - OpenVPN support:                      no
+ - WireGuard support:                    yes
 
-Graphic configuration:
-======================================================
-- Graphic Drivers:                      panfrost
-- Display Server:                       wl
-- Window Manager / Compositor:          swaywm-env
-- OpenGL (GLX) support (provider):      yes (mesa)
-- OpenGL ES support (provider):         yes (mesa)
-- Vulkan API support (provider):        no
+ Graphic configuration:
+ ======================================================
+ - Graphic Drivers:                      panfrost
+ - Display Server:                       wl
+ - Window Manager / Compositor:          swaywm-env
+ - OpenGL (GLX) support (provider):      yes (mesa)
+ - OpenGL ES support (provider):         yes (mesa)
+ - Vulkan API support (provider):        no
 
-Video Acceleration configuration:
-======================================================
-- VA-API Support:                       no
-- VDPAU Support:                        no
+ Video Acceleration configuration:
+ ======================================================
+ - VA-API Support:                       no
+ - VDPAU Support:                        no
 
-OS configuration:
-======================================================
-- OEM Support:                          no
-- Default ROOT Password:                rocknix
-- Bootloader:                           u-boot
-- UDevil support:                       yes
-- Installer support:                    no
+ OS configuration:
+ ======================================================
+ - OEM Support:                          no
+ - Default ROOT Password:                rocknix
+ - Bootloader:                           u-boot
+ - UDevil support:                       yes
+ - Installer support:                    no
 
-=================================================================================
-End Configuration for ROCKNIX
-=================================================================================
+ =================================================================================
+ End Configuration for ROCKNIX
+ =================================================================================
 ```
 
 ### SDL Configuration
 
+generated by `make docker-H700` ( `./scripts/image mkimage` produces as slightly different result )
+
 ```
 -- SDL3 was configured with the following options:
--- 
+--
 -- Platform: Linux-1
 -- 64-bit:   TRUE
 -- Compiler: /mnt/rocknix/distribution/build.ROCKNIX-H700.aarch64/toolchain/bin/aarch64-rocknix-linux-gnu-gcc
--- Revision: SDL-release-3.2.28-0-g7f3ae3d57
--- Vendor:   
--- 
+-- Revision: SDL-release-3.4.0-0-ga962f40bb
+-- Vendor:
+--
 -- Subsystems:
 --   Audio:    ON
 --   Video:    ON
@@ -451,7 +448,8 @@ End Configuration for ROCKNIX
 --   Power:    ON
 --   Sensor:   ON
 --   Dialog:   ON
--- 
+--   Tray:     ON
+--
 -- Options:
 --   SDL_ALSA                    (Wanted: ON): ON
 --   SDL_ALSA_SHARED             (Wanted: ON): OFF
@@ -472,14 +470,16 @@ End Configuration for ROCKNIX
 --   SDL_DEPS_SHARED             (Wanted: ON): OFF
 --   SDL_DIRECTX                 (Wanted: OFF): OFF
 --   SDL_DISKAUDIO               (Wanted: ON): ON
+--   SDL_DLOPEN_NOTES            (Wanted: ON): OFF
 --   SDL_DUMMYAUDIO              (Wanted: ON): ON
 --   SDL_DUMMYCAMERA             (Wanted: ON): ON
 --   SDL_DUMMYVIDEO              (Wanted: ON): ON
 --   SDL_EXAMPLES                (Wanted: OFF): OFF
 --   SDL_EXAMPLES_LINK_SHARED    (Wanted: ON): OFF
 --   SDL_FOREGROUNDING_SIGNAL    (Wanted: OFF): OFF
+--   SDL_FRIBIDI                 (Wanted: ON): ON
+--   SDL_FRIBIDI_SHARED          (Wanted: ON): ON
 --   SDL_GCC_ATOMICS             (Wanted: ON): ON
---   SDL_GPU_DXVK                (Wanted: OFF): OFF
 --   SDL_HIDAPI                  (Wanted: ON): ON
 --   SDL_HIDAPI_JOYSTICK         (Wanted: ON): ON
 --   SDL_HIDAPI_LIBUSB           (Wanted: ON): ON
@@ -494,6 +494,8 @@ End Configuration for ROCKNIX
 --   SDL_LASX                    (Wanted: OFF): OFF
 --   SDL_LIBC                    (Wanted: ON): ON
 --   SDL_LIBICONV                (Wanted: OFF): OFF
+--   SDL_LIBTHAI                 (Wanted: ON): ON
+--   SDL_LIBTHAI_SHARED          (Wanted: ON): ON
 --   SDL_LIBUDEV                 (Wanted: ON): ON
 --   SDL_LIBURING                (Wanted: ON): OFF
 --   SDL_LSX                     (Wanted: OFF): OFF
@@ -529,7 +531,7 @@ End Configuration for ROCKNIX
 --   SDL_SYSTEM_ICONV            (Wanted: ON): ON
 --   SDL_TESTS                   (Wanted: OFF): OFF
 --   SDL_TESTS_LINK_SHARED       (Wanted: ON): OFF
---   SDL_UNINSTALL               (Wanted: ON): OFF
+--   SDL_UNINSTALL               (Wanted: ON): ON
 --   SDL_VIRTUAL_JOYSTICK        (Wanted: ON): ON
 --   SDL_VIVANTE                 (Wanted: OFF): OFF
 --   SDL_VULKAN                  (Wanted: ON): ON
@@ -545,15 +547,12 @@ End Configuration for ROCKNIX
 --   SDL_X11_XFIXES              (Wanted: ON): ON
 --   SDL_X11_XINPUT              (Wanted: ON): ON
 --   SDL_X11_XRANDR              (Wanted: ON): ON
---   SDL_X11_XSCRNSAVER          (Wanted: ON): OFF
+--   SDL_X11_XSCRNSAVER          (Wanted: OFF): OFF
 --   SDL_X11_XSHAPE              (Wanted: ON): ON
 --   SDL_X11_XSYNC               (Wanted: ON): ON
+--   SDL_X11_XTEST               (Wanted: ON): ON
 --   SDL_XINPUT                  (Wanted: OFF): OFF
--- 
+--
 --  Build Shared Library: ON
 --  Build Static Library: OFF
--- 
--- If something was not detected, although the libraries
--- were installed, then make sure you have set the
--- CMAKE_C_FLAGS and CMAKE_PREFIX_PATH CMake variables correctly.
 ```

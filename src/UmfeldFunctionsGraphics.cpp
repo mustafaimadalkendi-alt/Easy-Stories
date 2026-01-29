@@ -815,7 +815,9 @@ namespace umfeld {
     }
 
     PShader* loadShader(const ShaderSource& shader_source) {
-        return loadShader(shader_source.vertex, shader_source.fragment, shader_source.geometry);
+        return loadShader(shader_source.get_vertex_source(),
+                          shader_source.get_fragment_source(),
+                          shader_source.get_geometry_source());
     }
 
     void resetShader() {

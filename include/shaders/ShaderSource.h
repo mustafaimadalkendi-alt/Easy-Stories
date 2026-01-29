@@ -61,14 +61,23 @@ namespace umfeld {
         const char* geometry;
 
         std::string get_vertex_source() const {
+            if (vertex == nullptr) {
+                return "";
+            }
             return get_versioned_source(vertex);
         }
 
         std::string get_fragment_source() const {
+            if (fragment == nullptr) {
+                return "";
+            }
             return get_versioned_source(fragment);
         }
 
-        std::string get_fragment_geometry() const {
+        std::string get_geometry_source() const {
+            if (geometry == nullptr) {
+                return "";
+            }
             return get_versioned_source(geometry);
         }
 
