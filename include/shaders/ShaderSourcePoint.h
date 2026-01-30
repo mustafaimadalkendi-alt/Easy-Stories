@@ -24,9 +24,9 @@
 namespace umfeld {
     inline ShaderSource shader_source_point{
         .vertex   = R"(
-layout(location = 0) in vec4 aPosition;
-layout(location = 1) in vec4 aNormal; // offset
-layout(location = 2) in vec4 aColor;
+layout(location = 0) in vec4 a_position;
+layout(location = 1) in vec4 a_normal; // offset
+layout(location = 2) in vec4 a_color;
 layout(location = 4) in uint a_transform_id;
 
 layout(std140) uniform Transforms {
@@ -51,9 +51,9 @@ void main() {
     }
     mat4 modelviewMatrix =  u_view_matrix * M;
     mat4 projectionMatrix = u_projection_matrix;
-    vec2 offset = aNormal.xy;
+    vec2 offset = a_normal.xy;
 
-    vec4 pos = modelviewMatrix * aPosition;
+    vec4 pos = modelviewMatrix * a_position;
     vec4 clip = projectionMatrix * pos;
 
     // Perspective ---
@@ -72,7 +72,7 @@ void main() {
     gl_Position.xy = clip.xy + offset.xy * mix(noPerspScale, perspScale, float(u_perspective > 0));
     gl_Position.zw = clip.zw;
 
-    v_color = aColor;
+    v_color = a_color;
 }
         )",
         .fragment = R"(

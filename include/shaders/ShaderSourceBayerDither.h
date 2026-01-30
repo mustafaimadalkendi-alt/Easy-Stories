@@ -24,10 +24,10 @@
 namespace umfeld {
     inline ShaderSource shader_source_bayer_dither{
         .vertex   = R"(
-layout(location = 0) in vec4 aPosition;
-layout(location = 1) in vec4 aNormal;
-layout(location = 2) in vec4 aColor;
-layout(location = 3) in vec3 aTexCoord;
+layout(location = 0) in vec4 a_position;
+layout(location = 1) in vec4 a_normal;
+layout(location = 2) in vec4 a_color;
+layout(location = 3) in vec3 a_tex_coord;
 layout(location = 4) in uint a_transform_id;
 
 layout(std140) uniform Transforms {
@@ -49,9 +49,9 @@ void main() {
     } else {
         M = uModel[a_transform_id - 1u];
     }
-    gl_Position = u_projection_matrix * u_view_matrix * M * aPosition;
-    vColor      = aColor;
-    vTexCoord   = aTexCoord.xy;
+    gl_Position = u_projection_matrix * u_view_matrix * M * a_position;
+    vColor      = a_color;
+    vTexCoord   = a_tex_coord.xy;
 }
         )",
         .fragment = R"(

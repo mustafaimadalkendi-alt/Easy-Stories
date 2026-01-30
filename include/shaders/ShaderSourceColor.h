@@ -24,12 +24,12 @@
 namespace umfeld {
     inline ShaderSource shader_source_color{
         .vertex   = R"(
-layout(location = 0) in vec4 aPosition;
-layout(location = 1) in vec4 aNormal;
-layout(location = 2) in vec4 aColor;
-layout(location = 3) in vec3 aTexCoord;
+layout(location = 0) in vec4 a_position;
+layout(location = 1) in vec4 a_normal;
+layout(location = 2) in vec4 a_color;
+layout(location = 3) in vec3 a_tex_coord;
 layout(location = 4) in uint a_transform_id;
-layout(location = 5) in uint aUserdata;
+layout(location = 5) in uint a_user_data;
 
 layout(std140) uniform Transforms {
     mat4 uModel[256];
@@ -47,8 +47,8 @@ void main() {
     } else {
         M = uModel[a_transform_id - 1u];
     }
-    gl_Position = u_view_projection_matrix * M * aPosition;
-    v_color = aColor;
+    gl_Position = u_view_projection_matrix * M * a_position;
+    v_color = a_color;
 }
         )",
         .fragment = R"(

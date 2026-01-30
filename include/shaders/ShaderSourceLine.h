@@ -24,9 +24,9 @@
 namespace umfeld {
     inline ShaderSource shader_source_line{
         .vertex   = R"(
-layout(location = 0) in vec4 aPosition;
-layout(location = 1) in vec4 aNormal;
-layout(location = 2) in vec4 aColor;
+layout(location = 0) in vec4 a_position;
+layout(location = 1) in vec4 a_normal;
+layout(location = 2) in vec4 a_color;
 layout(location = 4) in uint a_transform_id;
 
 layout(std140) uniform Transforms {
@@ -52,9 +52,9 @@ void main() {
     }
     mat4 modelviewMatrix =  u_view_matrix * M;
     mat4 projectionMatrix = u_projection_matrix;
-    vec4 direction = aNormal;
-    vec4 posp = modelviewMatrix * aPosition;
-    vec4 posq = modelviewMatrix * (aPosition + vec4(direction.xyz, 0));
+    vec4 direction = a_normal;
+    vec4 posp = modelviewMatrix * a_position;
+    vec4 posq = modelviewMatrix * (a_position + vec4(direction.xyz, 0));
 
     // Moving vertices slightly toward the camera
     // to avoid depth-fighting with the fill triangles.
@@ -113,7 +113,7 @@ void main() {
     gl_Position.xy = p.xy + offset.xy * mix(noPerspScale, perspScale, float(u_perspective > 0));
     gl_Position.zw = p.zw;
 
-    v_color = aColor;
+    v_color = a_color;
 }
         )",
         .fragment = R"(

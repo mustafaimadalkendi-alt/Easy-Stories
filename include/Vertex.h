@@ -38,12 +38,6 @@ namespace umfeld {
         static constexpr int  ATTRIBUTE_SIZE_TEXCOORD         = 3;
         static constexpr int  ATTRIBUTE_SIZE_TRANSFORM_ID     = 1;
         static constexpr int  ATTRIBUTE_SIZE_USERDATA         = 1;
-        static constexpr auto ATTRIBUTE_NAME_POSITION         = "aPosition";
-        static constexpr auto ATTRIBUTE_NAME_NORMAL           = "aNormal";
-        static constexpr auto ATTRIBUTE_NAME_COLOR            = "aColor";
-        static constexpr auto ATTRIBUTE_NAME_TEXCOORD         = "aTexCoord";
-        static constexpr auto ATTRIBUTE_NAME_TRANSFORM_ID     = "a_transform_id";
-        static constexpr auto ATTRIBUTE_NAME_USERDATA         = "aUserdata";
         static inline auto    DEFAULT_POSITION                = glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
         static inline auto    DEFAULT_NORMAL                  = glm::vec4(0.0f, 0.0f, 0.0f, 0.0f);
         static inline auto    DEFAULT_COLOR                   = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);

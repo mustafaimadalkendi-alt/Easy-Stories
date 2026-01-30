@@ -44,14 +44,14 @@ namespace umfeld {
             INITIALIZED   = 0, // NOTE `0` is the first valid value
         };
 
-        Uniform u_model_matrix{.name = "u_model_matrix"};
-        Uniform u_projection_matrix{.name = "u_projection_matrix"};
-        Uniform u_view_matrix{.name = "u_view_matrix"};
-        Uniform u_view_projection_matrix{.name = "u_view_projection_matrix"};
-        Uniform u_texture_unit{.name = "u_texture_unit"};
-        Uniform u_viewport{.name = "u_viewport"};
-        Uniform u_perspective{.name = "u_perspective"};
-        Uniform u_scale{.name = "u_scale"};
+        Uniform u_model_matrix{.name = UNIFORM_NAME_MODEL_MATRIX};
+        Uniform u_projection_matrix{.name = UNIFORM_NAME_PROJECTION_MATRIX};
+        Uniform u_view_matrix{.name = UNIFORM_NAME_VIEW_MATRIX};
+        Uniform u_view_projection_matrix{.name = UNIFORM_NAME_VIEW_PROJECTION_MATRIX};
+        Uniform u_texture_unit{.name = UNIFORM_NAME_TEXTURE_UNIT};
+        Uniform u_viewport{.name = UNIFORM_NAME_VIEWPORT};
+        Uniform u_perspective{.name = UNIFORM_NAME_PERSPECTIVE};
+        Uniform u_scale{.name = UNIFORM_NAME_SCALE};
         Uniform ambient{.name = "ambient"}; /* lighting uniforms */
         Uniform specular{.name = "specular"};
         Uniform emissive{.name = "emissive"};

@@ -24,12 +24,12 @@
 namespace umfeld {
     inline ShaderSource shader_source_texture_lights{
         .vertex   = R"(
-layout(location = 0) in vec4 aPosition;
-layout(location = 1) in vec4 aNormal;
-layout(location = 2) in vec4 aColor;
-layout(location = 3) in vec3 aTexCoord;
+layout(location = 0) in vec4 a_position;
+layout(location = 1) in vec4 a_normal;
+layout(location = 2) in vec4 a_color;
+layout(location = 3) in vec3 a_tex_coord;
 layout(location = 4) in uint a_transform_id;
-layout(location = 5) in uint aUserdata;
+layout(location = 5) in uint a_user_data;
 
 layout(std140) uniform Transforms {
     mat4 uModel[256];
@@ -95,17 +95,17 @@ void main() {
         M = uModel[a_transform_id - 1u];
     }
     mat4 MV = u_view_matrix * M;
-    gl_Position = u_view_projection_matrix * M * aPosition;
+    gl_Position = u_view_projection_matrix * M * a_position;
 
     // TODO "normalMatrix as Transform" better get this from transform
     // mat3 normalMatrix = mat3(transpose(inverse(MV)));
     mat3 normalMatrix = mat3(MV);
-    vec3 n = normalMatrix * aNormal.xyz;
+    vec3 n = normalMatrix * a_normal.xyz;
     if (length(n) < 1e-6) {
-        n = aNormal.xyz;
+        n = a_normal.xyz;
     }
 
-    vec3 ecVertex = vec3(MV * aPosition);
+    vec3 ecVertex = vec3(MV * a_position);
     vec3 ecNormal = normalize(n);
     vec3 ecNormalInv = -ecNormal;
 
@@ -154,16 +154,16 @@ void main() {
     }
 
     vColor = vec4(totalAmbient, 0.0) * ambient +
-             vec4(totalFrontDiffuse, 1.0) * aColor +
+             vec4(totalFrontDiffuse, 1.0) * a_color +
              vec4(totalFrontSpecular, 0.0) * specular +
              vec4(emissive.rgb, 0.0);
 
     vBackColor = vec4(totalAmbient, 0.0) * ambient +
-                 vec4(totalBackDiffuse, 1.0) * aColor +
+                 vec4(totalBackDiffuse, 1.0) * a_color +
                  vec4(totalBackSpecular, 0.0) * specular +
                  vec4(emissive.rgb, 0.0);
 
-    vTexCoord = aTexCoord.xy;
+    vTexCoord = a_tex_coord.xy;
 }
         )",
         .fragment = R"(
