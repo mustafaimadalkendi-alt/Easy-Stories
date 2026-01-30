@@ -144,7 +144,7 @@ namespace umfeld {
         static uint16_t subsystem_id = 0;
         if (subsystem != nullptr) {
             subsystems.push_back(subsystem);
-            subsystem->id = subsystem_id;
+            subsystem->id = static_cast<int8_t>(subsystem_id);
             console(format_label("added subsystem"), "SUBSYS(", nf(subsystem->id, 2), ") ", subsystem->name() != nullptr ? subsystem->name() : "(unknown)");
             subsystem_id++;
         }

@@ -208,14 +208,14 @@ namespace umfeld {
         console(fl("render to offscreen"), g->render_to_offscreen ? "true" : "false");
         console(fl("framebuffer size"), framebuffer_width, " x ", framebuffer_height, " px");
         console(fl("graphics size"), width, " x ", height, " px");
-        console(fl("pixel_density"), pixel_density, (width != framebuffer_width) && (pixel_density <= 1) ? " "
+        console(fl("pixel_density"), pixel_density, (width != static_cast<float>(framebuffer_width)) && (pixel_density <= 1) ? " "
 #if UMFELD_DEBUG_PIXEL_DENSITY_FRAME_BUFFER
-                                                                                                           "( pixel_density and framebuffer size do not align )"
+                                                                                                                               "( pixel_density and framebuffer size do not align )"
 #else
-                                                                                                           ""
+                                                                                                                               ""
 #endif
-                                                                                                         : "");
-        g->pixelDensity(pixel_density); // NOTE setting pixel density from actual configuration
+                                                                                                                             : "");
+        g->pixelDensity(static_cast<int>(pixel_density)); // NOTE setting pixel density from actual configuration
 
         g->set_auto_generate_mipmap(false);
         g->init(nullptr, framebuffer_width, framebuffer_height);
