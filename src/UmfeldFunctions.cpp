@@ -52,31 +52,19 @@ namespace umfeld {
     using namespace std::chrono;
 
     color_t color_8(const uint8_t gray) {
-        return gray << 24 |
-               gray << 16 |
-               gray << 8 |
-               255;
+        return color_pack_i(gray, gray, gray, 255);
     }
 
     color_t color_8(const uint8_t gray, const uint8_t alpha) {
-        return gray << 24 |
-               gray << 16 |
-               gray << 8 |
-               alpha;
+        return color_pack_i(gray, gray, gray, alpha);
     }
 
     color_t color_8(const uint8_t r, const uint8_t g, const uint8_t b) {
-        return 255 << 24 |
-               b << 16 |
-               g << 8 |
-               r;
+        return color_pack_i(r, g, b, 255);
     }
 
     color_t color_8(const uint8_t r, const uint8_t g, const uint8_t b, const uint8_t a) {
-        return a << 24 |
-               b << 16 |
-               g << 8 |
-               r;
+        return color_pack_i(r, g, b, a);
     }
 
     float degrees(const float radians) {

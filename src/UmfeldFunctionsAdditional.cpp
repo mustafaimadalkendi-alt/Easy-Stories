@@ -87,10 +87,7 @@ namespace umfeld {
         return stream.str();
     }
 
-    static constexpr uint8_t REDxx_SHIFT = 0;
-    static constexpr uint8_t GREEN_SHIFT = 8;
-    static constexpr uint8_t BLUEx_SHIFT = 16;
-    static constexpr uint8_t ALPHA_SHIFT = 24;
+
 
     /**
      * assumes a normalized color range ( i.e [0...1] )

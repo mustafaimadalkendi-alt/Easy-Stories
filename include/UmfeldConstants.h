@@ -97,6 +97,10 @@ namespace umfeld {
     static constexpr auto     UNIFORM_NAME_VIEWPORT               = "u_viewport";
     static constexpr auto     UNIFORM_NAME_PERSPECTIVE            = "u_perspective";
     static constexpr auto     UNIFORM_NAME_SCALE                  = "u_scale";
+    static constexpr uint8_t  REDxx_SHIFT                         = 24;
+    static constexpr uint8_t  GREEN_SHIFT                         = 16;
+    static constexpr uint8_t  BLUEx_SHIFT                         = 8;
+    static constexpr uint8_t  ALPHA_SHIFT                         = 0;
 
     enum Location {
         RIGHT = SDL_SCANCODE_RIGHT,

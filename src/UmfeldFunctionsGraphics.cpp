@@ -76,40 +76,40 @@ namespace umfeld {
         const int phys_w = static_cast<int>(width * static_cast<float>(d));
 
         if (!update_logical_buffer || d <= 1) {
+            // NOTE no need to copy if d == 1 because `pixel[]` is a pointer to `g->pixels`
             return;
         }
 
+        // TODO this is brutally inefficient, need a better way
         // NOTE down-scale pixels from physical to logical size
         //      `g->pixels` ( physical size (w*d*h*d) ) to `pixels` ( logical size (w*h) )
-
-        const int width_i  = static_cast<int>(width);
-        const int height_i = static_cast<int>(height);
-
         if (update_logical_buffer) {
+            const int width_i  = static_cast<int>(width);
+            const int height_i = static_cast<int>(height);
             if (d == 2) {
                 for (int y = 0; y < height_i; ++y) {
                     for (int x = 0; x < width_i; ++x) {
-                        const uint32_t* p  = &g->pixels[(y * 2) * phys_w + x * 2];
+                        const uint32_t* p  = &g->pixels[y * 2 * phys_w + x * 2];
                         const uint32_t  c0 = p[0];
                         const uint32_t  c1 = p[1];
                         const uint32_t  c2 = p[phys_w];
                         const uint32_t  c3 = p[phys_w + 1];
 
-                        const uint32_t r = ((c0 >> 16) & 0xFF) + ((c1 >> 16) & 0xFF) +
-                                           ((c2 >> 16) & 0xFF) + ((c3 >> 16) & 0xFF);
-                        const uint32_t g_ = ((c0 >> 8) & 0xFF) + ((c1 >> 8) & 0xFF) +
-                                            ((c2 >> 8) & 0xFF) + ((c3 >> 8) & 0xFF);
+                        const uint32_t r = (c0 >> 16 & 0xFF) + (c1 >> 16 & 0xFF) +
+                                           (c2 >> 16 & 0xFF) + (c3 >> 16 & 0xFF);
+                        const uint32_t g_ = (c0 >> 8 & 0xFF) + (c1 >> 8 & 0xFF) +
+                                            (c2 >> 8 & 0xFF) + (c3 >> 8 & 0xFF);
                         const uint32_t b = (c0 & 0xFF) + (c1 & 0xFF) +
                                            (c2 & 0xFF) + (c3 & 0xFF);
-                        const uint32_t a = ((c0 >> 24) & 0xFF) + ((c1 >> 24) & 0xFF) +
-                                           ((c2 >> 24) & 0xFF) + ((c3 >> 24) & 0xFF);
-                        pixels[y * width_i + x] = ((a / 4) << 24) | ((r / 4) << 16) | ((g_ / 4) << 8) | (b / 4);
+                        const uint32_t a = (c0 >> 24 & 0xFF) + (c1 >> 24 & 0xFF) +
+                                           (c2 >> 24 & 0xFF) + (c3 >> 24 & 0xFF);
+                        pixels[y * width_i + x] = (a / 4) << 24 | (r / 4) << 16 | (g_ / 4) << 8 | b / 4;
                     }
                 }
             } else if (d > 2) {
                 for (int y = 0; y < height_i; ++y) {
                     for (int x = 0; x < width_i; ++x) {
-                        uint32_t r = 0, g_ = 0, b = 0, a = 0;
+                        uint32_t redxx = 0, green = 0, bluex = 0, alpha = 0;
 
                         const int base_y = y * d;
                         const int base_x = x * d;
@@ -118,20 +118,28 @@ namespace umfeld {
                             const uint32_t* row = &g->pixels[(base_y + dy) * phys_w];
                             for (int dx = 0; dx < d; ++dx) {
                                 const uint32_t color = row[base_x + dx];
-                                r += (color >> 16) & 0xFF;
-                                g_ += (color >> 8) & 0xFF;
-                                b += (color >> 0) & 0xFF;
-                                a += (color >> 24) & 0xFF;
+                                redxx += color >> REDxx_SHIFT & 0xFF;
+                                green += color >> GREEN_SHIFT & 0xFF;
+                                bluex += color >> BLUEx_SHIFT & 0xFF;
+                                alpha += color >> ALPHA_SHIFT & 0xFF;
                             }
                         }
 
                         const int area = d * d;
-                        r /= area;
-                        g_ /= area;
-                        b /= area;
-                        a /= area;
+                        redxx /= area;
+                        green /= area;
+                        bluex /= area;
+                        alpha /= area;
 
-                        pixels[y * width_i + x] = (a << 24) | (r << 16) | (g_ << 8) | b;
+                        redxx &= 0xFF;
+                        green &= 0xFF;
+                        bluex &= 0xFF;
+                        alpha &= 0xFF;
+
+                        pixels[y * width_i + x] = redxx << REDxx_SHIFT |
+                                                  green << GREEN_SHIFT |
+                                                  bluex << BLUEx_SHIFT |
+                                                  alpha << ALPHA_SHIFT;
                     }
                 }
             }
@@ -915,7 +923,7 @@ namespace umfeld {
         for (int r = 0; r < 7; r++) {
             const uint8_t m = rows[r];
             for (int c = 0; c < 5; c++) {
-                if (m & (1 << (4 - c))) {
+                if (m & 1 << (4 - c)) {
                     rect(ox + c * pixel_size, oy + r * pixel_size, pixel_size, pixel_size);
                 }
             }
