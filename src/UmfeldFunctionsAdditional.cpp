@@ -88,7 +88,6 @@ namespace umfeld {
     }
 
 
-
     /**
      * assumes a normalized color range ( i.e [0...1] )
      * @param color
@@ -99,9 +98,9 @@ namespace umfeld {
      */
     void color_unpack_f(const color_t color, float& r, float& g, float& b, float& a) {
         a = static_cast<float>(color >> ALPHA_SHIFT & 0xFF) / 255.0f;
-        b = static_cast<float>(color >> BLUEx_SHIFT & 0xFF) / 255.0f;
-        g = static_cast<float>(color >> GREEN_SHIFT & 0xFF) / 255.0f;
         r = static_cast<float>(color >> REDxx_SHIFT & 0xFF) / 255.0f;
+        g = static_cast<float>(color >> GREEN_SHIFT & 0xFF) / 255.0f;
+        b = static_cast<float>(color >> BLUEx_SHIFT & 0xFF) / 255.0f;
     }
 
     /**
@@ -117,13 +116,13 @@ namespace umfeld {
         const uint32_t ig = static_cast<uint32_t>(g * 255.0f) & 0xFF;
         const uint32_t ib = static_cast<uint32_t>(b * 255.0f) & 0xFF;
         const uint32_t ia = static_cast<uint32_t>(a * 255.0f) & 0xFF;
-        return ia << ALPHA_SHIFT |
-               ib << BLUEx_SHIFT |
+        return ir << REDxx_SHIFT |
                ig << GREEN_SHIFT |
-               ir << REDxx_SHIFT;
+               ib << BLUEx_SHIFT |
+               ia << ALPHA_SHIFT;
     }
     /**
-     * assumes a normalized color range ( i.e [0...1] )
+     * unpacks a color value into integer components ( i.e [0...255] )
      * @param color
      * @param r
      * @param g
@@ -132,13 +131,13 @@ namespace umfeld {
      */
     void color_unpack_i(const color_t color, uint8_t& r, uint8_t& g, uint8_t& b, uint8_t& a) {
         a = color >> ALPHA_SHIFT & 0xFF;
-        b = color >> BLUEx_SHIFT & 0xFF;
-        g = color >> GREEN_SHIFT & 0xFF;
         r = color >> REDxx_SHIFT & 0xFF;
+        g = color >> GREEN_SHIFT & 0xFF;
+        b = color >> BLUEx_SHIFT & 0xFF;
     }
 
     /**
-     * assumes a normalized color range ( i.e [0...1] )
+     * packs integer color components ( i.e [0...255] ) into a color value
      * @param r
      * @param g
      * @param b
@@ -150,10 +149,14 @@ namespace umfeld {
         const uint32_t ig = static_cast<uint32_t>(g) & 0xFF;
         const uint32_t ib = static_cast<uint32_t>(b) & 0xFF;
         const uint32_t ia = static_cast<uint32_t>(a) & 0xFF;
-        return ia << ALPHA_SHIFT |
-               ib << BLUEx_SHIFT |
+        return ir << REDxx_SHIFT |
                ig << GREEN_SHIFT |
-               ir << REDxx_SHIFT;
+               ib << BLUEx_SHIFT |
+               ia << ALPHA_SHIFT;
+    }
+
+    color_t color_pack_i(const uint8_t r, const uint8_t g, const uint8_t b) {
+        return color_pack_i(r, g, b, 255);
     }
 
     float red_f(const color_t color) {

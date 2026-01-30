@@ -176,8 +176,7 @@ PImage::PImage(const uint8_t* raw_byte_data, const uint32_t length) : width(0),
     int      _height             = 0;
     int      _channels           = 0;
     uint8_t* raw_pixel_byte_data = stbi_load_from_memory(raw_byte_data, static_cast<int>(length), &_width, &_height, &_channels, 0);
-    // console("creating image from raw image data: ", _width, "x", _height, " with ", _channels, " channels");
-    pixels = convert_bytes_to_pixels(_width, _height, _channels, raw_pixel_byte_data);
+    pixels                       = convert_bytes_to_pixels(_width, _height, _channels, raw_pixel_byte_data);
     PImage::init(pixels, _width, _height);
     stbi_image_free(raw_pixel_byte_data);
 }
@@ -220,27 +219,22 @@ uint32_t* PImage::convert_bytes_to_pixels(const int width, const int height, con
         error("unsupported image channels, defaulting to RGBA forcing 4 color channels. this might fail ...");
     }
 
-    // static int count = 0;
-    // count++;
-    // if (channels == 4) {
-    //     warning_in_function("channels == 4, width=", width, ", height=", height, " count=", count);
-    // } else if (channels == 3) {
-    //     warning_in_function("channels == 3, width=", width, ", height=", height, " count=", count);
-    // }
-
     const auto pixels = new uint32_t[width * height];
-    for (int i = 0; i < width * height; ++i) {
-        const int j = i * channels;
-        if (channels == 4) {
+    if (channels == 4) {
+        for (int i = 0; i < width * height; ++i) {
+            const int j = i * channels;
+            // NOTE RGBA order
             pixels[i] = color_pack_i(data[j + 0], data[j + 1], data[j + 2], data[j + 3]);
-        } else if (channels == 3) {
-            pixels[i] = color_pack_i(data[j + 0], data[j + 1], data[j + 2], 0xFF);
         }
+    } else if (channels == 3) {
+        for (int i = 0; i < width * height; ++i) {
+            const int j = i * channels;
+            // NOTE RGB order
+            pixels[i] = color_pack_i(data[j + 0], data[j + 1], data[j + 2]);
+        }
+    } else {
+        warning("unsupported image channels: ", channels, ". defaulting to 4 channels ( RGBA )");
     }
-
-    // if (channels == 3) {
-    //     warning_in_function_once("RGB was converted to RGBA and number of channels is changed to 4");
-    // }
 
     return pixels;
 }
