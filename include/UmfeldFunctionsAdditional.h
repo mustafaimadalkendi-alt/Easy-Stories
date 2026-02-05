@@ -34,6 +34,7 @@
 namespace umfeld {
     class PAudio;
     class PImage;
+    class PGraphics;
     struct AudioUnitInfo;
     class LibraryListener;
     struct Vertex;
@@ -71,10 +72,10 @@ namespace umfeld {
     int                      get_int_from_argument(const std::string& argument);
     std::string              get_string_from_argument(const std::string& argument);
     std::string              timestamp();
-    void                     audio(int  input_channels   = DEFAULT_INPUT_CHANNELS,
-                                   int  output_channels  = DEFAULT_OUTPUT_CHANNELS,
-                                   int  sample_rate      = DEFAULT_SAMPLE_RATE,
-                                   int  buffer_size      = DEFAULT_AUDIO_BUFFER_SIZE,
+    void                     audio(int  input_channels   = static_cast<uint8_t>(DEFAULT_INPUT_CHANNELS),
+                                   int  output_channels  = static_cast<uint8_t>(DEFAULT_OUTPUT_CHANNELS),
+                                   int  sample_rate      = static_cast<int>(DEFAULT_SAMPLE_RATE),
+                                   int  buffer_size      = static_cast<int>(DEFAULT_AUDIO_BUFFER_SIZE),
                                    int  input_device_id  = DEFAULT_AUDIO_DEVICE,
                                    int  output_device_id = DEFAULT_AUDIO_DEVICE,
                                    bool threaded         = DEFAULT_AUDIO_RUN_IN_THREAD);
@@ -106,6 +107,7 @@ namespace umfeld {
     void                     saveImage(const PImage* image, const std::string& filename);
     PAudio*                  createAudio(const AudioUnitInfo* device_info);
     void                     profile(Profile profile_name);
+    void                     profile(Profile profile_name, PGraphics* pg);
 
     /* --- utilities --- */
 
@@ -126,7 +128,7 @@ namespace umfeld {
     /* --- templated functions --- */
 
     template<typename T>
-    static auto to_printable(const T& value) -> typename std::conditional<std::is_same<T, uint8_t>::value, int, const T&>::type {
+    static auto to_printable(const T& value) -> std::conditional_t<std::is_same_v<T, uint8_t>, int, const T&> {
         if constexpr (std::is_same_v<T, uint8_t>) {
             return static_cast<int>(value);
         } else {

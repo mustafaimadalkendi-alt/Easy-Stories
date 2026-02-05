@@ -258,7 +258,7 @@ color_t PGraphics::lerpColor(const color_t c1, const color_t c2, float amt) {
 // ### Setting
 
 void PGraphics::background(const float gray) {
-    background(gray, gray, gray, 1.0);
+    background(gray, gray, gray, color_mode_state.range.a);
 }
 
 void PGraphics::background(const float gray, const float alpha) {

@@ -34,24 +34,33 @@
 #include "audio/Sampler.h"
 
 namespace umfeld {
+    void profile(const Profile profile_name, PGraphics* pg) {
+        if (pg == nullptr) {
+            return;
+        }
+        switch (profile_name) {
+            case PROFILE_2D: {
+                pg->set_render_mode(RENDER_MODE_SORTED_BY_SUBMISSION_ORDER);
+                pg->set_stroke_render_mode(STROKE_RENDER_MODE_TRIANGULATE_2D);
+                pg->set_point_render_mode(POINT_RENDER_MODE_TRIANGULATE);
+                hint(ENABLE_SMOOTH_LINES);
+            } break;
+            case PROFILE_3D: {
+                pg->set_render_mode(RENDER_MODE_SORTED_BY_Z_ORDER);
+                // pg->set_stroke_render_mode(STROKE_RENDER_MODE_NATIVE);
+                pg->set_stroke_render_mode(STROKE_RENDER_MODE_LINE_SHADER);
+                pg->set_point_render_mode(POINT_RENDER_MODE_NATIVE);
+            } break;
+        }
+    }
+
     void profile(const Profile profile_name) {
         if (g == nullptr) {
             warning_in_function_once("use 'profile' only in 'setup()' or 'draw()' ( not in 'settings()' ).");
             return;
         }
-        switch (profile_name) {
-            case PROFILE_2D: {
-                g->set_render_mode(RENDER_MODE_SORTED_BY_SUBMISSION_ORDER);
-                g->set_stroke_render_mode(STROKE_RENDER_MODE_TRIANGULATE_2D);
-                g->set_point_render_mode(POINT_RENDER_MODE_TRIANGULATE);
-                hint(ENABLE_SMOOTH_LINES);
-            } break;
-            case PROFILE_3D: {
-                g->set_render_mode(RENDER_MODE_SORTED_BY_Z_ORDER);
-                // g->set_stroke_render_mode(STROKE_RENDER_MODE_NATIVE);
-                g->set_stroke_render_mode(STROKE_RENDER_MODE_LINE_SHADER);
-                g->set_point_render_mode(POINT_RENDER_MODE_NATIVE);
-            } break;
+        if (profile_name == PROFILE_2D || profile_name == PROFILE_3D) {
+            profile(profile_name, g);
         }
     }
 
