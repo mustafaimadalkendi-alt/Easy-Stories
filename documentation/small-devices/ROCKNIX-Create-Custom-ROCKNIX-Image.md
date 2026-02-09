@@ -6,6 +6,7 @@ this article describes the process of setting up a ROCKNIX development environme
 2. add packages to ROCKNIX
     1. add SDL3
     2. add RtMidi
+    3. add GLM
 3. update modified distribution
 4. create ROCKNIX image
 5. install ROCKNIX image
@@ -296,6 +297,15 @@ export ARCH=aarch64
 ./scripts/install rtmidi
 ```
 
+### add GLM
+
+append `glm` to PKG_DEPENDS_TARGET in the virtual packages:
+
+```sh
+nano $ROCKNIX_PATH/projects/ROCKNIX/packages/virtual/arm/package.mk
+nano $ROCKNIX_PATH/projects/ROCKNIX/packages/virtual/image/package.mk
+```
+
 ## update modified distribution
 
 ```sh
@@ -347,29 +357,96 @@ cp $IMAGE_PATH/device_trees/sun50i-h700-anbernic-rg40xx-v.dtb $IMAGE_PATH/dtb.im
 
 ```sh
 export ROCKNIX_PATH=/mnt/rocknix/distribution
+export ROCKNIX_IMAGES=/mnt/rocknix/images
 
 export PROJECT=ROCKNIX
 export DEVICE=H700 # or RK3326
 export ARCH=aarch64
-export ROCKNIX_SYSROOT=$ROCKNIX_PATH/build.$PROJECT-$DEVICE.$ARCH/image/system
-# TODO clean up names below
-export ROCKNIX_SYSROOT_NAME=$PROJECT-$DEVICE.$ARCH-20260207-sysroot
-export ROCKNIX_SYSROOT_DST=$ROCKNIX_PATH/../$ROCKNIX_SYSROOT_NAME
-export ROCKNIX_SYSROOT_TAR=$ROCKNIX_PATH/../$ROCKNIX_SYSROOT_NAME.tar.gz
+export ROCKNIX_SYSROOT=$ROCKNIX_PATH/build.$PROJECT-$DEVICE.$ARCH/toolchain/aarch64-rocknix-linux-gnu/sysroot 
+# @note( sysroot is NOT at `$ROCKNIX_PATH/build.$PROJECT-$DEVICE.$ARCH/image/system` )
 
-# working copy
-mkdir -p $ROCKNIX_SYSROOT_DST
+# TODO clean up names below
+export ROCKNIX_SYSROOT_NAME=$PROJECT-$DEVICE.$ARCH-20260208-sysroot
+export ROCKNIX_SYSROOT_DST=$ROCKNIX_IMAGES/$ROCKNIX_SYSROOT_NAME
+export ROCKNIX_SYSROOT_TAR=$ROCKNIX_IMAGES/$ROCKNIX_SYSROOT_NAME.tar.gz
+
+# operate on a temporary clone of the build sysroot
+
+export TMP_SYSROOT=/mnt/rocknix/tmp-sdk-sysroot
+rm -rf "$TMP_SYSROOT"
+cp -a "$ROCKNIX_SYSROOT" "$TMP_SYSROOT"
+cd "$TMP_SYSROOT"
+
+find . -type l | while read -r link; do
+  case "$link" in
+    ./usr/share/man/*)
+      # never touch man pages
+      continue
+      ;;
+  esac
+
+  target=$(readlink "$link")
+
+  case "$target" in
+    "$ROCKNIX_SYSROOT"/*)
+      internal_path="${target#$ROCKNIX_SYSROOT/}"
+
+      if [ -e "$internal_path" ]; then
+        rel_target=$(realpath --relative-to="$(dirname "$link")" "$internal_path")
+        rm "$link"
+        ln -s "$rel_target" "$link"
+      fi
+      ;;
+  esac
+done
+
+# remove man pages, caches, and logs
+
+rm -rf usr/share/man
+rm -rf var/cache var/log
+
+# materialize header symlinks
+
+find usr/include -type l | while read -r link; do
+  target=$(readlink "$link")
+
+  case "$target" in
+    */build/*)
+      if [ -f "$target" ]; then
+        echo "Materializing header: $link"
+        rm "$link"
+        cp "$target" "$link"
+      fi
+      ;;
+  esac
+done
+
+# check all symlinks are relative now
+
+find . -type l -exec sh -c '
+  t=$(readlink "$1")
+  case "$t" in
+    /*) echo "STILL ABSOLUTE: $1 -> $t" ;;
+  esac
+' sh {} \;
+
+# fix package config
+
+find usr/lib/pkgconfig -name '*.pc' | while read -r pc; do
+  sed -i \
+    -e "s|$ROCKNIX_SYSROOT||g" \
+    "$pc"
+done
+
 rsync -a \
-  --links \
-  --safe-links \
-  --exclude='/var/cache/' \
-  --exclude='/var/log/' \
   --delete \
-  $ROCKNIX_SYSROOT/ \
-  $ROCKNIX_SYSROOT_DST/
-  
+  --exclude='/usr/share/man/' \
+  "$TMP_SYSROOT/" \
+  "$ROCKNIX_SYSROOT_DST/"
+
 # packed copy 
-cd $ROCKNIX_SYSROOT
+
+cd "$ROCKNIX_SYSROOT_DST"
 tar \
   --numeric-owner \
   --xattrs \
@@ -380,6 +457,11 @@ tar \
   -czf \
   "$ROCKNIX_SYSROOT_TAR" \
   .
+```
+
+```sh
+# REMOVE
+scp "$ROCKNIX_SYSROOT_TAR" dennisppaul@192.168.178.50:/Users/dennisppaul/Documents/dev/umfeld/tmp/
 ```
 
 ---

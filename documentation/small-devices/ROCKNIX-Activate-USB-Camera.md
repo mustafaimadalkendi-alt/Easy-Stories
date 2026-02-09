@@ -4,9 +4,16 @@ this article describes how to modify the ROCKNIX kernel so that i can mount USB 
 
 ```sh
 export ROCKNIX_PATH=/mnt/rocknix/distribution
-nano $ROCKNIX_PATH/projects/ROCKNIX/devices/H700/linux/linux.aarch64.conf
+export PROJECT=ROCKNIX
+export DEVICE=H700 # or RK3326
+export ARCH=aarch64
+export ROCKNIX_BUILD=$ROCKNIX_PATH/build.$PROJECT-$DEVICE.$ARCH
+export ROCKNIX_CONFIG=$ROCKNIX_PATH/projects/$PROJECT/devices/$DEVICE/linux/linux.$ARCH.conf
+
+nano $ROCKNIX_CONFIG
 ```
 
+apply the following changes ( line numbers may vary ):
 
 ```sh
 @@ -3817,6 +3817,10 @@ CONFIG_MEDIA_SUPPORT=y
@@ -53,24 +60,30 @@ nano $ROCKNIX_PATH/projects/ROCKNIX/devices/H700/linux/linux.aarch64.conf
  # CONFIG_USB_GADGETFS is not set
 ```
 
-then rebuild ROCKNIX:
+then rebuild ROCKNIX ( in this example for `H700` architecture ):
 
 ```sh
 cd $ROCKNIX_PATH
-rm -rf build.ROCKNIX-H700.a* # better clean option e.g `make clean`?
+rm -rf $ROCKNIX_BUILD # rm -rf build.ROCKNIX-H700* @TODO(is there a better clean option e.g `make clean`?)
 make docker-image-build
 make docker-H700
 ```
 
-check build:
+check after build completed:
 
 ```sh
-cat $ROCKNIX_PATH/build.ROCKNIX-H700.aarch64/build/linux-6.18.4/.config | grep CONFIG_USB_VIDEO_CLASS
+export LINUX_VERSION=6.18.8
+cat $ROCKNIX_BUILD/build/linux-$LINUX_VERSION/.config | grep CONFIG_USB_VIDEO_CLASS
+# should print: 
 ```
+
+
+
+
 
 -------------------------------------------------------------------------------
 -------------------------------------------------------------------------------
-CLEAN UP
+CLEAN UP BELOW THIS POINT
 -------------------------------------------------------------------------------
 -------------------------------------------------------------------------------
 
@@ -187,11 +200,6 @@ index 3a0d49779c..4e021d5916 100644
  # CONFIG_USB_GADGETFS is not set
 ```
 
-==check `build.ROCKNIX-H700.aarch64/build/linux-6.18.4/.config` afterward build for flags==
-
-```sh
-cat build.ROCKNIX-H700.aarch64/build/linux-6.18.4/.config | grep CONFIG_USB_VIDEO_CLASS
-```
 
 ## questions
 
@@ -351,71 +359,3 @@ but also this
 ```
 
 should i also or just edit the Allwinner config?
-
-
-## redundant?!?
-
- [ ] @umfeld @handheld ( add to [Create Custom ROCKNIX Image](https://codeberg.org/Umfeld/umfeld/src/branch/main/documentation/small-devices/ROCKNIX-Create-Custom-ROCKNIX-Image.md) ):
-    - to add camera support modify `/mnt/rocknix/distribution/projects/ROCKNIX/devices/H700/linux/linux.aarch64.conf` ( e.g for *Anbernic R40XXV* ) ( line numbers might vary slightly )
-    ```sh
-    5267 # CONFIG_USB_PRINTER is not set
-    5268 CONFIG_USB_WDM=m
-    5269 # CONFIG_USB_TMC is not set
-    +
-    +#
-    +# USB Video Class support (UVC webcams)
-    +#
-    +CONFIG_USB_VIDEO_CLASS=y
-    +CONFIG_USB_VIDEO_CLASS_INPUT_EVDEV=y
-    ```
-    +
-    ```sh
-    3960 CONFIG_VIDEOBUF2_DMA_CONTIG=y
-    + CONFIG_VIDEOBUF2_VMALLOC=y
-    ```
-    +
-    ```sh
-    5432 # CONFIG_USB_AUDIO is not set
-    + CONFIG_USB_AUDIO=y
-    + CONFIG_USB_AUDIO_MIDI=y
-    ```
-
-1. enables **USB webcams (UVC)**
-2. enables **USB MIDI / USB audio**
-
-```sh
-*** linux.aarch64.conf.orig   2026-01-25 00:00:00.000000000 +0000
---- linux.aarch64.conf        2026-01-25 00:00:00.000000000 +0000
-@@ -3790,6 +3790,10 @@
- #
- # Media device types
- #
- CONFIG_MEDIA_CAMERA_SUPPORT=y
-+CONFIG_VIDEO_DEV=y
-+CONFIG_VIDEO_V4L2=y
-+CONFIG_VIDEOBUF2_CORE=y
-+CONFIG_VIDEOBUF2_VMALLOC=y
-@@ -5432,6 +5436,10 @@
--# CONFIG_USB_AUDIO is not set
-+CONFIG_USB_AUDIO=y
-+CONFIG_USB_AUDIO_MIDI=y
-+CONFIG_USB_VIDEO_CLASS=m
-+CONFIG_USB_VIDEO_CLASS_INPUT_EVDEV=m
-```
-
-1. Webcam / UVC
-    ```sh
-    CONFIG_USB_VIDEO_CLASS=y
-    CONFIG_USB_VIDEO_CLASS_INPUT_EVDEV=y
-    CONFIG_VIDEOBUF2_VMALLOC=y
-    ```
-    - `m` = module; `y` = built-in
-    - VMALLOC support is necessary for memory buffers in some USB webcams
-2. USB MIDI / Audio
-    ```sh
-    CONFIG_USB_AUDIO=y
-    CONFIG_USB_AUDIO_MIDI=y
-    ```
-    - guarantees that all USB audio and MIDI devices are immediately supported
-    - already have CONFIG_SND_USB_AUDIO=y, CONFIG_SND_RAWMIDI=y, CONFIG_SND_SEQ_MIDI=y.
-==check `build.ROCKNIX-H700.aarch64/build/linux-6.18.4/.config` afterward build for flags==
