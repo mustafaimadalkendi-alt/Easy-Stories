@@ -179,6 +179,14 @@ namespace umfeld {
         return false;
     }
 
+    /**
+     * returns the number of milliseconds since the application started
+     * @return
+     */
+    uint64_t get_ticks() {
+        return SDL_GetTicks();
+    }
+
     SDL_WindowFlags get_SDL_WindowFlags(SDL_WindowFlags& flags) {
         /*
          * SDL_WINDOW_FULLSCREEN           SDL_UINT64_C(0x0000000000000001)    //  window is in fullscreen mode

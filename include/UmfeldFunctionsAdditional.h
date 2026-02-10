@@ -111,6 +111,8 @@ namespace umfeld {
 
     /* --- utilities --- */
 
+    uint64_t get_ticks();
+
     SDL_WindowFlags get_SDL_WindowFlags(SDL_WindowFlags& flags);
 
     template<typename Func, typename... Args>
