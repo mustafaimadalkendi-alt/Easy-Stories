@@ -119,25 +119,31 @@ static int cubic_to_callback(const FT_Vector* c1, const FT_Vector* c2, const FT_
     return 0;
 }
 
-
 PFont::PFont(const uint8_t* data,
              const size_t   size,
-             const float    pixel_size,
-             const float    pixelDensity) : font_size(static_cast<int>(pixel_size)) {
-    (void) pixelDensity;
-    init(data, size, "");
+             const float    pixel_size) : font_size(pixel_size) {
+    init(data, size, "", DEFAULT_PFONT_CHARARCTER_ATLAS);
 }
 
 PFont::PFont(const std::string& filepath,
-             const int          font_size,
-             const float        pixelDensity) : font_size(font_size) {
-    (void) pixelDensity;
-    init(nullptr, 0, filepath);
+             const float        pixel_size,
+             const std::string& character_atlas) : font_size(pixel_size) {
+    init(nullptr, 0, filepath, character_atlas);
 }
 
-void PFont::init(const uint8_t* data, size_t size, const std::string& filepath) {
-    const std::string character_atlas = character_atlas_default;
+PFont::PFont(const uint8_t*     data,
+             const size_t       size,
+             const float        pixel_size,
+             const std::string& character_atlas) : font_size(pixel_size) {
+    init(data, size, "", character_atlas);
+}
 
+PFont::PFont(const std::string& filepath,
+             const float        font_size) : font_size(font_size) {
+    init(nullptr, 0, filepath, DEFAULT_PFONT_CHARARCTER_ATLAS);
+}
+
+void PFont::init(const uint8_t* data, size_t size, const std::string& filepath, const std::string& character_atlas) {
     font = new FontData();
     if (FT_Init_FreeType(&font->freetype)) {
         error("PFont / FT_Init_FreeType failed");
@@ -175,9 +181,9 @@ void PFont::init(const uint8_t* data, size_t size, const std::string& filepath) 
 
     create_font_atlas(*font, character_atlas);
 
-    width  = static_cast<float>(font->atlas_width);
-    height = static_cast<float>(font->atlas_height);
-    pixels = new uint32_t[static_cast<int>(width * height)];
+    width                 = static_cast<float>(font->atlas_width);
+    height                = static_cast<float>(font->atlas_height);
+    pixels                = new uint32_t[static_cast<int>(width * height)];
     clean_up_pixel_buffer = true;
     set_auto_generate_mipmap(true);
     copy_atlas_to_rgba(*font, reinterpret_cast<unsigned char*>(pixels));
@@ -286,8 +292,10 @@ void PFont::outline(const std::string& text, std::vector<std::vector<glm::vec2>>
             FT_Vector  delta;
 
             // Identity matrix
-            matrix.xx = 1 << 16; matrix.xy = 0;
-            matrix.yx = 0;       matrix.yy = 1 << 16;
+            matrix.xx = 1 << 16;
+            matrix.xy = 0;
+            matrix.yx = 0;
+            matrix.yy = 1 << 16;
 
             delta.x = static_cast<FT_Pos>(pen_x);
             delta.y = static_cast<FT_Pos>(pen_y);

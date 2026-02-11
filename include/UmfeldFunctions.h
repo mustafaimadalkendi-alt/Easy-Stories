@@ -140,6 +140,7 @@ namespace umfeld {
     // ## Typography
 
     PFont* loadFont(const std::string& file, float size);
+    PFont* loadFont(const std::string& file, float size, const std::string& character_atlas);
 
     // ## Rendering
 

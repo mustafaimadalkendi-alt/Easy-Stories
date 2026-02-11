@@ -36,7 +36,6 @@
 namespace umfeld {
     class PFont final : public PImage {
         // TODO make this configurable
-        const std::string character_atlas_default = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()[]{}-_=+;:'\",<.>/?`~—";
 
         static int next_power_of_two(int value) {
             if (value <= 0) {
@@ -52,8 +51,10 @@ namespace umfeld {
         }
 
     public:
-        explicit PFont(const std::string& filepath, int font_size, float pixelDensity = 1);
-        PFont(const uint8_t* data, size_t size, float pixel_size, float pixelDensity = 1);
+        explicit PFont(const std::string& filepath, float font_size);
+        PFont(const std::string& filepath, float font_size, const std::string& character_atlas);
+        PFont(const uint8_t* data, size_t size, float pixel_size);
+        PFont(const uint8_t* data, size_t size, float pixel_size, const std::string& character_atlas);
 
         static constexpr int atlas_pixel_width       = 512; // NOTE must be power-of-two (POT)
         static constexpr int atlas_character_padding = 2;
@@ -122,7 +123,7 @@ namespace umfeld {
         struct Glyph;
         struct FontData;
 
-        void init(const uint8_t* data, size_t size, const std::string& filepath);
+        void init(const uint8_t* data, size_t size, const std::string& filepath, const std::string& character_atlas);
 
         std::vector<TexturedQuad> text_quads;
         FontData*                 font{nullptr};

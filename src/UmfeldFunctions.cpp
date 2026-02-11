@@ -869,11 +869,11 @@ namespace umfeld {
         return sketchPath() + (std::filesystem::path(UMFELD_DATA_PATH) / p).string();
     }
 
-    PFont* loadFont(const std::string& file, const float size) {
+    PFont* loadFont(const std::string& file, const float size, const std::string& character_atlas) {
         // NOTE if the file starts with "http://", "https://",  etcetera assume it's a URL
         if (is_protocol_supported(file)) {
             const std::vector<uint8_t> data = loadBytes(file);
-            return new PFont(data.data(), data.size(), size);
+            return new PFont(data.data(), data.size(), size, character_atlas);
         }
 
         const std::string absolute_path = resolve_data_path(file);
@@ -881,7 +881,7 @@ namespace umfeld {
             error("loadImage() failed! file not found: '", file, "'. the 'sketchPath()' is currently set to '", sketchPath(), "'. looking for file at: '", absolute_path, "'");
             return nullptr;
         }
-        return new PFont(absolute_path, static_cast<int>(size));
+        return new PFont(absolute_path, size, character_atlas);
 
         // const std::string absolute_path = resolve_data_path(file);
         // if (!file_exists(absolute_path)) {
@@ -890,6 +890,12 @@ namespace umfeld {
         // }
         // return new PFont(absolute_path, size);
     }
+
+    PFont* loadFont(const std::string& file, const float size) {
+        std::string character_atlas = DEFAULT_PFONT_CHARARCTER_ATLAS;
+        return loadFont(file, size, character_atlas);
+    }
+
 
     PImage* loadImage(const std::string& file) {
         // NOTE if the file starts with "http://", "https://", etcetera assume it's a URL

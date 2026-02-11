@@ -101,6 +101,7 @@ namespace umfeld {
     static constexpr uint8_t  GREEN_SHIFT                         = 8;
     static constexpr uint8_t  BLUEx_SHIFT                         = 16;
     static constexpr uint8_t  ALPHA_SHIFT                         = 24;
+    static constexpr auto     DEFAULT_PFONT_CHARARCTER_ATLAS      = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()[]{}-_=+;:'\",<.>/?`~—";
 
     enum Location {
         RIGHT = SDL_SCANCODE_RIGHT,
