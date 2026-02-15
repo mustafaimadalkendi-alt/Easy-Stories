@@ -27,6 +27,8 @@
 #include <glm/geometric.hpp>
 
 #include "UmfeldConstants.h"
+#include "tesselator.h"
+#include "Vertex.h"
 
 // #define GEOMETRY_DRAW_DEBUG
 

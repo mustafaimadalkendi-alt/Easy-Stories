@@ -190,7 +190,7 @@ void VertexBuffer::clear() {
 }
 
 void VertexBuffer::set_shape(const int shape, const bool map_to_opengl_draw_mode) {
-    this->native_opengl_shape = map_to_opengl_draw_mode ? PGraphicsOpenGL::OGL_get_draw_mode(shape) : shape;
+    native_opengl_shape = map_to_opengl_draw_mode ? PGraphicsOpenGL::OGL_get_draw_mode(shape) : shape;
 }
 
 void VertexBuffer::draw() {

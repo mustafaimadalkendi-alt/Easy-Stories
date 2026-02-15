@@ -753,7 +753,7 @@ namespace umfeld {
             for (UShape* s: transparent_shapes) {
                 const glm::vec4 center_world_space = s->model_matrix * glm::vec4(s->center_object_space, 1.0f);
                 const glm::vec4 center_view_space  = view_projection_matrix * center_world_space;
-                s->depth                            = center_view_space.z / center_view_space.w; // Proper NDC depth
+                s->depth                           = center_view_space.z / center_view_space.w; // Proper NDC depth
             }
             std::sort(transparent_shapes.begin(), transparent_shapes.end(),
                       [](const UShape* A, const UShape* B) {
@@ -1702,19 +1702,19 @@ namespace umfeld {
 
             size_t vertex_offset = 0;
             for (size_t i = 0; i < chunkSize; ++i) {
-                const auto*    s            = shapes_to_render[offset + i];
+                const auto* s = shapes_to_render[offset + i];
 
                 // OPTIMIZE cache lighting state
                 if (s->light_enabled) {
                     const bool lighting_changed = !frame_state_cache.last_lighting_state_valid ||
-                                            memcmp(&s->lighting, &frame_state_cache.last_lighting_state, sizeof(LightingState)) != 0;
+                                                  memcmp(&s->lighting, &frame_state_cache.last_lighting_state, sizeof(LightingState)) != 0;
                     if (lighting_changed) {
                         if (s->texture_id == TEXTURE_NONE) {
                             set_light_uniforms(shader_color_lights.uniforms, s->lighting);
                         } else {
                             set_light_uniforms(shader_texture_lights.uniforms, s->lighting);
                         }
-                        frame_state_cache.last_lighting_state = s->lighting;
+                        frame_state_cache.last_lighting_state       = s->lighting;
                         frame_state_cache.last_lighting_state_valid = true;
                     }
                 }
@@ -1723,10 +1723,10 @@ namespace umfeld {
                 const size_t   m            = (v.size() / 3) * 3; // NOTE combine size calculation and triangle alignment
                 const uint16_t transform_id = static_cast<uint16_t>(i + PER_VERTEX_TRANSFORM_ID_START);
 
-                Vertex* dest = &current_vertex_buffer[vertex_offset];
-                const Vertex* src = v.data();
+                Vertex*       dest = &current_vertex_buffer[vertex_offset];
+                const Vertex* src  = v.data();
                 for (size_t j = 0; j < m; ++j) {
-                    dest[j] = src[j];
+                    dest[j]              = src[j];
                     dest[j].transform_id = transform_id;
                 }
                 vertex_offset += m;
@@ -1783,10 +1783,10 @@ namespace umfeld {
                 const size_t   m            = (v.size() / 3) * 3; // NOTE combine size calculation and triangle alignment
                 const uint16_t transform_id = static_cast<uint16_t>(i + PER_VERTEX_TRANSFORM_ID_START);
 
-                Vertex* dest = &current_vertex_buffer[vertex_offset];
-                const Vertex* src = v.data();
+                Vertex*       dest = &current_vertex_buffer[vertex_offset];
+                const Vertex* src  = v.data();
                 for (size_t j = 0; j < m; ++j) {
-                    dest[j] = src[j];
+                    dest[j]              = src[j];
                     dest[j].transform_id = transform_id;
                 }
                 vertex_offset += m;

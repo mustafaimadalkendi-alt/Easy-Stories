@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include <string>
+
 namespace umfeld {
     struct ShaderSource {
         // TODO maybe add this to header:

@@ -23,6 +23,9 @@
 #include <sstream>
 #include <iostream>
 
+#include "glm/glm.hpp"
+#include "glm/gtc/type_ptr.hpp"
+
 #include "UmfeldSDLOpenGL.h"
 #include "UmfeldFunctionsAdditional.h"
 #include "PShader.h"
@@ -226,13 +229,13 @@ void PShader::check_default_uniforms() const {
 void PShader::update_uniforms(const glm::mat4& model_matrix, const glm::mat4& view_matrix, const glm::mat4& projection_matrix, const uint32_t texture_unit) {
     if (auto_update_uniforms) {
         if (uniform_available(program.uniforms.u_model_matrix.id)) {
-            glUniformMatrix4fv(program.uniforms.u_model_matrix.id, 1, GL_FALSE, &model_matrix[0][0]);
+            glUniformMatrix4fv(program.uniforms.u_model_matrix.id, 1, GL_FALSE, glm::value_ptr(model_matrix));
         }
         if (uniform_available(program.uniforms.u_view_matrix.id)) {
-            glUniformMatrix4fv(program.uniforms.u_view_matrix.id, 1, GL_FALSE, &view_matrix[0][0]);
+            glUniformMatrix4fv(program.uniforms.u_view_matrix.id, 1, GL_FALSE, glm::value_ptr(view_matrix));
         }
         if (uniform_available(program.uniforms.u_projection_matrix.id)) {
-            glUniformMatrix4fv(program.uniforms.u_projection_matrix.id, 1, GL_FALSE, &projection_matrix[0][0]);
+            glUniformMatrix4fv(program.uniforms.u_projection_matrix.id, 1, GL_FALSE, glm::value_ptr(projection_matrix));
         }
         if (uniform_available(program.uniforms.u_texture_unit.id)) {
             glUniform1i(program.uniforms.u_texture_unit.id, texture_unit);
