@@ -28,6 +28,8 @@
 #include <sstream>
 #include <string>
 
+#include <glm/glm.hpp>
+
 #include "UmfeldDefines.h"
 #include "UmfeldConstants.h"
 
@@ -129,6 +131,21 @@ namespace umfeld {
 
     /* --- templated functions --- */
 
+    template<typename T, glm::qualifier Q>
+    std::ostream& operator<<(std::ostream& os, const glm::vec<2, T, Q>& v) {
+        return os << "(" << v.x << ", " << v.y << ")";
+    }
+
+    template<typename T, glm::qualifier Q>
+    std::ostream& operator<<(std::ostream& os, const glm::vec<3, T, Q>& v) {
+        return os << "(" << v.x << ", " << v.y << ", " << v.z << ")";
+    }
+
+    template<typename T, glm::qualifier Q>
+    std::ostream& operator<<(std::ostream& os, const glm::vec<4, T, Q>& v) {
+        return os << "(" << v.x << ", " << v.y << ", " << v.z << ", " << v.w << ")";
+    }
+
     template<typename T>
     static auto to_printable(const T& value) -> std::conditional_t<std::is_same_v<T, uint8_t>, int, const T&> {
         if constexpr (std::is_same_v<T, uint8_t>) {
@@ -136,6 +153,11 @@ namespace umfeld {
         } else {
             return value;
         }
+    }
+
+    template<typename T, glm::qualifier Q, int N>
+    auto to_printable(const glm::vec<N, T, Q>& v) {
+        return v; // The ostream operator will handle the actual printing
     }
 
     template<typename... Args>

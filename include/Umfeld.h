@@ -42,17 +42,18 @@ namespace umfeld {
     // inline int        audio_format       = 0; // TODO currently only supporting F32
 
     /* --- graphics --- */
-    inline bool enable_graphics         = false;
-    inline int  antialiasing            = DEFAULT;
-    inline int  display                 = DEFAULT;
-    inline bool fullscreen              = false;
-    inline bool borderless              = false;
-    inline bool resizable               = false;
-    inline bool retina_support          = true;
-    inline bool always_on_top           = false;
-    inline bool vsync                   = true;
-    inline bool render_to_buffer        = true;
-    inline int  save_image_jpeg_quailty = 100;
+    inline bool enable_graphics                          = false;
+    inline int  antialiasing                             = DEFAULT;
+    inline int  display                                  = DEFAULT;
+    inline bool fullscreen                               = false;
+    inline bool borderless                               = false;
+    inline bool resizable                                = false;
+    inline bool retina_support                           = true;
+    inline bool always_on_top                            = false;
+    inline bool vsync                                    = true;
+    inline bool render_to_buffer                         = true;
+    inline int  save_image_jpeg_quailty                  = 100;
+    inline bool interpret_textured_shapes_as_transparent = true;
 
     /* --- libraries + events --- */
     inline bool enable_libraries     = true;

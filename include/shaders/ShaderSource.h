@@ -81,7 +81,6 @@ namespace umfeld {
             return get_versioned_source(geometry);
         }
 
-    private:
         static std::string get_versioned_source(const std::string& source) {
             if (source.empty()) {
                 return "";

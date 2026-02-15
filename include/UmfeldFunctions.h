@@ -26,6 +26,7 @@
 #include <vector>
 #include <regex>
 #include <iomanip>
+#include <glm/glm.hpp>
 
 #include "UmfeldFunctionsAdditional.h"
 
@@ -84,7 +85,7 @@ namespace umfeld {
     }
 
     inline int unbinary(const std::string& binaryStr) {
-        return std::bitset<32>(binaryStr).to_ulong();
+        return static_cast<int>(std::bitset<32>(binaryStr).to_ulong());
     }
 
     inline int unhex(const std::string& hexStr) {

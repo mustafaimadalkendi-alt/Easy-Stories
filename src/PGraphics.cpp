@@ -1669,7 +1669,12 @@ void PGraphics::submit_stroke_shape(const bool closed, const bool force_transpar
     }
 }
 
-void PGraphics::submit_fill_shape(const bool closed, const bool force_transparent) {
+void PGraphics::submit_fill_shape(const bool closed, bool force_transparent) {
+    if (interpret_textured_shapes_as_transparent) {
+        if (current_texture != nullptr) {
+            force_transparent = true;
+        }
+    }
     if (shape_renderer != nullptr && !shape_fill_vertex_buffer.empty()) {
         UShape s;
         // NOTE no need to copy stroke info for filled shape
