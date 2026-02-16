@@ -712,6 +712,22 @@ void PGraphics::popStyle() {
     current_stroke_state.stroke_weight = s.strokeWeight;
 }
 
+void PGraphics::pushShader() {
+    shader_stack.push(ShaderState{
+        current_custom_shader});
+}
+
+void PGraphics::popShader() {
+    if (shader_stack.empty()) {
+        return;
+    }
+
+    const ShaderState s = shader_stack.top();
+    shader_stack.pop();
+
+    current_custom_shader = s.shader;
+}
+
 // TODO implement LUT similar to ellipse_points_LUT
 void PGraphics::arc(const float x, const float y,
                     const float w, const float h,

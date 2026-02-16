@@ -223,6 +223,9 @@ namespace umfeld {
     /* --- additional --- */
 
     void debug_text(const std::string& text, float x, float y);
+    void debug_begin(float x, float y);
+    void debug_print(const std::string& label, const std::string& value);
+    void debug_end();
     void texture_filter(TextureFilter filter);
     void texture_wrap(TextureWrap wrap);
     void flush();

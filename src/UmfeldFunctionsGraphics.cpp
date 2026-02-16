@@ -909,6 +909,43 @@ namespace umfeld {
         g->debug_text(text, x, y);
     }
 
+    struct DebugEntry {
+        std::string label;
+        std::string value;
+    };
+
+    struct DebugFrame {
+        std::vector<DebugEntry> entries;
+        glm::vec2               position;
+    };
+
+    static DebugFrame debug_frame;
+
+    void debug_begin(float x, float y) {
+        debug_frame.entries.clear();
+        debug_frame.position = {x, y};
+    }
+
+    void debug_print(const std::string& label, const std::string& value) {
+        debug_frame.entries.push_back({label, value});
+    }
+
+    void debug_end() {
+        if (g == nullptr) { return; }
+        float           y_offset     = 0.0f;
+        constexpr float line_spacing = 10.0f;
+        size_t          width        = 0;
+        for (const auto& entry: debug_frame.entries) {
+            if (entry.label.size() > width) {
+                width = entry.label.size();
+            }
+        }
+        for (const auto& entry: debug_frame.entries) {
+            g->debug_text(format_label(entry.label, width) + entry.value, debug_frame.position.x, debug_frame.position.y + y_offset);
+            y_offset += line_spacing;
+        }
+    }
+
     void texture_filter(const TextureFilter filter) {
         if (g == nullptr) { return; }
         g->texture_filter(filter);

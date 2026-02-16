@@ -107,6 +107,12 @@ namespace umfeld {
         // TODO add style values like tint, blend mode, etc.
     };
 
+    class PShader;
+
+    struct ShaderState {
+        PShader* shader{nullptr};
+    };
+
     struct LightingState {
         // Light type constants
         static constexpr int MAX_LIGHTS  = 8;

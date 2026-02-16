@@ -225,6 +225,8 @@ namespace umfeld {
 
         virtual void  pushStyle();
         virtual void  popStyle();
+        virtual void  pushShader();
+        virtual void  popShader();
         virtual void  bezier(float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4);
         virtual void  bezier(float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3, float x4, float y4, float z4);
         virtual void  bezierDetail(int detail);
@@ -341,7 +343,6 @@ namespace umfeld {
         static std::vector<Vertex> triangulate_good(const std::vector<Vertex>& vertices);
         void                       convert_fill_shape_to_triangles(UShape& s) const;
         static void                convert_stroke_shape_to_line_strip(UShape& s, std::vector<UShape>& shapes);
-        bool                       shape_force_transparent{false};
 
     protected:
         // const float                      DEFAULT_FOV            = 2.0f * atan(0.5f); // = 53.1301f; // P5 :: tan(PI*30.0 / 180.0);
@@ -360,6 +361,7 @@ namespace umfeld {
         bool                             stack_color_stroke_used{false};
         BlendMode                        current_blend_mode{BLEND};
         std::stack<StyleState>           style_stack;
+        std::stack<ShaderState>          shader_stack;
         LightingState                    lightingState;
         bool                             lights_enabled{false};
         bool                             init_properties_locked{false};
@@ -374,7 +376,7 @@ namespace umfeld {
         int                              curve_detail{20};
         float                            curve_tightness{0.0f};
         uint8_t                          pixel_density{1};
-        // bool                             shape_force_transparent{false};
+        bool                             shape_force_transparent{false};
         int                              polygon_triangulation_strategy{POLYGON_TRIANGULATION_BETTER};
         StrokeRenderMode                 stroke_render_mode{STROKE_RENDER_MODE_TRIANGULATE_2D};
         PointRenderMode                  point_render_mode{POINT_RENDER_MODE_TRIANGULATE};
