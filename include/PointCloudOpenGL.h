@@ -50,7 +50,8 @@ namespace umfeld {
               vao(0),
               quad_VBO(0),
               instance_VBO(0),
-              initialized(false) {}
+              initialized(false),
+              num_points_gpu(0) {}
 
         ~PointCloudOpenGL() {
             glDeleteBuffers(1, &quad_VBO);
@@ -87,12 +88,7 @@ namespace umfeld {
             }
 
             create_vbo();
-            glBindBuffer(GL_ARRAY_BUFFER, instance_VBO);
-            glBufferData(
-                GL_ARRAY_BUFFER,
-                static_cast<GLsizeiptr>(point_instances.size() * sizeof(Point)),
-                point_instances.data(),
-                GL_DYNAMIC_DRAW);
+            sync_point_data();
 
             g->shader(point_shader);
             program       = point_shader->get_program_id();
@@ -157,49 +153,39 @@ namespace umfeld {
         void add(const Point& point, const bool update_gpu = true) {
             point_instances.push_back(point);
             if (update_gpu) {
-                glBindBuffer(GL_ARRAY_BUFFER, instance_VBO);
-                glBufferData(GL_ARRAY_BUFFER,
-                             static_cast<GLsizeiptr>(point_instances.size() * sizeof(Point)),
-                             point_instances.data(),
-                             GL_DYNAMIC_DRAW);
+                sync_point_data();
             }
         }
 
         void add(const std::vector<Point>& new_points, const bool update_gpu = true) {
             point_instances.insert(point_instances.end(), new_points.begin(), new_points.end());
             if (update_gpu) {
-                glBindBuffer(GL_ARRAY_BUFFER, instance_VBO);
-                glBufferData(GL_ARRAY_BUFFER,
-                             static_cast<GLsizeiptr>(point_instances.size() * sizeof(Point)),
-                             point_instances.data(),
-                             GL_DYNAMIC_DRAW);
+                sync_point_data();
             }
         }
 
         void clear(const bool update_gpu = true) {
             point_instances.clear();
             if (update_gpu) {
-                glBindBuffer(GL_ARRAY_BUFFER, instance_VBO);
-                glBufferData(GL_ARRAY_BUFFER, 0, nullptr, GL_DYNAMIC_DRAW);
+                sync_point_data();
             }
         }
 
-        void update() const {
-            // update GPU buffer
+        void update() {
             glBindBuffer(GL_ARRAY_BUFFER, instance_VBO);
-            glBufferSubData(GL_ARRAY_BUFFER,
-                            0,
-                            static_cast<GLsizei>(point_instances.size() * sizeof(Point)),
-                            point_instances.data());
+            if (point_instances.size() == num_points_gpu) {
+                glBufferSubData(GL_ARRAY_BUFFER,
+                                0,
+                                static_cast<GLsizei>(point_instances.size() * sizeof(Point)),
+                                point_instances.data());
+            } else {
+                sync_point_data();
+            }
         }
 
         void resize(const size_t new_size) {
             point_instances.resize(new_size);
-            glBindBuffer(GL_ARRAY_BUFFER, instance_VBO);
-            glBufferData(GL_ARRAY_BUFFER,
-                         static_cast<GLsizeiptr>(point_instances.size() * sizeof(Point)),
-                         point_instances.data(),
-                         GL_DYNAMIC_DRAW);
+            sync_point_data();
         }
 
         std::vector<Point>& points() {
@@ -226,6 +212,17 @@ namespace umfeld {
         GLuint             instance_VBO;
         std::vector<Point> point_instances;
         bool               initialized;
+        size_t             num_points_gpu;
+
+        void sync_point_data() {
+            glBindBuffer(GL_ARRAY_BUFFER, instance_VBO);
+            glBufferData(
+                GL_ARRAY_BUFFER,
+                static_cast<GLsizeiptr>(point_instances.size() * sizeof(Point)),
+                point_instances.data(),
+                GL_DYNAMIC_DRAW);
+            num_points_gpu = point_instances.size();
+        }
 
         void create_vbo() {
             glGenVertexArrays(1, &vao);
