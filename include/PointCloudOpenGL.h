@@ -49,13 +49,13 @@ namespace umfeld {
               locTexture(0),
               vao(0),
               quad_VBO(0),
-              instance_VBO(0),
+              point_instances_VBO(0),
               initialized(false),
               num_points_gpu(0) {}
 
         ~PointCloudOpenGL() {
             glDeleteBuffers(1, &quad_VBO);
-            glDeleteBuffers(1, &instance_VBO);
+            glDeleteBuffers(1, &point_instances_VBO);
             glDeleteVertexArrays(1, &vao);
             delete point_shader;
         }
@@ -90,6 +90,7 @@ namespace umfeld {
             create_vbo();
             sync_point_data();
 
+            g->pushShader();
             g->shader(point_shader);
             program       = point_shader->get_program_id();
             locProjection = glGetUniformLocation(program, "u_projection_matrix");
@@ -99,6 +100,7 @@ namespace umfeld {
             locCircular   = glGetUniformLocation(program, "u_circular");
             locTexture    = glGetUniformLocation(program, "u_texture_unit");
             // TODO reset to previous shader
+            g->popShader();
 
             initialized = true;
         }
@@ -110,13 +112,13 @@ namespace umfeld {
                 return;
             }
 
-            GLboolean previous_depth_mask;
-            GLboolean previous_depth_writing;
+            GLboolean previous_depth_write;
+            GLboolean previous_depth_test;
             if (enable_depth_testing) {
-                glGetBooleanv(GL_DEPTH_WRITEMASK, &previous_depth_mask);
-                glGetBooleanv(GL_DEPTH_TEST, &previous_depth_writing);
-                if (!previous_depth_mask) { PGraphicsOpenGL::OGL_enable_depth_buffer_writing(); }
-                if (!previous_depth_writing) { PGraphicsOpenGL::OGL_enable_depth_testing(); }
+                glGetBooleanv(GL_DEPTH_WRITEMASK, &previous_depth_write);
+                glGetBooleanv(GL_DEPTH_TEST, &previous_depth_test);
+                if (!previous_depth_write) { PGraphicsOpenGL::OGL_enable_depth_buffer_writing(); }
+                if (!previous_depth_test) { PGraphicsOpenGL::OGL_enable_depth_testing(); }
             }
 
             g->pushShader();
@@ -141,8 +143,8 @@ namespace umfeld {
             g->popShader();
 
             if (enable_depth_testing) {
-                if (!previous_depth_mask) { PGraphicsOpenGL::OGL_disable_depth_buffer_writing(); }
-                if (!previous_depth_writing) { PGraphicsOpenGL::OGL_disable_depth_buffer_writing(); }
+                if (!previous_depth_write) { PGraphicsOpenGL::OGL_disable_depth_buffer_writing(); }
+                if (!previous_depth_test) { PGraphicsOpenGL::OGL_disable_depth_testing(); }
             }
         }
 
@@ -172,7 +174,7 @@ namespace umfeld {
         }
 
         void update() {
-            glBindBuffer(GL_ARRAY_BUFFER, instance_VBO);
+            glBindBuffer(GL_ARRAY_BUFFER, point_instances_VBO);
             if (point_instances.size() == num_points_gpu) {
                 glBufferSubData(GL_ARRAY_BUFFER,
                                 0,
@@ -209,13 +211,13 @@ namespace umfeld {
         GLint              locTexture;
         GLuint             vao;
         GLuint             quad_VBO;
-        GLuint             instance_VBO;
+        GLuint             point_instances_VBO;
         std::vector<Point> point_instances;
         bool               initialized;
         size_t             num_points_gpu;
 
         void sync_point_data() {
-            glBindBuffer(GL_ARRAY_BUFFER, instance_VBO);
+            glBindBuffer(GL_ARRAY_BUFFER, point_instances_VBO);
             glBufferData(
                 GL_ARRAY_BUFFER,
                 static_cast<GLsizeiptr>(point_instances.size() * sizeof(Point)),
@@ -251,8 +253,8 @@ namespace umfeld {
             //
             // --- Instance VBO ---
             //
-            glGenBuffers(1, &instance_VBO);
-            glBindBuffer(GL_ARRAY_BUFFER, instance_VBO);
+            glGenBuffers(1, &point_instances_VBO);
+            glBindBuffer(GL_ARRAY_BUFFER, point_instances_VBO);
             glBufferData(GL_ARRAY_BUFFER,
                          0, // no data yet
                          nullptr,
