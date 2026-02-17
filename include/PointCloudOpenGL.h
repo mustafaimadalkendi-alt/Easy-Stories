@@ -25,14 +25,14 @@
 
 namespace umfeld {
     class PointCloudOpenGL {
+    public:
         struct Point {
-            float position[3];
-            float size;
-            float color[4];   // normalized RGBA
-            float rotation_z; // screen-aligned rotation
+            glm::vec3 position;
+            float     size;
+            glm::vec4 color;    // normalized RGBA
+            float     rotation; // screen-aligned rotation
         };
 
-    public:
         bool use_texture;
         bool circular;
 
@@ -301,7 +301,7 @@ namespace umfeld {
                 GL_FLOAT,
                 GL_FALSE,
                 sizeof(Point),
-                reinterpret_cast<void*>(offsetof(Point, rotation_z)));
+                reinterpret_cast<void*>(offsetof(Point, rotation)));
             glVertexAttribDivisor(4, 1);
 
             glBindVertexArray(0);

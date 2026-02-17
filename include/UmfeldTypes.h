@@ -27,6 +27,12 @@
     Uniform var { .name = #var }
 
 namespace umfeld {
+    struct VertexSimple {
+        glm::vec3 position;
+        glm::vec3 normal;
+        glm::vec2 tex_coord;
+    };
+
     struct ShaderUniforms {
 
         struct Uniform {

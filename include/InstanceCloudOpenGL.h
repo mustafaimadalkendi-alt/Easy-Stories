@@ -20,6 +20,7 @@
 #pragma once
 
 #include "Umfeld.h"
+#include "UmfeldTypes.h"
 #include "PShader.h"
 #include "PGraphicsOpenGL.h"
 
@@ -27,21 +28,15 @@
 
 namespace umfeld {
     class InstanceCloudOpenGL {
-        struct Instance {
-            float position[3];
-            float scale[3];    // XYZ scale
-            float rotation[3]; // XYZ Euler rotation (radians)
-            float color[4];    // normalized RGBA
-        };
-
     public:
-        bool use_texture;
-
-        struct InstanceVertex {
+        struct Instance {
             glm::vec3 position;
-            glm::vec3 normal;
-            glm::vec2 tex_coord;
+            glm::vec3 scale;    // XYZ scale
+            glm::vec3 rotation; // XYZ Euler rotation (radians)
+            glm::vec4 color;    // normalized RGBA
         };
+
+        bool use_texture;
 
         InstanceCloudOpenGL()
             : use_texture(false),
@@ -66,7 +61,7 @@ namespace umfeld {
             delete instance_shader;
         }
 
-        void init(PGraphics* g, const std::vector<InstanceVertex>& base_mesh_vertices, const size_t num_instances = 100000, const bool create_instances = true) {
+        void init(PGraphics* g, const std::vector<VertexSimple>& base_mesh_vertices, const size_t num_instances = 100000, const bool create_instances = true) {
             if (g == nullptr) { return; }
 
             instance_shader = g->loadShader(shader_source_instance.get_vertex_source(),
@@ -221,7 +216,7 @@ namespace umfeld {
             num_instances_gpu = instances_buffer.size();
         }
 
-        void create_vbo(const std::vector<InstanceVertex>& base_mesh_vertices) {
+        void create_vbo(const std::vector<VertexSimple>& base_mesh_vertices) {
             glGenVertexArrays(1, &vao);
             glBindVertexArray(vao);
 
@@ -231,7 +226,7 @@ namespace umfeld {
             glGenBuffers(1, &base_mesh_VBO);
             glBindBuffer(GL_ARRAY_BUFFER, base_mesh_VBO);
             glBufferData(GL_ARRAY_BUFFER,
-                         sizeof(InstanceVertex) * base_mesh_vertices.size(),
+                         sizeof(VertexSimple) * base_mesh_vertices.size(),
                          base_mesh_vertices.data(),
                          GL_STATIC_DRAW);
 
@@ -242,8 +237,8 @@ namespace umfeld {
                 3, // vec3
                 GL_FLOAT,
                 GL_FALSE,
-                sizeof(InstanceVertex),
-                reinterpret_cast<void*>(offsetof(InstanceVertex, position)));
+                sizeof(VertexSimple),
+                reinterpret_cast<void*>(offsetof(VertexSimple, position)));
 
             // location 1 → vec3 a_normal (normals)
             glEnableVertexAttribArray(1);
@@ -252,8 +247,8 @@ namespace umfeld {
                 3, // vec3
                 GL_FLOAT,
                 GL_FALSE,
-                sizeof(InstanceVertex),
-                reinterpret_cast<void*>(offsetof(InstanceVertex, normal)));
+                sizeof(VertexSimple),
+                reinterpret_cast<void*>(offsetof(VertexSimple, normal)));
 
             // location 2 → vec2 a_tex_coord (texture coordinates)
             glEnableVertexAttribArray(2);
@@ -262,8 +257,8 @@ namespace umfeld {
                 2, // vec2
                 GL_FLOAT,
                 GL_FALSE,
-                sizeof(InstanceVertex),
-                reinterpret_cast<void*>(offsetof(InstanceVertex, tex_coord)));
+                sizeof(VertexSimple),
+                reinterpret_cast<void*>(offsetof(VertexSimple, tex_coord)));
 
             //
             // --- Per-Instance VBO (position, scale, rotation, color) ---
