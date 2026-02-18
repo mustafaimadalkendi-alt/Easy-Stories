@@ -120,11 +120,11 @@ namespace umfeld {
 
     // ### Files
 
-    std::string              loadString(const std::string& file_path);
-    std::vector<std::string> loadStrings(const std::string& file_path);
     std::vector<uint8_t>     loadBytesFromURL(const std::string& url);
     std::vector<uint8_t>     loadBytesFromFile(const std::string& file_path);
     std::vector<uint8_t>     loadBytes(const std::string& file_path);
+    std::string              loadString(const std::string& file_path);
+    std::vector<std::string> loadStrings(const std::string& file_path);
     std::string              selectFolder(const std::string& prompt);
     std::string              selectInput(const std::string& prompt);
 
@@ -294,6 +294,7 @@ namespace umfeld {
     void exit();
     void noLoop();
     void redraw();
+    void thread(void (*func)());
 
     void setLocation(int x, int y);
     void setTitle(const std::string& title);

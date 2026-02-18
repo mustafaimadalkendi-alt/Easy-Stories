@@ -83,6 +83,11 @@ namespace umfeld {
     void noLoop() { _app_no_loop = true; }
     void redraw() { _app_force_redraw = true; }
 
+    void thread(void (*func)()) {
+        std::thread t(func);
+        t.detach();
+    }
+
     bool is_initialized() {
         return initialized;
     }
