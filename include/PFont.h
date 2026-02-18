@@ -123,6 +123,7 @@ namespace umfeld {
         struct Glyph;
         struct FontData;
 
+        using PImage::init;
         void init(const uint8_t* data, size_t size, const std::string& filepath, const std::string& character_atlas);
 
         std::vector<TexturedQuad> text_quads;
