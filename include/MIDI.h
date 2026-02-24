@@ -271,8 +271,8 @@ namespace umfeld {
         }
 
         /**
-         * Manually poll for MIDI input events. Use this when automatic polling is stopped.
-         * Call this method regularly (e.g., in main loop) to process incoming MIDI messages.
+         * manually poll for MIDI input events. use this when automatic polling is stopped.
+         * call this method regularly (e.g., in main loop) to process incoming MIDI messages.
          */
         void update() {
             if (midiIn == nullptr) {

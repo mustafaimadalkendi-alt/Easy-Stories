@@ -88,7 +88,6 @@ see [DOCUMENTATION](documentation/DOCUMENTATION.md) for usage information and [e
 - [HarfBuzz](https://github.com/harfbuzz/harfbuzz)
 - [Freetype](https://www.freetype.org/)
 - [ffmpeg](https://ffmpeg.org)
-- [rtmidi](https://github.com/thestk/rtmidi)
 - [glm](https://glm.g-truc.net/)
 - [dylibbundler](https://github.com/auriamg/macdylibbundler) ( only required for bundling standalone macOS applications. it can also be installed via homebrew with `brew install dylibbundler` )
 - [PortAudio](https://www.portaudio.com) ( can be used as a replacement for SDL-based audio. in contrast to SDL it can output audio to multiple channels. )
@@ -108,6 +107,7 @@ see [DOCUMENTATION](documentation/DOCUMENTATION.md) for usage information and [e
 - [earcut.hpp](https://github.com/mapbox/earcut.hpp)
 - [libtess2](https://github.com/memononen/libtess2)
 - [glad](https://github.com/Dav1dde/glad)
+- [PortMidi](https://github.com/PortMidi/PortMidi)
 
 <!-- 
 ## Documents
