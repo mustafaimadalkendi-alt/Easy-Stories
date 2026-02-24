@@ -500,20 +500,20 @@ namespace umfeld {
         // NOTE set view_projection_matrix and texture unit in all default shaders
         if (frame_light_shapes_count > 0) {
             glUseProgram(shader_color_lights.id);
-            glUniformMatrix4fv(shader_color_lights.uniforms.u_view_projection_matrix.id, 1, GL_FALSE, &view_projection_matrix[0][0]);
-            glUniformMatrix4fv(shader_color_lights.uniforms.u_view_matrix.id, 1, GL_FALSE, &view_matrix[0][0]);
+            glUniformMatrix4fv(shader_color_lights.uniforms.u_view_projection_matrix.id, 1, GL_FALSE, glm::value_ptr(view_projection_matrix));
+            glUniformMatrix4fv(shader_color_lights.uniforms.u_view_matrix.id, 1, GL_FALSE, glm::value_ptr(view_matrix));
 
             glUseProgram(shader_texture_lights.id);
-            glUniformMatrix4fv(shader_texture_lights.uniforms.u_view_projection_matrix.id, 1, GL_FALSE, &view_projection_matrix[0][0]);
-            glUniformMatrix4fv(shader_texture_lights.uniforms.u_view_matrix.id, 1, GL_FALSE, &view_matrix[0][0]);
+            glUniformMatrix4fv(shader_texture_lights.uniforms.u_view_projection_matrix.id, 1, GL_FALSE, glm::value_ptr(view_projection_matrix));
+            glUniformMatrix4fv(shader_texture_lights.uniforms.u_view_matrix.id, 1, GL_FALSE, glm::value_ptr(view_matrix));
             glUniform1i(shader_texture_lights.uniforms.u_texture_unit.id, 0);
         }
         if (frame_flat_shapes_count > 0) {
             glUseProgram(shader_color.id);
-            glUniformMatrix4fv(shader_color.uniforms.u_view_projection_matrix.id, 1, GL_FALSE, &view_projection_matrix[0][0]);
+            glUniformMatrix4fv(shader_color.uniforms.u_view_projection_matrix.id, 1, GL_FALSE, glm::value_ptr(view_projection_matrix));
 
             glUseProgram(shader_texture.id);
-            glUniformMatrix4fv(shader_texture.uniforms.u_view_projection_matrix.id, 1, GL_FALSE, &view_projection_matrix[0][0]);
+            glUniformMatrix4fv(shader_texture.uniforms.u_view_projection_matrix.id, 1, GL_FALSE, glm::value_ptr(view_projection_matrix));
             glUniform1i(shader_texture.uniforms.u_texture_unit.id, 0);
         }
         if (graphics != nullptr &&
@@ -589,7 +589,7 @@ namespace umfeld {
     bool UShapeRendererOpenGL_3::set_uniform_model_matrix(const UShape&        shape,
                                                           const ShaderProgram& shader_program) {
         if (uniform_available(shader_program.uniforms.u_model_matrix.id)) {
-            glUniformMatrix4fv(shader_program.uniforms.u_model_matrix.id, 1, GL_FALSE, &shape.model_matrix[0][0]);
+            glUniformMatrix4fv(shader_program.uniforms.u_model_matrix.id, 1, GL_FALSE, glm::value_ptr(shape.model_matrix));
             return true;
         }
         return false;
@@ -649,7 +649,7 @@ namespace umfeld {
         // NOTE always use fallback model_matrix matrix instead of UBO i.e vertex attribute 'a_transform_id' needs to be set to 0
         CHECK_OPENGL_ERROR_BLOCK("model_matrix", {
             if (uniform_available(shader_line.uniforms.u_model_matrix.id)) {
-                glUniformMatrix4fv(shader_line.uniforms.u_model_matrix.id, 1, GL_FALSE, &shape.model_matrix[0][0]);
+                glUniformMatrix4fv(shader_line.uniforms.u_model_matrix.id, 1, GL_FALSE, glm::value_ptr(shape.model_matrix));
             }
         });
 

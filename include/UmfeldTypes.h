@@ -36,8 +36,8 @@ namespace umfeld {
     struct ShaderUniforms {
 
         struct Uniform {
-            uint32_t    id = UNINITIALIZED;
-            const char* name;
+            int32_t     id = UNINITIALIZED;
+            const char* name{};
         };
 
         // cached uniform locations

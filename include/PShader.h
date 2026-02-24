@@ -34,11 +34,11 @@ namespace umfeld {
     // ReSharper disable once CppClassCanBeFinal
     class PShader {
     public:
-        explicit PShader(const std::string& shader_name = "<shader name>");
+        explicit PShader(std::string  shader_name = "<shader name>");
         virtual ~PShader();
 
         virtual void init_default_uniforms();
-        virtual void update_uniforms(const glm::mat4& model_matrix, const glm::mat4& view_matrix, const glm::mat4& projection_matrix, const uint32_t texture_unit);
+        virtual void update_uniforms(const glm::mat4& model_matrix, const glm::mat4& view_matrix, const glm::mat4& projection_matrix, int32_t texture_unit);
 
         void               set_uniform(const std::string& name, int value);
         void               set_uniform(const std::string& name, int value_a, int value_b);

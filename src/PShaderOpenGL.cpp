@@ -22,6 +22,7 @@
 #include <fstream>
 #include <sstream>
 #include <iostream>
+#include <utility>
 
 #include "glm/glm.hpp"
 #include "glm/gtc/type_ptr.hpp"
@@ -65,7 +66,7 @@ static uint32_t compileShader(const std::string& source, const GLenum type) {
 
 static bool uniform_available(const GLuint loc) { return loc != ShaderUniforms::UNINITIALIZED && loc != ShaderUniforms::NOT_FOUND; }
 
-PShader::PShader(const std::string& shader_name) : shader_name(shader_name) {}
+PShader::PShader(std::string  shader_name) : shader_name(std::move(shader_name)) {}
 
 PShader::~PShader() {
     if (program.id) {
@@ -203,14 +204,14 @@ void PShader::set_uniform(const std::string& name, const glm::vec4& value) {
 void PShader::set_uniform(const std::string& name, const glm::mat3& value) {
     if (!program.id) { return; }
     if (check_uniform_location(name)) {
-        glUniformMatrix3fv(get_uniform_location(name), 1, GL_FALSE, &value[0][0]);
+        glUniformMatrix3fv(get_uniform_location(name), 1, GL_FALSE, glm::value_ptr(value));
     }
 }
 
 void PShader::set_uniform(const std::string& name, const glm::mat4& value) {
     if (!program.id) { return; }
     if (check_uniform_location(name)) {
-        glUniformMatrix4fv(get_uniform_location(name), 1, GL_FALSE, &value[0][0]);
+        glUniformMatrix4fv(get_uniform_location(name), 1, GL_FALSE, glm::value_ptr(value));
     }
 }
 
@@ -226,7 +227,7 @@ void PShader::check_default_uniforms() const {
     PGraphicsOpenGL::OGL_evaluate_shader_uniforms(shader_name, program.uniforms);
 }
 
-void PShader::update_uniforms(const glm::mat4& model_matrix, const glm::mat4& view_matrix, const glm::mat4& projection_matrix, const uint32_t texture_unit) {
+void PShader::update_uniforms(const glm::mat4& model_matrix, const glm::mat4& view_matrix, const glm::mat4& projection_matrix, const int32_t texture_unit) {
     if (auto_update_uniforms) {
         if (uniform_available(program.uniforms.u_model_matrix.id)) {
             glUniformMatrix4fv(program.uniforms.u_model_matrix.id, 1, GL_FALSE, glm::value_ptr(model_matrix));

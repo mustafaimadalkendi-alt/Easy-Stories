@@ -299,7 +299,8 @@ namespace umfeld {
         /* wrap */
         if (img->is_texture_wrap_dirty()) {
             img->set_texture_wrap_clean();
-            OGL_texture_wrap(img->get_texture_wrap(), static_cast<glm::vec4>(color_stroke));
+            const glm::vec4 color_stroke_vec4 = {color_stroke.r, color_stroke.g, color_stroke.b, color_stroke.a};
+            OGL_texture_wrap(img->get_texture_wrap(), color_stroke_vec4);
         }
         return img->texture_id;
     }
@@ -363,7 +364,9 @@ namespace umfeld {
             minor = std::stoi(match[2].str());
         }
 #else
-        sscanf(versionStr, "%d.%d", &major, &minor);
+        char* endptr;
+        major = static_cast<int>(std::strtol(versionStr, &endptr, 10));
+        minor = static_cast<int>(std::strtol(endptr + 1, nullptr, 10));
 #endif
     }
 
@@ -486,7 +489,7 @@ namespace umfeld {
 #ifdef OPENGL_2_0
                 _shape = GL_POLYGON;
 #else
-                warning("QUAD_STRIP not supported in this OpenGL version");
+                warning("POLYGON not supported in this OpenGL version");
 #endif
                 break;
             case POINTS:
@@ -524,8 +527,8 @@ namespace umfeld {
         glDepthMask(GL_FALSE);
     }
 
-    uint32_t PGraphicsOpenGL::OGL_get_uniform_location(const uint32_t& id, const char* uniform_name) {
-        const uint32_t location = glGetUniformLocation(id, uniform_name);
+    int32_t PGraphicsOpenGL::OGL_get_uniform_location(const uint32_t& id, const char* uniform_name) {
+        const int32_t location = glGetUniformLocation(id, uniform_name);
         if (location == GL_INVALID_INDEX) {
             return ShaderUniforms::NOT_FOUND;
         }
