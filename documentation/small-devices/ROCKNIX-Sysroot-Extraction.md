@@ -65,16 +65,17 @@ tar -czf /tmp/$SYSROOT_ARCHIVE.tar.gz -C /tmp sysroot
 
 ## Step 2 — transfer to host machine and extract
 
-step 2 should happen immediately after step 1 ( mind the fragile names derived from `date` )
+step 2 is run on host machine. it should happen immediately after step 1 ( mind the fragile names derived from `date` )
 
 ```bash
 echo "# setting environment variables"
 export DEVICE=H700    # or RK3326
 export SYSROOT_ARCHIVE=umfeld-rocknix-$DEVICE-sdk_$(date +%Y-%m-%d)--sysroot 
 export SDK_PATH=~/Documents/dev/umfeld/SDKs/umfeld-rocknix-$DEVICE-sdk_$(date +%Y-%m-%d)/
+export BUILD_MACHINE_LOCATION=home-mac-mini
 
 echo "# copy sysroot to host ( may take a while )"
-rsync -a --progress home-mac-mini:/tmp/$SYSROOT_ARCHIVE.tar.gz .
+rsync -a --progress $BUILD_MACHINE_LOCATION:/tmp/$SYSROOT_ARCHIVE.tar.gz .
 mkdir -p $SDK_PATH
 tar -xzf $SYSROOT_ARCHIVE.tar.gz -C $SDK_PATH
 ```

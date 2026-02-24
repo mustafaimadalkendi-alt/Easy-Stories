@@ -353,7 +353,6 @@ aarch64-unknown-linux-gnu-readelf -d /tmp/hello-world-umfeld/build-aarch64/hello
 #0x0000000000000001 (NEEDED)             Shared library: [libavcodec.so.60]
 #0x0000000000000001 (NEEDED)             Shared library: [libswresample.so.4]
 #0x0000000000000001 (NEEDED)             Shared library: [libavutil.so.58]
-#0x0000000000000001 (NEEDED)             Shared library: [librtmidi.so.7]
 #0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]
 #0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
 ```

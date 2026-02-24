@@ -112,7 +112,7 @@ sudo apt-get install -y --no-install-recommends \
   libavdevice-dev \
   libharfbuzz-dev \
   libfreetype6-dev \
-  librtmidi-dev \
+  libasound2-dev \
   libglm-dev \
   portaudio19-dev \
   libcairo2-dev \

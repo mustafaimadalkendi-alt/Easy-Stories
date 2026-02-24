@@ -14,7 +14,7 @@ jobs:
       - name: Install Dependencies
         run: |
           sudo apt update
-          sudo apt install -y cmake ninja-build pkg-config libfreetype-dev libharfbuzz-dev libsdl3-dev libportaudio2 libcurl4-openssl-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libcairo2-dev
+          sudo apt install -y cmake ninja-build pkg-config libfreetype-dev libharfbuzz-dev libsdl3-dev libasound2-dev libportaudio2 libcurl4-openssl-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libcairo2-dev
 
       - name: Configure Library
         run: |

@@ -25,7 +25,6 @@ brew install \
   harfbuzz \
   freetype \
   ffmpeg \
-  rtmidi \
   glm \
   dylibbundler \
   portaudio \
@@ -73,7 +72,7 @@ sudo apt-get install -y \
   libavdevice-dev \
   libharfbuzz-dev \
   libfreetype6-dev \
-  librtmidi-dev \
+  libasound2-dev \
   libglm-dev \
   portaudio19-dev \
   libcairo2-dev \
@@ -132,7 +131,7 @@ sudo apt-get install -y \
   libavdevice-dev \
   libharfbuzz-dev \
   libfreetype6-dev \
-  librtmidi-dev \
+  libasound2-dev \
   libglm-dev \
   portaudio19-dev \
   libcairo2-dev \
@@ -195,7 +194,6 @@ pacman -S --noconfirm \
   mingw-w64-ucrt-x86_64-ffmpeg \
   mingw-w64-ucrt-x86_64-harfbuzz \
   mingw-w64-ucrt-x86_64-freetype \
-  mingw-w64-ucrt-x86_64-rtmidi \
   mingw-w64-ucrt-x86_64-glm \
   mingw-w64-ucrt-x86_64-portaudio pkgconf \
   mingw-w64-ucrt-x86_64-cairo \

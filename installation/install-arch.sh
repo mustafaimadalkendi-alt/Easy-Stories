@@ -55,7 +55,6 @@ ARCH_PKGS=(
 #  ffmpeg
 #  harfbuzz
 #  freetype2
-#  rtmidi
 #  glm
 #  portaudio
 #  cairo
@@ -96,7 +95,6 @@ sudo pacman -S --noconfirm --needed \
   ffmpeg \
   harfbuzz \
   freetype2 \
-  rtmidi \
   glm \
   portaudio \
   cairo \

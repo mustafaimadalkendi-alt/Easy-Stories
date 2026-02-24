@@ -622,20 +622,20 @@ endif (APPLE)
 
 # LIBRARY OPTIONS SUMMARY:
 #
-#    | LIBRARY NAME | OPTION           |
-#    | ------------ | ---------------- |
-#    | SDL3         | DISABLE_SDL3     |
-#    | curl         | DISABLE_CURL     |
-#    | glm          | DISABLE_GRAPHICS |
-#    | freetype     | DISABLE_FONT     |
-#    | harfbuzz     | DISABLE_FONT     |
-#    | OpenGL       | DISABLE_OPENGL   |
-#    | portaudio    | ENABLE_PORTAUDIO |
-#    | cairo        | DISABLE_PDF      |
-#    | curses       | DISABLE_NCURSES  |
-#    | ffmpeg       | DISABLE_VIDEO    |
-#    | rtmidi       | DISABLE_MIDI     |
-#    | tracy        | ENABLE_PROFILING |
+#    | LIBRARY NAME       | OPTION           |
+#    | ------------------ | ---------------- |
+#    | SDL3               | DISABLE_SDL3     |
+#    | curl               | DISABLE_CURL     |
+#    | glm                | DISABLE_GRAPHICS |
+#    | freetype           | DISABLE_FONT     |
+#    | harfbuzz           | DISABLE_FONT     |
+#    | OpenGL             | DISABLE_OPENGL   |
+#    | portaudio          | ENABLE_PORTAUDIO |
+#    | cairo              | DISABLE_PDF      |
+#    | curses             | DISABLE_NCURSES  |
+#    | ffmpeg             | DISABLE_VIDEO    |
+#    | portmidi(vendored) | DISABLE_MIDI     |
+#    | tracy              | ENABLE_PROFILING |
 
 # SYSTEM
 
@@ -664,18 +664,18 @@ if (NOT DISABLE_SDL3)
             "SDL3/SDL.h"    # manual header
             PRIVATE         # link scope
     )
-#    if (NOT DISABLE_FONT)
-#        discover_library(
-#                umfeld-lib
-#                SDL3_ttf             # find_package name
-#                SDL3_ttf::SDL3_ttf   # modern target name
-#                sdl3-ttf             # pkg-config name
-#                SDL3_TTF             # variable prefix
-#                "SDL3_ttf"           # manual lib names
-#                "SDL3_ttf/SDL_ttf.h" # manual header
-#                PRIVATE              # link scope
-#        )
-#    endif (NOT DISABLE_FONT)
+    #    if (NOT DISABLE_FONT)
+    #        discover_library(
+    #                umfeld-lib
+    #                SDL3_ttf             # find_package name
+    #                SDL3_ttf::SDL3_ttf   # modern target name
+    #                sdl3-ttf             # pkg-config name
+    #                SDL3_TTF             # variable prefix
+    #                "SDL3_ttf"           # manual lib names
+    #                "SDL3_ttf/SDL_ttf.h" # manual header
+    #                PRIVATE              # link scope
+    #        )
+    #    endif (NOT DISABLE_FONT)
 endif (NOT DISABLE_SDL3)
 
 if (NOT DISABLE_CURL)
@@ -833,28 +833,23 @@ endif (NOT DISABLE_VIDEO)
 # MIDI
 
 if (NOT DISABLE_MIDI)
-    #    discover_library(
-    #            umfeld-lib             # target to link to
-    #            RtMidi                 # find_package name
-    #            RtMidi::rtmidi         # modern CMake target (provided by RtMidi)
-    #            rtmidi                 # pkg-config name
-    #            RTMIDI                 # variable prefix
-    #            "rtmidi"               # manual library name
-    #            "RtMidi.h"             # manual header
-    #            PRIVATE                # link scope
-    #    )
-    # NOTE rtmidi requires some manual handling somehow `pkg_check_modules` seems to fail
-    pkg_search_module(RTMIDI REQUIRED rtmidi)
-    target_link_directories(umfeld-lib PRIVATE ${RTMIDI_LIBRARY_DIRS})
-    target_link_libraries(umfeld-lib PRIVATE ${RTMIDI_LIBRARIES})
-    target_include_directories(umfeld-lib PRIVATE ${RTMIDI_INCLUDE_DIRS})
-    foreach (flag ${RTMIDI_CFLAGS_OTHER})
-        if (flag MATCHES "^-D[^=]+(=.+)?$")  # only pass valid -D macros
-            target_compile_definitions(umfeld-lib PRIVATE "${flag}")
-        elseif (flag STREQUAL "-pthread")
-            target_compile_options(umfeld-lib PRIVATE "${flag}")
-        endif ()
-    endforeach ()
+    if (DEFINED BUILD_SHARED_LIBS)
+        set(_shared_libs_saved ${BUILD_SHARED_LIBS})
+    endif ()
+
+    set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+    set(BUILD_PORTMIDI_TESTS OFF CACHE BOOL "" FORCE)
+    set(BUILD_JAVA_NATIVE_INTERFACE OFF CACHE BOOL "" FORCE)
+    set(BUILD_DOC OFF CACHE BOOL "" FORCE)
+
+    add_subdirectory(external/portmidi EXCLUDE_FROM_ALL)
+    target_link_libraries(umfeld-lib PUBLIC portmidi)
+
+    if (DEFINED _shared_libs_saved)
+        set(BUILD_SHARED_LIBS ${_shared_libs_saved} CACHE BOOL "" FORCE)
+    else ()
+        unset(BUILD_SHARED_LIBS CACHE)
+    endif ()
 endif (NOT DISABLE_MIDI)
 
 # @optional add libraries to interface target as well
@@ -1128,7 +1123,7 @@ install(FILES
 # 4) pkg-config - Define library list ONCE
 set(UMFELD_PKGCONFIG_LIBS "-lumfeld-lib -lglad")
 set(UMFELD_PKGCONFIG_REQUIRES "sdl3 glm freetype2 harfbuzz cairo libcurl")
-set(UMFELD_PKGCONFIG_REQUIRES_PRIVATE "libavcodec libavformat libavutil libswresample libswscale libavdevice portaudio-2.0 rtmidi")
+set(UMFELD_PKGCONFIG_REQUIRES_PRIVATE "libavcodec libavformat libavutil libswresample libswscale libavdevice portaudio-2.0")
 set(_LIBS_PRIVATE_LIST "${UMFELD_PKGCONFIG_LIBS}")
 
 if (APPLE)

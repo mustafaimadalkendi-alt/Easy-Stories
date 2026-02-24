@@ -5,8 +5,7 @@ this article describes the process of setting up a ROCKNIX development environme
 1. build ROCKNIX distribution
 2. add packages to ROCKNIX
     1. add SDL3
-    2. add RtMidi
-    3. add GLM
+    2. add GLM
 3. update modified distribution
 4. create ROCKNIX image
 5. install ROCKNIX image
@@ -381,7 +380,6 @@ export ARCH=aarch64
 ./scripts/build portaudio
 ./scripts/install portaudio
 ```
--->
 
 ### add RtMidi
 
@@ -462,6 +460,7 @@ export ARCH=aarch64
 ./scripts/build rtmidi
 ./scripts/install rtmidi
 ```
+-->
 
 ### add GLM
 
