@@ -69,10 +69,10 @@ step 2 is run on host machine. it should happen immediately after step 1 ( mind 
 
 ```bash
 echo "# setting environment variables"
-export DEVICE=H700    # or RK3326
+export DEVICE=H700    # RK3326
 export SYSROOT_ARCHIVE=umfeld-rocknix-$DEVICE-sdk_$(date +%Y-%m-%d)--sysroot 
 export SDK_PATH=~/Documents/dev/umfeld/SDKs/umfeld-rocknix-$DEVICE-sdk_$(date +%Y-%m-%d)/
-export BUILD_MACHINE_LOCATION=home-mac-mini
+export BUILD_MACHINE_LOCATION=hfk-mac-mini
 
 echo "# copy sysroot to host ( may take a while )"
 rsync -a --progress $BUILD_MACHINE_LOCATION:/tmp/$SYSROOT_ARCHIVE.tar.gz .
