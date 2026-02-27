@@ -3,17 +3,6 @@
 ## Step 1 — extract and fix sysroot on the build machine
 
 ```bash
-echo "# setting environment variables"
-export ROCKNIX_PATH=/mnt/rocknix/distribution
-export PROJECT=ROCKNIX
-export DEVICE=H700    # or RK3326
-export ARCH=aarch64
-export ROCKNIX_SYSROOT=$ROCKNIX_PATH/build.$PROJECT-$DEVICE.$ARCH/toolchain/aarch64-rocknix-linux-gnu/sysroot
-export TOOLCHAIN_PREFIX=$ROCKNIX_PATH/build.$PROJECT-$DEVICE.$ARCH/toolchain
-export TMP_SYSROOT=/tmp/sysroot
-export BUILD_DIR=$ROCKNIX_PATH/build.$PROJECT-$DEVICE.$ARCH
-export SYSROOT_ARCHIVE=umfeld-rocknix-$DEVICE-sdk_$(date +%Y-%m-%d)--sysroot
-
 echo "# create python script"
 cat <<'EOF' > /tmp/sysroot-relativelinks.py
 #!/usr/bin/env python3
@@ -43,6 +32,17 @@ for subdir, dirs, files in os.walk(topdir):
         os.unlink(filep)
         os.symlink(new_target, filep)
 EOF
+
+echo "# setting environment variables"
+export ROCKNIX_PATH=/mnt/rocknix/distribution
+export PROJECT=ROCKNIX
+export DEVICE=H700    # or RK3326
+export ARCH=aarch64
+export ROCKNIX_SYSROOT=$ROCKNIX_PATH/build.$PROJECT-$DEVICE.$ARCH/toolchain/aarch64-rocknix-linux-gnu/sysroot
+export TOOLCHAIN_PREFIX=$ROCKNIX_PATH/build.$PROJECT-$DEVICE.$ARCH/toolchain
+export TMP_SYSROOT=/tmp/sysroot
+export BUILD_DIR=$ROCKNIX_PATH/build.$PROJECT-$DEVICE.$ARCH
+export SYSROOT_ARCHIVE=umfeld-rocknix-$DEVICE-sdk_$(date +%Y-%m-%d)--sysroot
 
 echo "# copy sysroot to tmp ( may take a while )"
 rm -rf $TMP_SYSROOT
@@ -75,6 +75,7 @@ export SDK_PATH=~/Documents/dev/umfeld/SDKs/umfeld-rocknix-$DEVICE-sdk_$(date +%
 export BUILD_MACHINE_LOCATION=hfk-mac-mini
 
 echo "# copy sysroot to host ( may take a while )"
+cd /tmp
 rsync -a --progress $BUILD_MACHINE_LOCATION:/tmp/$SYSROOT_ARCHIVE.tar.gz .
 mkdir -p $SDK_PATH
 tar -xzf $SYSROOT_ARCHIVE.tar.gz -C $SDK_PATH

@@ -643,18 +643,21 @@ scp "$ROCKNIX_SYSROOT_TAR" dennisppaul@192.168.178.50:/Users/dennisppaul/Documen
 
 ## appendix: copy images from host computer
 
-copy all images after build 
+copy all images after build ( run from host computer, not build machine ):
 
 ```sh
+export BUILD_MACHINE_LOCATION=build-machine-login
+export ROCKNIX_PATH=/mnt/rocknix/distribution
 export UMFELD_IMAGE_PATH=$UMFELD_PATH/../../images/
+export UMFELD_IMAGE_DATE=$(date +%Y%m%d)
 
-rsync -a --progress $BUILD_MACHINE_LOCATION:/mnt/rocknix/distribution/target/{\
-ROCKNIX-H700.aarch64-20260225.img.gz,\
-ROCKNIX-H700.aarch64-20260225.img.gz.sha256,\
-ROCKNIX-RK3326.aarch64-20260225-a.img.gz,\
-ROCKNIX-RK3326.aarch64-20260225-a.img.gz.sha256,\
-ROCKNIX-RK3326.aarch64-20260225-b.img.gz,\
-ROCKNIX-RK3326.aarch64-20260225-b.img.gz.sha256\
+rsync -a --progress $BUILD_MACHINE_LOCATION:$ROCKNIX_PATH/target/{\
+ROCKNIX-H700.aarch64-$UMFELD_IMAGE_DATE.img.gz,\
+ROCKNIX-H700.aarch64-$UMFELD_IMAGE_DATE.img.gz.sha256,\
+ROCKNIX-RK3326.aarch64-$UMFELD_IMAGE_DATE-a.img.gz,\
+ROCKNIX-RK3326.aarch64-$UMFELD_IMAGE_DATE-a.img.gz.sha256,\
+ROCKNIX-RK3326.aarch64-$UMFELD_IMAGE_DATE-b.img.gz,\
+ROCKNIX-RK3326.aarch64-$UMFELD_IMAGE_DATE-b.img.gz.sha256\
 } $UMFELD_IMAGE_PATH
 ```
 
