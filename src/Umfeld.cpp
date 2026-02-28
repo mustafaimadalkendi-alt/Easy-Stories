@@ -753,7 +753,10 @@ static void handle_event(const SDL_Event& event, bool& app_is_running) {
 }
 
 SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
-    umfeld::run_sdl_event_callback(*event);
+    const bool result = umfeld::run_sdl_event_callback(*event);
+    // TODO evaluate return value of `run_sdl_event_callback()`
+    //      e.g to decide whether to continue processing the event or not
+    (void) result;
 
     for (const umfeld::Subsystem* subsystem: umfeld::subsystems) {
         if (subsystem != nullptr && subsystem->event != nullptr) {

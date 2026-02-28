@@ -77,6 +77,14 @@ namespace umfeld {
             for (int i = 0; i < devcount; ++i) {
                 const char* name = SDL_GetCameraName(devices[i]);
                 console("    camera ", i, ": ID=", devices[i], " name='", name ? name : "unknown", "'");
+
+                int              format_count = 0;
+                SDL_CameraSpec** camera_specs = SDL_GetCameraSupportedFormats(devices[i], &format_count);
+                for (int j = 0; j < format_count; ++j) {
+                    const SDL_CameraSpec* spec = camera_specs[j];
+                    console("        format=", to_hex(static_cast<uint32_t>(spec->format)), " ", spec->width, "x", spec->height, " framerate=", spec->framerate_numerator, "/", spec->framerate_denominator);
+                }
+
                 camera_names.emplace_back(name ? name : "Unknown");
             }
             return camera_names;
@@ -168,11 +176,22 @@ namespace umfeld {
             if (!camera_device) {
                 return false;
             }
+
+            SDL_Surface* frame       = nullptr;
+            SDL_Surface* latest      = nullptr;
             Uint64       timestampNS = 0;
-            SDL_Surface* frame       = SDL_AcquireCameraFrame(camera_device, &timestampNS);
-            if (frame) {
-                // convert the incoming surface to ABGR8888 which matches PImage's ABGR packing
-                SDL_Surface* converted = SDL_ConvertSurface(frame, SDL_PIXELFORMAT_ABGR8888);
+
+            /* drain all buffered frames, keep only the last */
+            while ((frame = SDL_AcquireCameraFrame(camera_device, &timestampNS)) != nullptr) {
+                if (latest) {
+                    SDL_ReleaseCameraFrame(camera_device, latest);
+                }
+                latest = frame;
+            }
+
+            /* process latest frame only */
+            if (latest) {
+                SDL_Surface* converted = SDL_ConvertSurface(latest, SDL_PIXELFORMAT_ABGR8888);
                 if (converted) {
                     // ensure image matches converted size
                     if (static_cast<int>(width) != converted->w || static_cast<int>(height) != converted->h) {
@@ -184,12 +203,39 @@ namespace umfeld {
                     graphics->upload_texture(this, pixels, static_cast<int>(width), static_cast<int>(height), 0, 0);
                     // camera_image->update(graphics, static_cast<uint32_t*>(converted->pixels));
                     SDL_UnlockSurface(converted);
+                } else {
+                    warning("SDL_ConvertSurface failed: ", SDL_GetError());
                 }
                 SDL_DestroySurface(converted);
-                SDL_ReleaseCameraFrame(camera_device, frame);
+                SDL_ReleaseCameraFrame(camera_device, latest);
                 return true;
             }
             return false;
+
+            // Uint64       timestampNS = 0;
+            // SDL_Surface* frame       = SDL_AcquireCameraFrame(camera_device, &timestampNS);
+            // if (frame) {
+            //     // convert the incoming surface to ABGR8888 which matches PImage's ABGR packing
+            //     SDL_Surface* converted = SDL_ConvertSurface(frame, SDL_PIXELFORMAT_ABGR8888);
+            //     if (converted) {
+            //         // ensure image matches converted size
+            //         if (static_cast<int>(width) != converted->w || static_cast<int>(height) != converted->h) {
+            //             delete[] pixels;
+            //             update_image_properties(converted->w, converted->h);
+            //         }
+            //         SDL_LockSurface(converted);
+            //         memcpy(pixels, converted->pixels, converted->w * converted->h * sizeof(uint32_t));
+            //         graphics->upload_texture(this, pixels, static_cast<int>(width), static_cast<int>(height), 0, 0);
+            //         // camera_image->update(graphics, static_cast<uint32_t*>(converted->pixels));
+            //         SDL_UnlockSurface(converted);
+            //     } else {
+            //         warning("SDL_ConvertSurface failed: ", SDL_GetError());
+            //     }
+            //     SDL_DestroySurface(converted);
+            //     SDL_ReleaseCameraFrame(camera_device, frame);
+            //     return true;
+            // }
+            // return false;
         }
 
         bool sdl_event(const SDL_Event& event) const {
