@@ -29,14 +29,6 @@ option(DISABLE_MAIN "Disable main function" OFF)
 option(ENABLE_PEDANTIC_COMPILER "Enable pedantic compiler warnings" OFF)
 option(ENABLE_PROFILING "Enable Tracy Profiler" OFF)
 
-# NOTE remove GLM discovery on PSP as it is included implicitly
-if (PSP)
-    if (NOT DISABLE_GLM)
-        message(WARNING "on PSP GLM is included implicitly and cannot be discovered via package manager. GLM discovery will be disabled but can still be used in code.")
-        set(DISABLE_GLM ON CACHE BOOL "Disable GLM support" FORCE)
-    endif ()
-endif (PSP)
-
 # TODO remove SDL3 dependency
 if (DISABLE_SDL3)
     message(WARNING "ATM it is not possible to disable SDL3. re-enabling SDL3 support.")
@@ -694,18 +686,17 @@ endif (NOT DISABLE_CURL)
 # GRAPHICS + FONT + OPENGL
 
 if (NOT DISABLE_GLM)
-    discover_library(
-            umfeld-lib
-            glm             # find_package name
-            glm::glm        # modern target name
-            glm             # pkg-config name
-            GLM             # variable prefix
-            ""              # manual lib names ("no library to link")
-            "glm/glm.hpp"   # manual header
-            PUBLIC          # link scope ( PUBLIC since it's header-only )
-    )
+    # Use vendored GLM as header-only library
+    set(GLM_BUILD_LIBRARY OFF CACHE BOOL "" FORCE)
+    set(GLM_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+    set(GLM_BUILD_INSTALL OFF CACHE BOOL "" FORCE)
+    set(GLM_QUIET ON CACHE BOOL "" FORCE)
+    add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/external/glm" ${CMAKE_BINARY_DIR}/glm)
+    target_link_libraries(umfeld-lib PUBLIC glm::glm-header-only)
+    target_link_libraries(umfeld-lib-interface INTERFACE glm::glm-header-only)
     target_compile_definitions(umfeld-lib-interface INTERFACE GLM_ENABLE_EXPERIMENTAL)
     target_compile_definitions(umfeld-lib PUBLIC GLM_ENABLE_EXPERIMENTAL)
+    message(STATUS "    PACKAGE: glm               ✓ using vendored library ( header-only )")
 endif (NOT DISABLE_GLM)
 
 if (NOT DISABLE_GRAPHICS)
@@ -921,7 +912,7 @@ function(add_umfeld_libs)
             target_link_directories(${PROJECT_NAME} PRIVATE ${HOMEBREW_LIB_PATH})
         endif ()
         if (HOMEBREW_INCLUDE_PATH)
-            target_include_directories(${PROJECT_NAME} PRIVATE ${HOMEBREW_INCLUDE_DIRS})
+            target_include_directories(${PROJECT_NAME} PRIVATE ${HOMEBREW_INCLUDE_PATH})
         endif ()
         if (MACPORTS_LIB_PATH)
             target_link_directories(${PROJECT_NAME} PRIVATE ${MACPORTS_LIB_PATH})
@@ -1041,7 +1032,7 @@ endif ()
 include(CMakePackageConfigHelpers)
 
 # 1) public headers
-install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include/" DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 if (NOT DISABLE_OPENGL)
     if (DEFINED GLAD_DIR AND GLAD_DIR)
         install(DIRECTORY "${GLAD_DIR}/include/" DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
@@ -1050,25 +1041,22 @@ endif (NOT DISABLE_OPENGL)
 
 # 2) libs
 if (NOT DISABLE_OPENGL)
-    install(TARGETS
-            umfeld-lib
-            umfeld-lib-interface
-            glad
-            EXPORT UmfeldTargets
-            ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
-            LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-            RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-    )
+    set(_UMFELD_INSTALL_TARGETS umfeld-lib umfeld-lib-interface glad)
 else ()
-    install(TARGETS
-            umfeld-lib
-            umfeld-lib-interface
-            EXPORT UmfeldTargets
-            ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
-            LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-            RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-    )
+    set(_UMFELD_INSTALL_TARGETS umfeld-lib umfeld-lib-interface)
 endif ()
+
+if (NOT DISABLE_GLM)
+    list(APPEND _UMFELD_INSTALL_TARGETS glm-header-only)
+endif ()
+
+install(TARGETS
+        ${_UMFELD_INSTALL_TARGETS}
+        EXPORT UmfeldTargets
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
 
 # 3) package config files
 set(UMFELD_INSTALL_CMAKEDIR ${CMAKE_INSTALL_LIBDIR}/cmake/Umfeld)
@@ -1122,7 +1110,7 @@ install(FILES
 
 # 4) pkg-config - Define library list ONCE
 set(UMFELD_PKGCONFIG_LIBS "-lumfeld-lib -lglad")
-set(UMFELD_PKGCONFIG_REQUIRES "sdl3 glm freetype2 harfbuzz cairo libcurl")
+set(UMFELD_PKGCONFIG_REQUIRES "sdl3 freetype2 harfbuzz cairo libcurl")
 set(UMFELD_PKGCONFIG_REQUIRES_PRIVATE "libavcodec libavformat libavutil libswresample libswscale libavdevice portaudio-2.0")
 set(_LIBS_PRIVATE_LIST "${UMFELD_PKGCONFIG_LIBS}")
 

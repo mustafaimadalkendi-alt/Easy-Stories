@@ -88,7 +88,6 @@ see [DOCUMENTATION](documentation/DOCUMENTATION.md) for usage information and [e
 - [HarfBuzz](https://github.com/harfbuzz/harfbuzz)
 - [Freetype](https://www.freetype.org/)
 - [ffmpeg](https://ffmpeg.org)
-- [glm](https://glm.g-truc.net/)
 - [dylibbundler](https://github.com/auriamg/macdylibbundler) ( only required for bundling standalone macOS applications. it can also be installed via homebrew with `brew install dylibbundler` )
 - [PortAudio](https://www.portaudio.com) ( can be used as a replacement for SDL-based audio. in contrast to SDL it can output audio to multiple channels. )
 - [cairo](https://www.cairographics.org)
@@ -97,6 +96,7 @@ see [DOCUMENTATION](documentation/DOCUMENTATION.md) for usage information and [e
 
 ### Vendored Packages
 
+- [glm](https://glm.g-truc.net/)
 - [oscpack](http://www.rossbencina.com/code/oscpack)
 - [dr_libs](https://github.com/mackron/dr_libs)
 - [SimplexNoise](https://github.com/SRombauts/SimplexNoise)

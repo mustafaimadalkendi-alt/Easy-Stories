@@ -83,7 +83,7 @@ tar -xzf $SYSROOT_ARCHIVE.tar.gz -C $SDK_PATH
 
 ## Notes
 
-- The sysroot is at `build.$PROJECT-$DEVICE.$ARCH/toolchain/aarch64-rocknix-linux-gnu/sysroot`, **not** at `image/system` (which is the runtime rootfs and lacks headers).
+- The sysroot is located at `build.$PROJECT-$DEVICE.$ARCH/toolchain/aarch64-rocknix-linux-gnu/sysroot`, **not** at `image/system` (which is the runtime rootfs and lacks headers).
 - Do **not** use `--copy-links` or `--copy-unsafe-links` with rsync when pulling the sysroot — it will loop infinitely on self-referential symlinks (e.g. ncurses). Use plain `-a` and fix symlinks with the script instead.
 - Hardcoded paths appear in multiple file types: `.pc` (pkg-config), `.la` (libtool archives), `.cmake`, and shell scripts in `usr/bin`. All must be patched before packing.
 - Files in `usr/share/autoconf` contain build-host paths baked into compiled m4 caches — these are source-reference metadata only and do not affect cross-compilation. Leave them alone.
