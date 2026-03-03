@@ -24,25 +24,10 @@
 #warning "unknown platform — PortMidi may not work correctly"
 #endif
 
-// ignored for now:
+// the following defines are not handled but used in source code:
 // defined(PM_PLATFORM_HAIKU)
 // defined(PM_PLATFORM_JAVA)
+// defined(PM_TEST)
 
 #endif /* PORTMIDI_PORTMIDI_PLATFORM_H */
-
-// #include "portmidi_platform.h"
-// #if defined(PM_PLATFORM_LINUX)
-// #endif // PM_PLATFORM_LINUX
-// 
-// #include "portmidi_platform.h"
-// #if defined(PM_PLATFORM_MACOS)
-// #endif // PM_PLATFORM_MACOS
-// 
-// #include "portmidi_platform.h"
-// #if defined(PM_PLATFORM_WINDOWS)
-// #endif // PM_PLATFORM_WINDOWS
-//
-// #include "portmidi_platform.h"
-// #if defined(PM_PLATFORM_HAIKU)
-// #endif // PM_PLATFORM_HAIKU
 
