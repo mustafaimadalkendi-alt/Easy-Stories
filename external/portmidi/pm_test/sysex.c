@@ -1,3 +1,6 @@
+#include "portmidi_platform.h"
+#if defined(PM_TEST)
+
 /* sysex.c -- example program showing how to send and receive sysex
     messages
 
@@ -554,3 +557,5 @@ int main(int argc, char *argv[])
     }
     return 0;
 }
+
+#endif // PM_TEST

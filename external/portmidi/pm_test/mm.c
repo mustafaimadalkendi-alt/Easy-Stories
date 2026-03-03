@@ -1,3 +1,6 @@
+#include "portmidi_platform.h"
+#if defined(PM_TEST)
+
 /* mm.c -- midi monitor */
 
 /*****************************************************************************
@@ -593,3 +596,6 @@ private void showstatus(boolean flag)
 {
     printf(", now %s\n", flag ? "ON" : "OFF");
 }
+
+#endif // PM_TEST
+

@@ -1,3 +1,6 @@
+#include "portmidi_platform.h"
+#if defined(PM_PLATFORM_WINDOWS)
+
 /* pmwinmm.c -- system specific definitions */
 
 #ifndef _WIN32_WINNT
@@ -1194,3 +1197,5 @@ void pm_winmm_term( void )
 #endif
     pm_descriptor_len = 0;
 }
+
+#endif // PM_PLATFORM_WINDOWS

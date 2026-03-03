@@ -1,3 +1,5 @@
+#include "portmidi_platform.h"
+#if defined(PM_PLATFORM_LINUX)
 /* pmlinux.c -- PortMidi os-dependent code */
 
 /* This file only needs to implement pm_init(), which calls various
@@ -66,3 +68,4 @@ void *pm_alloc(size_t s) { return malloc(s); }
 
 void pm_free(void *ptr) { free(ptr); }
 
+#endif // PM_PLATFORM_LINUX

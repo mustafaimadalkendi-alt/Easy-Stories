@@ -1,3 +1,6 @@
+#include "portmidi_platform.h"
+#if defined(PM_PLATFORM_JAVA)
+
 #include "portmidi.h"
 #include "porttime.h"
 #include "jportmidi_JportMidiApi.h"
@@ -351,4 +354,5 @@ JNIEXPORT jboolean JNICALL Java_jportmidi_JPortMidiApi_Pt_1TimeStarted
     return Pt_Started();
 }
 
+#endif // PM_PLATFORM_JAVA
 

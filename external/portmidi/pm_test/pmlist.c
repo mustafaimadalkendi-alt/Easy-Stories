@@ -1,3 +1,6 @@
+#include "portmidi_platform.h"
+#if defined(PM_TEST)
+
 /* pmlist.c -- list portmidi devices and numbers
  *
  * This program lists devices. When you type return, it
@@ -61,3 +64,5 @@ int main(int argc, char *argv[])
     }
     return 0;
 }
+
+#endif // PM_TEST

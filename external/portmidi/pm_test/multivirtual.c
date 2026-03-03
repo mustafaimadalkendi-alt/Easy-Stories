@@ -1,3 +1,6 @@
+#include "portmidi_platform.h"
+#if defined(PM_TEST)
+
 /* multivirtual.c -- test for creating two input and two output virtual ports */
 /*
  * Roger B. Dannenberg
@@ -221,3 +224,5 @@ int main(int argc, char *argv[])
     while (getchar() != '\n') ;
     return 0;
 }
+
+#endif // PM_TEST

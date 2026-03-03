@@ -1,3 +1,6 @@
+#include "portmidi_platform.h"
+#if defined(PM_TEST)
+
 /* miditime.c -- a test program that sends midi clock and MTC */
 
 #include "portmidi.h"
@@ -279,4 +282,6 @@ int main(int argc, char **argv)
     Pm_Terminate();
     exit(0);
 }
+
+#endif // PM_TEST
 

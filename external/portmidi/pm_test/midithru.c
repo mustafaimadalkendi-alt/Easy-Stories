@@ -1,3 +1,6 @@
+#include "portmidi_platform.h"
+#if defined(PM_TEST)
+
 /* midithru.c -- example program implementing background thru processing */
 
 /* suppose you want low-latency midi-thru processing, but your
@@ -453,3 +456,6 @@ quit_now:
     exit_with_message("finished PortMidi midithru program.");
     return 0; /* never executed, but keeps the compiler happy */
 }
+
+#endif // PM_TEST
+

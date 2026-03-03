@@ -1,3 +1,6 @@
+#include "portmidi_platform.h"
+#if defined(PM_PLATFORM_HAIKU)
+
 /* pmhaiku.cpp -- PortMidi os-dependent code */
 
 #include <stdio.h>
@@ -471,3 +474,5 @@ extern "C" {
          free(ptr); 
     }
 }
+
+#endif // PM_PLATFORM_HAIKU

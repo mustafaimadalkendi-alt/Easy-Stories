@@ -1,3 +1,6 @@
+#include "portmidi_platform.h"
+#if defined(PM_PLATFORM_HAIKU)
+
 // pthaiku.cpp - portable timer implementation for Haiku
 
 #include "porttime.h"
@@ -86,3 +89,5 @@ extern "C" {
         snooze(duration * 1000);
     }
 }
+
+#endif // PM_PLATFORM_HAIKU

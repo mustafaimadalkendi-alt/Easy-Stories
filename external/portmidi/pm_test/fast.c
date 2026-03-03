@@ -1,3 +1,6 @@
+#include "portmidi_platform.h"
+#if defined(PM_TEST)
+
 /* fast.c -- send many MIDI messages very fast. 
  *
  * This is a stress test created to explore reports of
@@ -288,3 +291,5 @@ int main(int argc, char *argv[])
     fast_test();
     return 0;
 }
+
+#endif // PM_TEST

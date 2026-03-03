@@ -1,3 +1,6 @@
+#include "portmidi_platform.h"
+#if defined(PM_PLATFORM_BSD)
+
 /* pmsndio.c -- PortMidi os-dependent code */
 
 #include <stdlib.h>
@@ -363,3 +366,4 @@ pm_fns_node pm_sndio_out_dictionary = {
     sndio_has_host_error,
 };
 
+#endif // PM_PLATFORM_BSD

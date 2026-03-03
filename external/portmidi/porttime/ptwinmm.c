@@ -1,3 +1,5 @@
+#include "portmidi_platform.h"
+#if defined(PM_PLATFORM_WINDOWS)
 /* ptwinmm.c -- portable timer implementation for win32 */
 
 
@@ -68,3 +70,5 @@ PMEXPORT void Pt_Sleep(int32_t duration)
 {
     Sleep(duration);
 }
+
+#endif // PM_PLATFORM_WINDOWS

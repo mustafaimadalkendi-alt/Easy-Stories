@@ -1,3 +1,6 @@
+#include "portmidi_platform.h"
+#if defined(PM_TEST)
+
 /* virttest.c -- test for creating/deleting virtual ports */
 /*
  * Roger B. Dannenberg
@@ -337,3 +340,6 @@ int main(int argc, char *argv[])
     while (getchar() != '\n') ;
     return 0;
 }
+
+#endif // PM_TEST
+

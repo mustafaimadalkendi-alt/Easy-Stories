@@ -1,3 +1,6 @@
+#include "portmidi_platform.h"
+#if defined(PM_TEST)
+
 /* latency.c -- measure latency of OS */
 
 #include "porttime.h"
@@ -285,3 +288,6 @@ int get_number(const char *prompt)
     }
     return i;
 }
+
+#endif // PM_TEST
+

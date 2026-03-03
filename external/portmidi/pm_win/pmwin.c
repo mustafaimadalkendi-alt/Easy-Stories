@@ -1,3 +1,5 @@
+#include "portmidi_platform.h"
+#if defined(PM_PLATFORM_WINDOWS)
 /* pmwin.c -- PortMidi os-dependent code */
 
 /* This file only needs to implement:
@@ -95,4 +97,5 @@ void pm_free(void *ptr) {
     free(ptr); 
 }
 
+#endif // PM_PLATFORM_WINDOWS
 
