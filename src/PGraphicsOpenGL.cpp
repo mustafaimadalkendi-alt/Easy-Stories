@@ -152,6 +152,7 @@ namespace umfeld {
     }
 
     bool PGraphicsOpenGL::OGL_read_framebuffer(const FrameBufferObject& framebuffer, std::vector<unsigned char>& pixels) {
+        // NOTE only used in 'PGraphicsOpenGL_3::read_framebuffer(...)'
         const int _width  = framebuffer.width;
         const int _height = framebuffer.height;
         pixels.resize(_width * _height * DEFAULT_BYTES_PER_PIXELS);

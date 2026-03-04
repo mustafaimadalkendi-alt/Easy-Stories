@@ -939,6 +939,10 @@ namespace umfeld {
             return;
         }
 
+        if (auto_flush_before_loadPixels) {
+            flush();
+        }
+
         const int _height = g->framebuffer.height;
         const int _width  = g->framebuffer.width;
 

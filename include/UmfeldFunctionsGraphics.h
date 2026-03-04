@@ -34,7 +34,7 @@ namespace umfeld {
     // copy()
     // filter()
     uint32_t get(uint32_t x, uint32_t y);
-    void     loadPixels(bool update_logical_buffer = true);
+    void     loadPixels(bool update_logical_buffer = true, bool immediate = false);
     // mask()
     // pixels[]
     void set(uint32_t x, uint32_t y, uint32_t c);

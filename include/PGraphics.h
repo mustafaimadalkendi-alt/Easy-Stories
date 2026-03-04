@@ -326,7 +326,7 @@ namespace umfeld {
         virtual void        upload_texture(PImage* img, const uint32_t* pixel_data, int width, int height, int offset_x, int offset_y) {}
         virtual void        download_texture(PImage* img) {}
         virtual void        upload_colorbuffer(uint32_t* pixels) {}
-        virtual void        download_colorbuffer(uint32_t* pixels) {}
+        virtual void        download_colorbuffer(uint32_t* pixels, bool immediate = false) {}
         virtual void        update_full_internal(PImage* img) {}
         virtual void        set_shader_program(PShader* shader, ShaderProgramType shader_role);
         virtual BlendMode   get_blend_mode() const { return current_blend_mode; }

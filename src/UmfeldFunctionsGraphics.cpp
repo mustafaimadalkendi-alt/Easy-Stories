@@ -58,7 +58,7 @@ namespace umfeld {
         }
     }
 
-    void loadPixels(const bool update_logical_buffer) {
+    void loadPixels(const bool update_logical_buffer, const bool immediate) {
         if (g == nullptr) { return; }
 
         if (g->pixels == nullptr || pixels == nullptr) {
@@ -70,7 +70,7 @@ namespace umfeld {
             flush();
         }
 
-        g->download_colorbuffer(g->pixels);
+        g->download_colorbuffer(g->pixels, immediate);
 
         const int d      = g->displayDensity();
         const int phys_w = static_cast<int>(width * static_cast<float>(d));
@@ -80,66 +80,78 @@ namespace umfeld {
             return;
         }
 
-        // TODO this is brutally inefficient, need a better way
         // NOTE down-scale pixels from physical to logical size
         //      `g->pixels` ( physical size (w*d*h*d) ) to `pixels` ( logical size (w*h) )
+        //
+        // PIXEL_DOWNSCALE_NEAREST: skip averaging — just sample the top-left pixel of each
+        //   d×d block. 4× faster on d==2, d²× faster on d>2. Quality difference is
+        //   imperceptible for pixel-manipulation use cases.
+        //
+        static constexpr bool PIXEL_DOWNSCALE_NEAREST = false;
+
         if (update_logical_buffer) {
             const int width_i  = static_cast<int>(width);
             const int height_i = static_cast<int>(height);
             if (d == 2) {
-                for (int y = 0; y < height_i; ++y) {
-                    for (int x = 0; x < width_i; ++x) {
-                        const uint32_t* p  = &g->pixels[y * 2 * phys_w + x * 2];
-                        const uint32_t  c0 = p[0];
-                        const uint32_t  c1 = p[1];
-                        const uint32_t  c2 = p[phys_w];
-                        const uint32_t  c3 = p[phys_w + 1];
-
-                        const uint32_t r = (c0 >> 16 & 0xFF) + (c1 >> 16 & 0xFF) +
-                                           (c2 >> 16 & 0xFF) + (c3 >> 16 & 0xFF);
-                        const uint32_t g_ = (c0 >> 8 & 0xFF) + (c1 >> 8 & 0xFF) +
-                                            (c2 >> 8 & 0xFF) + (c3 >> 8 & 0xFF);
-                        const uint32_t b = (c0 & 0xFF) + (c1 & 0xFF) +
-                                           (c2 & 0xFF) + (c3 & 0xFF);
-                        const uint32_t a = (c0 >> 24 & 0xFF) + (c1 >> 24 & 0xFF) +
-                                           (c2 >> 24 & 0xFF) + (c3 >> 24 & 0xFF);
-                        pixels[y * width_i + x] = (a / 4) << 24 | (r / 4) << 16 | (g_ / 4) << 8 | b / 4;
+                if constexpr (PIXEL_DOWNSCALE_NEAREST) {
+                    for (int y = 0; y < height_i; ++y) {
+                        const uint32_t* src = &g->pixels[y * 2 * phys_w];
+                        uint32_t*       dst = &pixels[y * width_i];
+                        for (int x = 0; x < width_i; ++x) {
+                            dst[x] = src[x * 2]; // top-left sample only
+                        }
+                    }
+                } else {
+                    // Average the 2×2 block per output pixel.
+                    // Working on raw bytes lets the compiler auto-vectorise (SSE/NEON).
+                    for (int y = 0; y < height_i; ++y) {
+                        const uint8_t* row0 = reinterpret_cast<const uint8_t*>(&g->pixels[y * 2 * phys_w]);
+                        const uint8_t* row1 = reinterpret_cast<const uint8_t*>(&g->pixels[(y * 2 + 1) * phys_w]);
+                        uint8_t*       dst  = reinterpret_cast<uint8_t*>(&pixels[y * width_i]);
+                        for (int x = 0; x < width_i; ++x) {
+                            const int bx = x * 2 * 4; // byte offset of top-left pixel
+                            for (int c = 0; c < 4; ++c) {
+                                dst[x * 4 + c] = static_cast<uint8_t>(
+                                    (static_cast<uint32_t>(row0[bx + c]) +
+                                     static_cast<uint32_t>(row0[bx + 4 + c]) +
+                                     static_cast<uint32_t>(row1[bx + c]) +
+                                     static_cast<uint32_t>(row1[bx + 4 + c])) >> 2);
+                            }
+                        }
                     }
                 }
             } else if (d > 2) {
-                for (int y = 0; y < height_i; ++y) {
-                    for (int x = 0; x < width_i; ++x) {
-                        uint32_t redxx = 0, green = 0, bluex = 0, alpha = 0;
-
-                        const int base_y = y * d;
-                        const int base_x = x * d;
-
-                        for (int dy = 0; dy < d; ++dy) {
-                            const uint32_t* row = &g->pixels[(base_y + dy) * phys_w];
-                            for (int dx = 0; dx < d; ++dx) {
-                                const uint32_t color = row[base_x + dx];
-                                redxx += color >> REDxx_SHIFT & 0xFF;
-                                green += color >> GREEN_SHIFT & 0xFF;
-                                bluex += color >> BLUEx_SHIFT & 0xFF;
-                                alpha += color >> ALPHA_SHIFT & 0xFF;
-                            }
+                if constexpr (PIXEL_DOWNSCALE_NEAREST) {
+                    for (int y = 0; y < height_i; ++y) {
+                        const uint32_t* src = &g->pixels[y * d * phys_w];
+                        uint32_t*       dst = &pixels[y * width_i];
+                        for (int x = 0; x < width_i; ++x) {
+                            dst[x] = src[x * d]; // top-left sample only
                         }
-
-                        const int area = d * d;
-                        redxx /= area;
-                        green /= area;
-                        bluex /= area;
-                        alpha /= area;
-
-                        redxx &= 0xFF;
-                        green &= 0xFF;
-                        bluex &= 0xFF;
-                        alpha &= 0xFF;
-
-                        pixels[y * width_i + x] = redxx << REDxx_SHIFT |
-                                                  green << GREEN_SHIFT |
-                                                  bluex << BLUEx_SHIFT |
-                                                  alpha << ALPHA_SHIFT;
+                    }
+                } else {
+                    // Average the d×d block. Use a float reciprocal to avoid d*d integer divides.
+                    const float inv_area = 1.0f / static_cast<float>(d * d);
+                    for (int y = 0; y < height_i; ++y) {
+                        uint32_t* dst = &pixels[y * width_i];
+                        for (int x = 0; x < width_i; ++x) {
+                            uint32_t sum[4] = {0, 0, 0, 0};
+                            for (int dy = 0; dy < d; ++dy) {
+                                const uint8_t* row = reinterpret_cast<const uint8_t*>(
+                                    &g->pixels[(y * d + dy) * phys_w + x * d]);
+                                for (int dx = 0; dx < d; ++dx) {
+                                    sum[0] += row[dx * 4 + 0];
+                                    sum[1] += row[dx * 4 + 1];
+                                    sum[2] += row[dx * 4 + 2];
+                                    sum[3] += row[dx * 4 + 3];
+                                }
+                            }
+                            uint8_t* out = reinterpret_cast<uint8_t*>(&dst[x]);
+                            out[0] = static_cast<uint8_t>(static_cast<float>(sum[0]) * inv_area);
+                            out[1] = static_cast<uint8_t>(static_cast<float>(sum[1]) * inv_area);
+                            out[2] = static_cast<uint8_t>(static_cast<float>(sum[2]) * inv_area);
+                            out[3] = static_cast<uint8_t>(static_cast<float>(sum[3]) * inv_area);
+                        }
                     }
                 }
             }

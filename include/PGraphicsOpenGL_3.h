@@ -20,12 +20,14 @@
 #pragma once
 
 #include "PGraphicsOpenGL.h"
+#include "UmfeldSDLOpenGL.h"
 
 namespace umfeld {
     class VertexBuffer;
     class PGraphicsOpenGL_3 final : public PGraphicsOpenGL {
     public:
         explicit PGraphicsOpenGL_3(bool render_to_offscreen);
+        ~PGraphicsOpenGL_3() override;
 
         /* --- OpenGL 3.3 specific implementation of shared methods --- */
 
@@ -39,7 +41,7 @@ namespace umfeld {
         void upload_texture(PImage* img, const uint32_t* pixel_data, int width, int height, int offset_x, int offset_y) override;
         void download_texture(PImage* img) override;
         void upload_colorbuffer(uint32_t* pixels) override;
-        void download_colorbuffer(uint32_t* pixels) override;
+        void download_colorbuffer(uint32_t* pixels, bool immediate = false) override;
 
         void beginDraw() override;
         void endDraw() override;
@@ -102,6 +104,30 @@ namespace umfeld {
         int32_t                  previous_viewport[4]{};
         int32_t                  previous_shader{0};
 
+        // persistent resolve FBO for MSAA readback (cached to avoid per-call alloc)
+        GLuint resolve_fbo{0};
+        GLuint resolve_tex{0};
+        int    resolve_w{0};
+        int    resolve_h{0};
+
+        // double-buffered pack PBOs for async download_colorbuffer
+        static constexpr int PBO_COUNT = 2;
+        GLuint               pack_pbo[PBO_COUNT]{0, 0};
+        int                  pack_pbo_index{0};   // index of PBO currently being filled (write)
+        int                  pack_pbo_w{0};
+        int                  pack_pbo_h{0};
+        bool                 pack_pbo_pending{false}; // true when a readback is in-flight
+
+        // unpack PBO for async upload_colorbuffer (non-MSAA path)
+        GLuint unpack_pbo{0};
+        int    unpack_pbo_w{0};
+        int    unpack_pbo_h{0};
+
+        // cached intermediate texture for MSAA upload_colorbuffer path
+        GLuint msaa_upload_tex{0};
+        int    msaa_upload_w{0};
+        int    msaa_upload_h{0};
+
 
         /* --- lights --- */
 
@@ -124,5 +150,16 @@ namespace umfeld {
         // static void OGL3_reset_shader_matrices(PShader* shader);
         void OGL3_flip_pixel_buffer(uint32_t* pixels);
         void OGL3_draw_fullscreen_texture(uint32_t texture_id) const;
+
+        // unified pixel readback helpers — all paths funnel through these
+        static void OGL3_read_pixels(int width, int height, void* dst);
+        void        OGL3_resolve_msaa_and_read(int width, int height, void* dst);
+        static void OGL3_read_pixels_from_texture(GLuint texture_id, int width, int height, void* dst);
+
+        // PBO lifecycle helpers
+        void OGL3_ensure_pack_pbos(int width, int height);
+        void OGL3_ensure_unpack_pbo(int width, int height);
+        void OGL3_ensure_resolve_fbo(int width, int height);
+        void OGL3_destroy_pbos();
     };
 } // namespace umfeld
