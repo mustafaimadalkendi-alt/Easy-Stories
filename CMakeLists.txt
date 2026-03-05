@@ -686,7 +686,13 @@ endif (NOT DISABLE_CURL)
 # GRAPHICS + FONT + OPENGL
 
 if (NOT DISABLE_GLM)
-    # Use vendored GLM as header-only library
+    # NOTE use vendored GLM as header-only library
+    #      Prevent any find_package(glm) from picking up the Homebrew install by
+    #      locking glm_DIR / glm_ROOT to the vendored copy before add_subdirectory.
+    set(glm_DIR  "${CMAKE_CURRENT_SOURCE_DIR}/external/glm" CACHE PATH "Force vendored GLM" FORCE)
+    set(glm_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/external/glm" CACHE PATH "Force vendored GLM" FORCE)
+    list(PREPEND CMAKE_PREFIX_PATH "${CMAKE_CURRENT_SOURCE_DIR}/external/glm")
+
     set(GLM_BUILD_LIBRARY OFF CACHE BOOL "" FORCE)
     set(GLM_BUILD_TESTS OFF CACHE BOOL "" FORCE)
     set(GLM_BUILD_INSTALL OFF CACHE BOOL "" FORCE)
@@ -694,6 +700,12 @@ if (NOT DISABLE_GLM)
     add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/external/glm" ${CMAKE_BINARY_DIR}/glm)
     target_link_libraries(umfeld-lib PUBLIC glm::glm-header-only)
     target_link_libraries(umfeld-lib-interface INTERFACE glm::glm-header-only)
+    # NOTE explicitly prepend the vendored GLM include path so it wins over any
+    #      homebrew /opt/homebrew/include that later libraries add as a side-effect.
+    target_include_directories(umfeld-lib BEFORE PUBLIC
+        "${CMAKE_CURRENT_SOURCE_DIR}/external/glm")
+    target_include_directories(umfeld-lib-interface BEFORE INTERFACE
+        "${CMAKE_CURRENT_SOURCE_DIR}/external/glm")
     target_compile_definitions(umfeld-lib-interface INTERFACE GLM_ENABLE_EXPERIMENTAL)
     target_compile_definitions(umfeld-lib PUBLIC GLM_ENABLE_EXPERIMENTAL)
     message(STATUS "    PACKAGE: glm               ✓ using vendored library ( header-only )")
