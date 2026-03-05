@@ -52,7 +52,8 @@ namespace umfeld {
     inline bool always_on_top                            = false;
     inline bool vsync                                    = true;
     inline bool render_to_buffer                         = true;
-    inline int  save_image_jpeg_quailty                  = 100;
+    inline int  save_image_jpeg_quality                  = 100;
+    inline int  save_frame_png_compression               = 8; // 0 = fastest/largest … 9 = slowest/smallest
     inline bool interpret_textured_shapes_as_transparent = true;
 
     /* --- libraries + events --- */

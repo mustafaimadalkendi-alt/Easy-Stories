@@ -33,6 +33,11 @@
 #include <iterator>
 #include <cctype>
 #include <iomanip>
+#include <thread>
+#include <mutex>
+#include <condition_variable>
+#include <queue>
+#include <atomic>
 #ifndef DISABLE_CURL
 #include <curl/curl.h>
 #endif
@@ -46,6 +51,7 @@
 #include "SimplexNoise.h"
 #include "UmfeldFunctions.h"
 #include "UmfeldFunctionsAdditional.h"
+#include "PGraphicsOpenGL_3.h"
 
 namespace umfeld {
 
@@ -892,7 +898,7 @@ namespace umfeld {
     }
 
     PFont* loadFont(const std::string& file, const float size) {
-        std::string character_atlas = DEFAULT_PFONT_CHARARCTER_ATLAS;
+        const std::string character_atlas = DEFAULT_PFONT_CHARARCTER_ATLAS;
         return loadFont(file, size, character_atlas);
     }
 
@@ -924,7 +930,7 @@ namespace umfeld {
         if (ends_with(filename, ".png")) {
             stbi_write_png(filename.c_str(), _width, _height, DEFAULT_BYTES_PER_PIXELS, image->pixels, _width * DEFAULT_BYTES_PER_PIXELS);
         } else if (ends_with(filename, ".jpg")) {
-            stbi_write_jpg(filename.c_str(), _width, _height, DEFAULT_BYTES_PER_PIXELS, image->pixels, save_image_jpeg_quailty);
+            stbi_write_jpg(filename.c_str(), _width, _height, DEFAULT_BYTES_PER_PIXELS, image->pixels, save_image_jpeg_quality);
         } else if (ends_with(filename, ".bmp")) {
             stbi_write_bmp(filename.c_str(), _width, _height, DEFAULT_BYTES_PER_PIXELS, image->pixels);
         } else if (ends_with(filename, ".tga")) {
@@ -939,57 +945,54 @@ namespace umfeld {
      *
      * the file format is determined by the file extension (.png, .jpg, .bmp, .tga).
      *
-     * by default (`use_logical_size = false`) the image is saved at the *physical* framebuffer
-     * resolution — i.e. `width * displayDensity()` × `height * displayDensity()`. on a Retina /
-     * HiDPI display with density 2 this means a 1024×768 sketch saves a 2048×1536 image, capturing
-     * every rendered pixel at full fidelity.
-     *
+     * **size:** by default (`use_logical_size = false`) the image is saved at the *physical*
+     * framebuffer resolution — i.e. `width * displayDensity()` × `height * displayDensity()`.
+     * on a Retina / HiDPI display with density 2 a 1024×768 sketch saves a 2048×1536 image.
      * pass `use_logical_size = true` to save at the *logical* sketch size (`width` × `height`).
-     * the GPU downscales the framebuffer using bilinear filtering before readback, so quality is
-     * good and there is no CPU scaling cost. this is useful when you need output that exactly
-     * matches the specified sketch dimensions regardless of display density.
      *
-     * if `auto_flush_before_loadPixels` is true, `flush()` is called before reading pixels to
-     * ensure all drawing commands are executed.
+     * set `save_frame_png_compression` (0–9, default 8) to tune PNG speed vs size;
+     * 0 = no compression (fastest), 1 is a good async default.
      *
-     * @param filename       path/filename including extension (.png, .jpg, .bmp, .tga)
+     * @param filename          path/filename including extension (.png, .jpg, .bmp, .tga)
      * @param use_logical_size  false (default) = physical resolution; true = logical sketch size
      */
     void saveFrame(const std::string& filename, const bool use_logical_size) {
         if (g == nullptr) { return; }
 
-        if (auto_flush_before_loadPixels) {
-            flush();
-        }
+        if (auto_flush_before_loadPixels) { flush(); }
+
+        const int output_width  = use_logical_size ? static_cast<int>(width) : g->framebuffer.width;
+        const int output_height = use_logical_size ? static_cast<int>(height) : g->framebuffer.height;
 
         std::vector<unsigned char> pixels;
+
+        // NOTE glReadPixels stalls until GPU is done — guaranteed current frame.
         const bool success = g->read_framebuffer(pixels, use_logical_size);
-        if (!success) {
-            warning("could not read pixel from color buffer. not saving image. try turning off anti-aliasing or offscreen rendering.");
+
+        if (!success || pixels.empty()) {
+            warning("saveFrame: could not read pixel buffer.");
             return;
         }
 
-        const int _width  = use_logical_size ? static_cast<int>(width)  : g->framebuffer.width;
-        const int _height = use_logical_size ? static_cast<int>(height) : g->framebuffer.height;
-
         // flip vertically — OpenGL origin is bottom-left
-        std::vector<unsigned char> flippedPixels(_width * _height * DEFAULT_BYTES_PER_PIXELS);
-        for (int y = 0; y < _height; ++y) {
-            memcpy(&flippedPixels[(_height - 1 - y) * _width * DEFAULT_BYTES_PER_PIXELS],
-                   &pixels[y * _width * DEFAULT_BYTES_PER_PIXELS],
-                   _width * DEFAULT_BYTES_PER_PIXELS);
+        std::vector<unsigned char> flipped(output_width * output_height * DEFAULT_BYTES_PER_PIXELS);
+        for (int y = 0; y < output_height; ++y) {
+            memcpy(&flipped[(output_height - 1 - y) * output_width * DEFAULT_BYTES_PER_PIXELS],
+                   &pixels[y * output_width * DEFAULT_BYTES_PER_PIXELS],
+                   output_width * DEFAULT_BYTES_PER_PIXELS);
         }
 
+        stbi_write_png_compression_level = save_frame_png_compression;
         if (ends_with(filename, ".png")) {
-            stbi_write_png(filename.c_str(), _width, _height, DEFAULT_BYTES_PER_PIXELS, flippedPixels.data(), _width * DEFAULT_BYTES_PER_PIXELS);
+            stbi_write_png(filename.c_str(), output_width, output_height, DEFAULT_BYTES_PER_PIXELS, flipped.data(), output_width * DEFAULT_BYTES_PER_PIXELS);
         } else if (ends_with(filename, ".jpg")) {
-            stbi_write_jpg(filename.c_str(), _width, _height, DEFAULT_BYTES_PER_PIXELS, flippedPixels.data(), save_image_jpeg_quailty);
+            stbi_write_jpg(filename.c_str(), output_width, output_height, DEFAULT_BYTES_PER_PIXELS, flipped.data(), save_image_jpeg_quality);
         } else if (ends_with(filename, ".bmp")) {
-            stbi_write_bmp(filename.c_str(), _width, _height, DEFAULT_BYTES_PER_PIXELS, flippedPixels.data());
+            stbi_write_bmp(filename.c_str(), output_width, output_height, DEFAULT_BYTES_PER_PIXELS, flipped.data());
         } else if (ends_with(filename, ".tga")) {
-            stbi_write_tga(filename.c_str(), _width, _height, DEFAULT_BYTES_PER_PIXELS, flippedPixels.data());
+            stbi_write_tga(filename.c_str(), output_width, output_height, DEFAULT_BYTES_PER_PIXELS, flipped.data());
         } else {
-            warning("Unsupported file format: ", filename, ". Supported formats are: .png, .jpg, .bmp, .tga");
+            warning("Unsupported file format: ", filename, ". Supported formats: .png .jpg .bmp .tga");
         }
     }
 

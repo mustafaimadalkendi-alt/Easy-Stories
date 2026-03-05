@@ -59,12 +59,14 @@ PGraphicsOpenGL_3::PGraphicsOpenGL_3(const bool render_to_offscreen) : PImage(0,
 }
 
 PGraphicsOpenGL_3::~PGraphicsOpenGL_3() {
-    if (resolve_fbo)  { glDeleteFramebuffers(1, &resolve_fbo); resolve_fbo = 0; }
-    if (resolve_tex)  { glDeleteTextures(1, &resolve_tex);     resolve_tex = 0; }
-    if (logical_fbo)  { glDeleteFramebuffers(1, &logical_fbo); logical_fbo = 0; }
-    if (logical_tex)  { glDeleteTextures(1, &logical_tex);     logical_tex = 0; }
+    if (resolve_fbo)      { glDeleteFramebuffers(1, &resolve_fbo);      resolve_fbo      = 0; }
+    if (resolve_tex)      { glDeleteTextures(1, &resolve_tex);           resolve_tex      = 0; }
+    if (logical_fbo)      { glDeleteFramebuffers(1, &logical_fbo);      logical_fbo      = 0; }
+    if (logical_tex)      { glDeleteTextures(1, &logical_tex);           logical_tex      = 0; }
+    if (texture_read_fbo) { glDeleteFramebuffers(1, &texture_read_fbo); texture_read_fbo = 0; }
     OGL3_destroy_pbos();
-    if (msaa_upload_tex) { glDeleteTextures(1, &msaa_upload_tex); msaa_upload_tex = 0; }
+    if (save_pbo[0])      { glDeleteBuffers(PBO_COUNT, save_pbo);        save_pbo[0] = save_pbo[1] = 0; }
+    if (msaa_upload_tex)  { glDeleteTextures(1, &msaa_upload_tex);       msaa_upload_tex  = 0; }
 }
 
 void PGraphicsOpenGL_3::OGL3_add_line_quad(const Vertex& p0, const Vertex& p1, float thickness, std::vector<Vertex>& out) {
@@ -678,6 +680,60 @@ bool PGraphicsOpenGL_3::read_framebuffer(std::vector<unsigned char>& pixels) {
     return read_framebuffer(pixels, false);
 }
 
+bool PGraphicsOpenGL_3::read_framebuffer_pbo(std::vector<unsigned char>& pixels, const bool use_logical_size) {
+    // Double-buffered async PBO readback for saveFrame:
+    //   frame N  : glReadPixels → save_pbo[write]  (DMA into PBO, returns immediately)
+    //   frame N+1: map save_pbo[read] → memcpy     (DMA done, map is instant)
+    // Net cost to draw(): OGL3_prepare_read_fbo + glReadPixels(nullptr) + memcpy of prev frame.
+    // 1-frame latency: saved image is always one frame behind — imperceptible for recording.
+
+    const int d     = displayDensity();
+    const int out_w = (use_logical_size && d > 1) ? static_cast<int>(width)  : framebuffer.width;
+    const int out_h = (use_logical_size && d > 1) ? static_cast<int>(height) : framebuffer.height;
+
+    OGL3_ensure_save_pbos(out_w, out_h);
+    OGL3_prepare_read_fbo(out_w, out_h);
+
+    const int write_idx = save_pbo_index;
+    const int read_idx  = 1 - write_idx;
+
+    // issue async DMA into the write-side PBO — returns immediately
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, save_pbo[write_idx]);
+    glPixelStorei(GL_PACK_ALIGNMENT, 4);
+    glReadPixels(0, 0, out_w, out_h, UMFELD_DEFAULT_EXTERNAL_PIXEL_FORMAT, UMFELD_DEFAULT_TEXTURE_PIXEL_TYPE, nullptr);
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+
+    if (render_to_offscreen) { glBindFramebuffer(GL_FRAMEBUFFER, framebuffer.id); }
+
+    const size_t buf_size   = static_cast<size_t>(out_w) * out_h * DEFAULT_BYTES_PER_PIXELS;
+    const bool   was_pending = save_pbo_pending;
+    pixels.resize(buf_size);
+
+    if (save_pbo_pending) {
+        // steady state: map the read-side PBO (DMA completed last frame)
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, save_pbo[read_idx]);
+        const void* src = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, static_cast<GLsizeiptr>(buf_size),
+                                           GL_MAP_READ_BIT | GL_MAP_UNSYNCHRONIZED_BIT);
+        if (src) { std::memcpy(pixels.data(), src, buf_size); glUnmapBuffer(GL_PIXEL_PACK_BUFFER); }
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+    } else {
+        // first call only: warm both slots synchronously so next frame has valid data
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+        OGL3_read_pixels(out_w, out_h, pixels.data());
+        for (int i = 0; i < PBO_COUNT; ++i) {
+            glBindBuffer(GL_PIXEL_PACK_BUFFER, save_pbo[i]);
+            glBufferSubData(GL_PIXEL_PACK_BUFFER, 0, static_cast<GLsizeiptr>(buf_size), pixels.data());
+        }
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+    }
+
+    save_pbo_pending = true;
+    save_pbo_index   = read_idx;
+    // return value: true = steady-state (pixels are from previous frame, PBO path)
+    //               false = first call (pixels are from current frame, sync warm-up)
+    return was_pending;
+}
+
 void PGraphicsOpenGL_3::store_fbo_state() {
     if (render_to_offscreen) {
         glGetIntegerv(GL_CURRENT_PROGRAM, &previous_shader);
@@ -1228,6 +1284,25 @@ void PGraphicsOpenGL_3::OGL3_ensure_pack_pbos(const int width, const int height)
     pack_pbo_h = height;
 }
 
+void PGraphicsOpenGL_3::OGL3_ensure_save_pbos(const int width, const int height) {
+    if (save_pbo[0] != 0 && save_pbo_w == width && save_pbo_h == height) { return; }
+
+    if (save_pbo[0]) { glDeleteBuffers(PBO_COUNT, save_pbo); save_pbo[0] = save_pbo[1] = 0; }
+    save_pbo_pending = false;
+    save_pbo_index   = 0;
+
+    const GLsizeiptr size = static_cast<GLsizeiptr>(width) * height * DEFAULT_BYTES_PER_PIXELS;
+    glGenBuffers(PBO_COUNT, save_pbo);
+    for (int i = 0; i < PBO_COUNT; ++i) {
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, save_pbo[i]);
+        glBufferData(GL_PIXEL_PACK_BUFFER, size, nullptr, GL_STREAM_READ);
+    }
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+
+    save_pbo_w = width;
+    save_pbo_h = height;
+}
+
 void PGraphicsOpenGL_3::OGL3_ensure_unpack_pbo(const int width, const int height) {
     if (unpack_pbo != 0 && unpack_pbo_w == width && unpack_pbo_h == height) { return; }
 
@@ -1259,16 +1334,13 @@ void PGraphicsOpenGL_3::OGL3_destroy_pbos() {
 }
 
 void PGraphicsOpenGL_3::OGL3_read_pixels_from_texture(const GLuint texture_id, const int width, const int height, void* dst) {
-    // attach the texture to a temp FBO and read from it — works on GL 3.3 and ES 3.0
-    GLuint tempFBO;
-    glGenFramebuffers(1, &tempFBO);
-    glBindFramebuffer(GL_FRAMEBUFFER, tempFBO);
+    // Use a persistent FBO — created once, re-attached to each texture.
+    // glFramebufferTexture2D is inexpensive; glGenFramebuffers/glDeleteFramebuffers every call is not.
+    if (texture_read_fbo == 0) { glGenFramebuffers(1, &texture_read_fbo); }
+    glBindFramebuffer(GL_FRAMEBUFFER, texture_read_fbo);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture_id, 0);
-
     OGL3_read_pixels(width, height, dst);
-
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    glDeleteFramebuffers(1, &tempFBO);
+    glBindFramebuffer(GL_FRAMEBUFFER, render_to_offscreen ? static_cast<GLuint>(framebuffer.id) : 0);
 }
 
 void PGraphicsOpenGL_3::OGL3_flip_pixel_buffer_size(uint32_t* pixels, const int w, const int h) {

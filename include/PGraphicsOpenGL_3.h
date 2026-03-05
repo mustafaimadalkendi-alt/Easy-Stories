@@ -34,6 +34,7 @@ namespace umfeld {
         void render_framebuffer_to_screen(bool use_blit = false) override;
         bool read_framebuffer(std::vector<unsigned char>& pixels) override;
         bool read_framebuffer(std::vector<unsigned char>& pixels, bool use_logical_size) override;
+        bool read_framebuffer_pbo(std::vector<unsigned char>& pixels, bool use_logical_size);
         void store_fbo_state() override;
         void restore_fbo_state() override;
         void bind_fbo() override;
@@ -114,19 +115,29 @@ namespace umfeld {
         int    resolve_w{0};
         int    resolve_h{0};
 
+        // persistent FBO for OGL3_read_pixels_from_texture — re-attached per call, never reallocated
+        GLuint texture_read_fbo{0};
+
         // logical-size FBO for GPU-side downscale readback (used when displayDensity > 1)
         GLuint logical_fbo{0};
         GLuint logical_tex{0};
         int    logical_fbo_w{0};
         int    logical_fbo_h{0};
 
-        // double-buffered pack PBOs for async download_colorbuffer
+        // double-buffered pack PBOs for async download_colorbuffer (loadPixels path)
         static constexpr int PBO_COUNT = 2;
         GLuint               pack_pbo[PBO_COUNT]{0, 0};
-        int                  pack_pbo_index{0};   // index of PBO currently being filled (write)
+        int                  pack_pbo_index{0};
         int                  pack_pbo_w{0};
         int                  pack_pbo_h{0};
-        bool                 pack_pbo_pending{false}; // true when a readback is in-flight
+        bool                 pack_pbo_pending{false};
+
+        // separate double-buffered PBOs for async saveFrame path (independent of loadPixels)
+        GLuint               save_pbo[PBO_COUNT]{0, 0};
+        int                  save_pbo_index{0};
+        int                  save_pbo_w{0};
+        int                  save_pbo_h{0};
+        bool                 save_pbo_pending{false};
 
         // unpack PBO for async upload_colorbuffer (non-MSAA path)
         GLuint unpack_pbo{0};
@@ -160,15 +171,16 @@ namespace umfeld {
         // static void OGL3_reset_shader_matrices(PShader* shader);
         void        OGL3_flip_pixel_buffer(uint32_t* pixels);
         static void OGL3_flip_pixel_buffer_size(uint32_t* pixels, int w, int h);
-        void OGL3_draw_fullscreen_texture(uint32_t texture_id) const;
+        void        OGL3_draw_fullscreen_texture(uint32_t texture_id) const;
 
         // unified pixel readback helpers — all paths funnel through these
         static void OGL3_read_pixels(int width, int height, void* dst);
         void        OGL3_resolve_msaa_and_read(int width, int height, void* dst);
-        static void OGL3_read_pixels_from_texture(GLuint texture_id, int width, int height, void* dst);
+        void        OGL3_read_pixels_from_texture(GLuint texture_id, int width, int height, void* dst);
 
         // PBO lifecycle helpers
         void OGL3_ensure_pack_pbos(int width, int height);
+        void OGL3_ensure_save_pbos(int width, int height);
         void OGL3_ensure_unpack_pbo(int width, int height);
         void OGL3_ensure_resolve_fbo(int width, int height);
         void OGL3_ensure_logical_fbo(int logical_w, int logical_h);
