@@ -702,10 +702,8 @@ if (NOT DISABLE_GLM)
     target_link_libraries(umfeld-lib-interface INTERFACE glm::glm-header-only)
     # NOTE explicitly prepend the vendored GLM include path so it wins over any
     #      homebrew /opt/homebrew/include that later libraries add as a side-effect.
-    target_include_directories(umfeld-lib BEFORE PUBLIC
-        "${CMAKE_CURRENT_SOURCE_DIR}/external/glm")
-    target_include_directories(umfeld-lib-interface BEFORE INTERFACE
-        "${CMAKE_CURRENT_SOURCE_DIR}/external/glm")
+    target_include_directories(umfeld-lib BEFORE PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/external/glm")
+    target_include_directories(umfeld-lib-interface BEFORE INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/external/glm")
     target_compile_definitions(umfeld-lib-interface INTERFACE GLM_ENABLE_EXPERIMENTAL)
     target_compile_definitions(umfeld-lib PUBLIC GLM_ENABLE_EXPERIMENTAL)
     message(STATUS "    PACKAGE: glm               ✓ using vendored library ( header-only )")

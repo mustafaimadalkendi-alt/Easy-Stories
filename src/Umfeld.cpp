@@ -865,6 +865,23 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
 
             umfeld::frameCount++;
             umfeld::lastFrameTime = currentFrameTime;
+
+            // NOTE sleep for most of the remaining frame budget to avoid busy-waiting.
+            //      without this SDL_AppIterate spins at full CPU speed, wasting ~30%+ CPU
+            //      on clock calls and subsystem iteration ( reported by marcus ).
+            //      we sleep 95% of the remaining time and busy-wait the last 5% to avoid
+            //      overshooting the next frame deadline.
+            // FIXED thanks to marcus for the suggestion to sleep only if the remaining time
+            //       is above a certain threshold, which prevents spinning at full CPU speed
+            //       when the target frame duration is very low ( e.g 1ms or less ).
+            constexpr double time_to_sleep_threshold_ms = 0.001;
+            constexpr double sleep_duration_perc        = 0.95;
+            const auto       elapsed                    = duration_cast<duration<double>>(high_resolution_clock::now() - currentFrameTime);
+            const double     time_to_sleep_ms           = umfeld::target_frame_duration - elapsed.count();
+            if (time_to_sleep_ms > time_to_sleep_threshold_ms) {
+                const auto sleep_ns = static_cast<Uint64>(time_to_sleep_ms * sleep_duration_perc * 1e9);
+                SDL_DelayNS(sleep_ns);
+            }
         }
     }
 
