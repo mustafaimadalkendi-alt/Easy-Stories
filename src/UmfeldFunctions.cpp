@@ -934,33 +934,52 @@ namespace umfeld {
         }
     }
 
-    void saveFrame(const std::string& filename) {
-        if (g == nullptr) {
-            return;
-        }
+    /**
+     * saves the current frame buffer to the given filename.
+     *
+     * the file format is determined by the file extension (.png, .jpg, .bmp, .tga).
+     *
+     * by default (`use_logical_size = false`) the image is saved at the *physical* framebuffer
+     * resolution — i.e. `width * displayDensity()` × `height * displayDensity()`. on a Retina /
+     * HiDPI display with density 2 this means a 1024×768 sketch saves a 2048×1536 image, capturing
+     * every rendered pixel at full fidelity.
+     *
+     * pass `use_logical_size = true` to save at the *logical* sketch size (`width` × `height`).
+     * the GPU downscales the framebuffer using bilinear filtering before readback, so quality is
+     * good and there is no CPU scaling cost. this is useful when you need output that exactly
+     * matches the specified sketch dimensions regardless of display density.
+     *
+     * if `auto_flush_before_loadPixels` is true, `flush()` is called before reading pixels to
+     * ensure all drawing commands are executed.
+     *
+     * @param filename       path/filename including extension (.png, .jpg, .bmp, .tga)
+     * @param use_logical_size  false (default) = physical resolution; true = logical sketch size
+     */
+    void saveFrame(const std::string& filename, const bool use_logical_size) {
+        if (g == nullptr) { return; }
 
         if (auto_flush_before_loadPixels) {
             flush();
         }
 
-        const int _height = g->framebuffer.height;
-        const int _width  = g->framebuffer.width;
-
-        // Allocate memory for pixel data (RGBA)
         std::vector<unsigned char> pixels;
-        // glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-        const bool success = g->read_framebuffer(pixels);
+        const bool success = g->read_framebuffer(pixels, use_logical_size);
         if (!success) {
-            warning("could not read pixel from color buffer. not saving image. try turning of anti-aliasing or offscreen rendering.");
+            warning("could not read pixel from color buffer. not saving image. try turning off anti-aliasing or offscreen rendering.");
+            return;
         }
 
-        // Flip the image vertically because OpenGL's origin is bottom-left
+        const int _width  = use_logical_size ? static_cast<int>(width)  : g->framebuffer.width;
+        const int _height = use_logical_size ? static_cast<int>(height) : g->framebuffer.height;
+
+        // flip vertically — OpenGL origin is bottom-left
         std::vector<unsigned char> flippedPixels(_width * _height * DEFAULT_BYTES_PER_PIXELS);
         for (int y = 0; y < _height; ++y) {
-            memcpy(&flippedPixels[(_height - 1 - y) * _width * DEFAULT_BYTES_PER_PIXELS], &pixels[y * _width * DEFAULT_BYTES_PER_PIXELS], _width * DEFAULT_BYTES_PER_PIXELS);
+            memcpy(&flippedPixels[(_height - 1 - y) * _width * DEFAULT_BYTES_PER_PIXELS],
+                   &pixels[y * _width * DEFAULT_BYTES_PER_PIXELS],
+                   _width * DEFAULT_BYTES_PER_PIXELS);
         }
 
-        // save image
         if (ends_with(filename, ".png")) {
             stbi_write_png(filename.c_str(), _width, _height, DEFAULT_BYTES_PER_PIXELS, flippedPixels.data(), _width * DEFAULT_BYTES_PER_PIXELS);
         } else if (ends_with(filename, ".jpg")) {
@@ -969,15 +988,34 @@ namespace umfeld {
             stbi_write_bmp(filename.c_str(), _width, _height, DEFAULT_BYTES_PER_PIXELS, flippedPixels.data());
         } else if (ends_with(filename, ".tga")) {
             stbi_write_tga(filename.c_str(), _width, _height, DEFAULT_BYTES_PER_PIXELS, flippedPixels.data());
-            // } else if (ends_with(filename, ".hdr")) {
-            //     stbi_write_hdr((filename).c_str(), _width, _height, DEFAULT_BYTES_PER_PIXELS, reinterpret_cast<float*>(flippedPixels.data()));
         } else {
             warning("Unsupported file format: ", filename, ". Supported formats are: .png, .jpg, .bmp, .tga");
         }
     }
 
+    /**
+     * saves the current frame buffer to the given filename at physical resolution.
+     * see `saveFrame(filename, use_logical_size)` for full documentation.
+     */
+    void saveFrame(const std::string& filename) {
+        saveFrame(filename, false);
+    }
+
+    /**
+     * saves the current frame buffer to an auto-named file ("screenshot-NNNN.png") in the sketch
+     * directory. pass `use_logical_size = true` to save at logical sketch dimensions instead of
+     * the physical framebuffer resolution. see `saveFrame(filename, use_logical_size)` for details.
+     */
+    void saveFrame(const bool use_logical_size) {
+        saveFrame(sketchPath() + "screenshot-" + nfs(frameCount, 4) + ".png", use_logical_size);
+    }
+
+    /**
+     * saves the current frame buffer to an auto-named file ("screenshot-NNNN.png") in the sketch
+     * directory at physical resolution. see `saveFrame(filename, use_logical_size)` for details.
+     */
     void saveFrame() {
-        saveFrame(sketchPath() + "screenshot-" + nfs(frameCount, 4) + ".png");
+        saveFrame(sketchPath() + "screenshot-" + nfs(frameCount, 4) + ".png", false);
     }
 
     std::string selectFolder(const std::string& prompt) {

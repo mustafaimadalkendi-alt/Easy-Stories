@@ -196,8 +196,10 @@ namespace umfeld {
 
     // ### Image
 
-    void saveFrame(const std::string& filename);
     void saveFrame();
+    void saveFrame(bool use_logical_size);
+    void saveFrame(const std::string& filename);
+    void saveFrame(const std::string& filename, bool use_logical_size);
 
     // ## Color
 

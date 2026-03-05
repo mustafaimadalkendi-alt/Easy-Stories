@@ -70,91 +70,24 @@ namespace umfeld {
             flush();
         }
 
-        g->download_colorbuffer(g->pixels, immediate);
+        const int d        = g->displayDensity();
+        const int logical_w = static_cast<int>(width);
+        const int logical_h = static_cast<int>(height);
 
-        const int d      = g->displayDensity();
-        const int phys_w = static_cast<int>(width * static_cast<float>(d));
-
-        if (!update_logical_buffer || d <= 1) {
-            // NOTE no need to copy if d == 1 because `pixel[]` is a pointer to `g->pixels`
+        if (d <= 1) {
+            // d==1: logical == physical, single buffer, no scaling needed
+            g->download_colorbuffer(g->pixels, immediate);
             return;
         }
 
-        // NOTE down-scale pixels from physical to logical size
-        //      `g->pixels` ( physical size (w*d*h*d) ) to `pixels` ( logical size (w*h) )
-        //
-        // PIXEL_DOWNSCALE_NEAREST: skip averaging — just sample the top-left pixel of each
-        //   d×d block. 4× faster on d==2, d²× faster on d>2. Quality difference is
-        //   imperceptible for pixel-manipulation use cases.
-        //
-        static constexpr bool PIXEL_DOWNSCALE_NEAREST = false;
-
+        // d>1 (e.g. Retina): blit the physical framebuffer into a logical-size FBO on the
+        // GPU using GL_LINEAR, then read logical pixels directly into pixels[].
+        // Zero CPU scaling work — the GPU does the downscale as part of the blit.
         if (update_logical_buffer) {
-            const int width_i  = static_cast<int>(width);
-            const int height_i = static_cast<int>(height);
-            if (d == 2) {
-                if constexpr (PIXEL_DOWNSCALE_NEAREST) {
-                    for (int y = 0; y < height_i; ++y) {
-                        const uint32_t* src = &g->pixels[y * 2 * phys_w];
-                        uint32_t*       dst = &pixels[y * width_i];
-                        for (int x = 0; x < width_i; ++x) {
-                            dst[x] = src[x * 2]; // top-left sample only
-                        }
-                    }
-                } else {
-                    // Average the 2×2 block per output pixel.
-                    // Working on raw bytes lets the compiler auto-vectorise (SSE/NEON).
-                    for (int y = 0; y < height_i; ++y) {
-                        const uint8_t* row0 = reinterpret_cast<const uint8_t*>(&g->pixels[y * 2 * phys_w]);
-                        const uint8_t* row1 = reinterpret_cast<const uint8_t*>(&g->pixels[(y * 2 + 1) * phys_w]);
-                        uint8_t*       dst  = reinterpret_cast<uint8_t*>(&pixels[y * width_i]);
-                        for (int x = 0; x < width_i; ++x) {
-                            const int bx = x * 2 * 4; // byte offset of top-left pixel
-                            for (int c = 0; c < 4; ++c) {
-                                dst[x * 4 + c] = static_cast<uint8_t>(
-                                    (static_cast<uint32_t>(row0[bx + c]) +
-                                     static_cast<uint32_t>(row0[bx + 4 + c]) +
-                                     static_cast<uint32_t>(row1[bx + c]) +
-                                     static_cast<uint32_t>(row1[bx + 4 + c])) >> 2);
-                            }
-                        }
-                    }
-                }
-            } else if (d > 2) {
-                if constexpr (PIXEL_DOWNSCALE_NEAREST) {
-                    for (int y = 0; y < height_i; ++y) {
-                        const uint32_t* src = &g->pixels[y * d * phys_w];
-                        uint32_t*       dst = &pixels[y * width_i];
-                        for (int x = 0; x < width_i; ++x) {
-                            dst[x] = src[x * d]; // top-left sample only
-                        }
-                    }
-                } else {
-                    // Average the d×d block. Use a float reciprocal to avoid d*d integer divides.
-                    const float inv_area = 1.0f / static_cast<float>(d * d);
-                    for (int y = 0; y < height_i; ++y) {
-                        uint32_t* dst = &pixels[y * width_i];
-                        for (int x = 0; x < width_i; ++x) {
-                            uint32_t sum[4] = {0, 0, 0, 0};
-                            for (int dy = 0; dy < d; ++dy) {
-                                const uint8_t* row = reinterpret_cast<const uint8_t*>(
-                                    &g->pixels[(y * d + dy) * phys_w + x * d]);
-                                for (int dx = 0; dx < d; ++dx) {
-                                    sum[0] += row[dx * 4 + 0];
-                                    sum[1] += row[dx * 4 + 1];
-                                    sum[2] += row[dx * 4 + 2];
-                                    sum[3] += row[dx * 4 + 3];
-                                }
-                            }
-                            uint8_t* out = reinterpret_cast<uint8_t*>(&dst[x]);
-                            out[0] = static_cast<uint8_t>(static_cast<float>(sum[0]) * inv_area);
-                            out[1] = static_cast<uint8_t>(static_cast<float>(sum[1]) * inv_area);
-                            out[2] = static_cast<uint8_t>(static_cast<float>(sum[2]) * inv_area);
-                            out[3] = static_cast<uint8_t>(static_cast<float>(sum[3]) * inv_area);
-                        }
-                    }
-                }
-            }
+            g->download_colorbuffer(pixels, logical_w, logical_h, immediate);
+        } else {
+            // caller only wants the physical buffer filled (g->pixels), no logical downscale
+            g->download_colorbuffer(g->pixels, immediate);
         }
     }
 

@@ -82,6 +82,7 @@ namespace umfeld {
         /* --- implementation specific methods --- */
 
         virtual bool read_framebuffer(std::vector<unsigned char>& pixels) { return false; }
+        virtual bool read_framebuffer(std::vector<unsigned char>& pixels, bool use_logical_size) { return read_framebuffer(pixels); }
         virtual void render_framebuffer_to_screen(const bool use_blit) { (void) use_blit; }; // TODO this should probably go to PGraphicsOpenGL
 
         /* --- implementation specific methods ( pure virtual ) --- */
@@ -327,6 +328,7 @@ namespace umfeld {
         virtual void        download_texture(PImage* img) {}
         virtual void        upload_colorbuffer(uint32_t* pixels) {}
         virtual void        download_colorbuffer(uint32_t* pixels, bool immediate = false) {}
+        virtual void        download_colorbuffer(uint32_t* pixels, int logical_w, int logical_h, bool immediate = false) { download_colorbuffer(pixels, immediate); }
         virtual void        update_full_internal(PImage* img) {}
         virtual void        set_shader_program(PShader* shader, ShaderProgramType shader_role);
         virtual BlendMode   get_blend_mode() const { return current_blend_mode; }
