@@ -308,6 +308,7 @@ namespace umfeld {
     enum HandheldButton {
         RG40XXV_GAMEPAD_BUTTON_A      = 0,
         RG40XXV_GAMEPAD_BUTTON_B      = 1,
+        RG40XXV_GAMEPAD_BUTTON_X      = 2,
         RG40XXV_GAMEPAD_BUTTON_Y      = 3,
         RG40XXV_GAMEPAD_BUTTON_SELECT = 4,
         RG40XXV_GAMEPAD_BUTTON_M      = 5,
