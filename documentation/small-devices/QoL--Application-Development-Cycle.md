@@ -16,16 +16,17 @@ source env.sh # run once per session
 `env.sh`:
 ```sh
 # source with `source env.sh` ( do not run script )
-export HANDHELD_IP=192.168.178.169
+export HANDHELD_IP=192.168.178.4
 export ARCH=H700  # RK3326
 export BUILD_FOLDER=cmake-build-rocknix-$ARCH
 export APP_NAME=handheld
-export APP_PATH_REMOTE=/roms/ports
+export APP_PATH_REMOTE=/roms/umfeld
 ```
 
 `configure.sh`:
 ```sh
 #!/bin/zsh
+ssh root@$HANDHELD_IP "mkdir -p $APP_PATH_REMOTE"
 cmake -B $BUILD_FOLDER -DCMAKE_TOOLCHAIN_FILE="$UMFELD_TOOLCHAIN_FILE" -DCMAKE_SYSROOT="$UMFELD_SYSROOT"
 ```
 

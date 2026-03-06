@@ -305,5 +305,19 @@ namespace umfeld {
     };
     static constexpr float     DEFAULT_COLOR_RANGE = 255.0f;
     static constexpr ColorMode DEFAULT_COLOR_MODE  = RGB;
-
+    enum HandheldButton {
+        RG40XXV_GAMEPAD_BUTTON_A      = 0,
+        RG40XXV_GAMEPAD_BUTTON_B      = 1,
+        RG40XXV_GAMEPAD_BUTTON_Y      = 3,
+        RG40XXV_GAMEPAD_BUTTON_SELECT = 4,
+        RG40XXV_GAMEPAD_BUTTON_M      = 5,
+        RG40XXV_GAMEPAD_BUTTON_START  = 6,
+        RG40XXV_GAMEPAD_BUTTON_STICK  = 7,
+        RG40XXV_GAMEPAD_BUTTON_L1     = 9,
+        RG40XXV_GAMEPAD_BUTTON_R1     = 10,
+        RG40XXV_GAMEPAD_DPAD_UP       = 11,
+        RG40XXV_GAMEPAD_DPAD_DOWN     = 12,
+        RG40XXV_GAMEPAD_DPAD_LEFT     = 13,
+        RG40XXV_GAMEPAD_DPAD_RIGHT    = 14,
+    };
 } // namespace umfeld

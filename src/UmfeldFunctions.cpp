@@ -517,7 +517,7 @@ namespace umfeld {
         // }
     }
 
-    void hint(const uint16_t property) {
+    void hint(const Hint property) {
         /* iterate through subsytems and call `hint` */
         for (const auto& subsystem: subsystems) {
             if (subsystem == nullptr || subsystem->hint == nullptr) {

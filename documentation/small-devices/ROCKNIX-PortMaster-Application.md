@@ -1,12 +1,12 @@
 # Umfeld / Small Devices / ROCKNIX PortMaster Application
 
-this article describes how to create and install an example *Umfeld* application for PortMaster.
+this article describes how to create and install an example *Umfeld* application for PortMaster. 
 
 example application structure ( for `aarch64`, after build ):
 
 ```
 my-app/
-├── build
+├── cmake-build-rocknix-H700
 │   ├── ...
 │   └── my-app
 ├── CMakeLists.txt
@@ -25,10 +25,12 @@ my-app/
 environment variables:
 
 ```sh
+export HANDHELD_IP=192.168.178.4
 export ARCH=aarch64
-export HANDHELD_IP=192.168.178.6
-export APP_NAME=hello-app
-export BINARY_PATH=./build/$APP_NAME
+export DEVICE=H700  # RK3326
+export BUILD_FOLDER=cmake-build-rocknix-$DEVICE
+export APP_NAME=handheld
+export BINARY_PATH=./$BUILD_FOLDER/$APP_NAME
 ```
 
 ```sh
@@ -50,6 +52,12 @@ cat > $APP_NAME/port.json << EOF
     "desc": "An Umfeld application called $APP_NAME",
     "inst": "Ready to run.",
     "genres": [ "demo" ],
+    "image": {
+        "screenshot": "screenshot.png",
+        "covers": [],
+        "thumbnail": null,
+        "video": null
+    },
     "porter": [ "Dennis P Paul" ],
     "image": {},
     "rtr": true,
@@ -70,7 +78,7 @@ cat > $APP_NAME/gameinfo.xml << EOF
   <game>
     <path>./$APP_NAME.sh</path>
     <name>$APP_NAME Application</name>
-    <image>./screenshot.png</image>
+    <image>./$APP_NAME/screenshot.png</image>
     <desc>An Umfeld application called $APP_NAME</desc>
   </game>
 </gameList>
@@ -118,4 +126,6 @@ zip -r $APP_NAME.zip $APP_NAME $APP_NAME.sh
 scp $APP_NAME.zip root@$HANDHELD_IP:/roms/ports/PortMaster/autoinstall/ # password: rocknix
 ```
 
-update just the binary after installation with: `scp build/$APP_NAME root@$HANDHELD_IP:/roms/ports/$APP_NAME/portexecutable.$ARCH`
+update just the binary after installation with: `scp $BUILD_FOLDER/$APP_NAME root@$HANDHELD_IP:/roms/ports/$APP_NAME/portexecutable.$ARCH`
+
+note, that in ROCKNIX PortMaster needs to be setup first under `Tools > PortMaster`. after installing the first port, EmulationStation needs to be restarted for the `PORTS` application to appear in the chooser.

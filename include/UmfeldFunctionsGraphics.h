@@ -222,14 +222,16 @@ namespace umfeld {
 
     /* --- additional --- */
 
-    void debug_text(const std::string& text, float x, float y);
-    void debug_begin(float x, float y);
-    void debug_print(const std::string& label, const std::string& value);
-    void debug_end();
-    void texture_filter(TextureFilter filter);
-    void texture_wrap(TextureWrap wrap);
-    void flush();
-    void draw_umfeld(int x, int y, int pixel_size);
+    void          debug_text(const std::string& text, float x, float y);
+    constexpr int debug_text_char_width() { return UFont::char_width(); }
+    constexpr int debug_text_char_height() { return UFont::char_height(); }
+    void          debug_begin(float x, float y);
+    void          debug_print(const std::string& label, const std::string& value);
+    void          debug_end();
+    void          texture_filter(TextureFilter filter);
+    void          texture_wrap(TextureWrap wrap);
+    void          flush();
+    void          draw_umfeld(int x, int y, int pixel_size);
 
     template<typename T>
     typename std::enable_if<std::is_arithmetic<T>::value || std::is_same<T, char>::value, void>::type

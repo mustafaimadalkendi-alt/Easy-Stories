@@ -344,13 +344,15 @@ namespace umfeld {
     }
 
     void get_files(std::vector<std::string>& files, const std::string& directory, const std::string& extension, const bool sort) {
-        for (const auto& entry: std::filesystem::directory_iterator(directory)) {
-            if (entry.path().extension() == extension || extension == "*" || extension == "*.*" || extension.empty()) {
-                files.push_back(entry.path().filename().string());
+        if (directory_exists(directory)) {
+            for (const auto& entry: std::filesystem::directory_iterator(directory)) {
+                if (entry.path().extension() == extension || extension == "*" || extension == "*.*" || extension.empty()) {
+                    files.push_back(entry.path().filename().string());
+                }
             }
-        }
-        if (sort) {
-            std::sort(files.begin(), files.end());
+            if (sort) {
+                std::sort(files.begin(), files.end());
+            }
         }
     }
 
