@@ -102,14 +102,41 @@ namespace umfeld {
     static constexpr uint8_t  BLUEx_SHIFT                         = 16;
     static constexpr uint8_t  ALPHA_SHIFT                         = 24;
     static constexpr auto     DEFAULT_PFONT_CHARARCTER_ATLAS      = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()[]{}-_=+;:'\",<.>/?`~—";
+    static constexpr int      NO_ANTIALIASING                     = 0;
 
     enum Location {
-        RIGHT = SDL_SCANCODE_RIGHT,
-        LEFT  = SDL_SCANCODE_LEFT,
-        DOWN  = SDL_SCANCODE_DOWN,
-        UP    = SDL_SCANCODE_UP,
         CENTER,
         MIDDLE,
+    };
+    enum KeyCode {
+        ENTER     = SDL_SCANCODE_KP_ENTER,
+        RETURN    = SDL_SCANCODE_RETURN,
+        ESCAPE    = SDL_SCANCODE_ESCAPE,
+        BACKSPACE = SDL_SCANCODE_BACKSPACE,
+        TAB       = SDL_SCANCODE_TAB,
+        SPACE     = SDL_SCANCODE_SPACE,
+        CAPS_LOCK = SDL_SCANCODE_CAPSLOCK,
+        HOME      = SDL_SCANCODE_HOME,
+        PAGEUP    = SDL_SCANCODE_PAGEUP,
+        DELETE    = SDL_SCANCODE_DELETE,
+        END       = SDL_SCANCODE_END,
+        PAGEDOWN  = SDL_SCANCODE_PAGEDOWN,
+        RIGHT     = SDL_SCANCODE_RIGHT,
+        LEFT      = SDL_SCANCODE_LEFT,
+        DOWN      = SDL_SCANCODE_DOWN,
+        UP        = SDL_SCANCODE_UP,
+        F1        = SDL_SCANCODE_F1,
+        F2        = SDL_SCANCODE_F2,
+        F3        = SDL_SCANCODE_F3,
+        F4        = SDL_SCANCODE_F4,
+        F5        = SDL_SCANCODE_F5,
+        F6        = SDL_SCANCODE_F6,
+        F7        = SDL_SCANCODE_F7,
+        F8        = SDL_SCANCODE_F8,
+        F9        = SDL_SCANCODE_F9,
+        F10       = SDL_SCANCODE_F10,
+        F11       = SDL_SCANCODE_F11,
+        F12       = SDL_SCANCODE_F12,
     };
     enum ShapeMode {
         INHERIT = 0x10,

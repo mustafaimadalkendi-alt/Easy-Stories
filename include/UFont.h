@@ -71,6 +71,14 @@ namespace umfeld {
             generateFontAtlas();
         }
 
+        static constexpr int char_width() {
+            return P_CHAR_WIDTH;
+        }
+
+        static constexpr int char_height() {
+            return P_CHAR_HEIGHT;
+        }
+
         PImage* atlas() const { return font_atlas.get(); }
 
         static void generate(std::vector<Vertex>& vertices, const std::string& text, const float startX, const float startY, glm::vec4 color) {

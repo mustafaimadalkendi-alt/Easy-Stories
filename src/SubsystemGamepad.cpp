@@ -73,6 +73,7 @@ namespace umfeld::subsystem {
             }
         }
         std::vector<SDL_Gamepad*> gamepads_list;
+        gamepads_list.reserve(num_gamepads);
         for (int i = 0; i < num_gamepads; ++i) {
             gamepads_list.push_back(SDL_GetGamepadFromID(gamepads[i]));
         }

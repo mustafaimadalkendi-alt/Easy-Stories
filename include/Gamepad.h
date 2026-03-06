@@ -23,6 +23,15 @@
 
 #include "UmfeldDefines.h"
 
+/**
+ * the following functions can be implemented as callbacks:
+ * - `gamepad_button(int id, int button, bool down)` :: called when a gamepad button is pressed or released
+ * - `gamepad_axis(int id, int axis, float value)` :: called when a gamepad axis is moved. the value is normalized to the range [-1.0, 1.0]
+ * - `gamepad_event(const SDL_Event& event)` :: called for every gamepad event, including axis motion, button presses/releases, and device connection/disconnection. the event type can be used to distinguish between different event types.
+ * - `gamepad_added(int id)` :: called when a gamepad is connected. the id is a consistent index that can be used to identify the gamepad in other callbacks. it is not the same as the SDL device id, which can change when gamepads are connected/disconnected. use `gamepad_get_native(int id)` to get the native SDL_Gamepad* if needed.
+ * - `gamepad_removed(int id)` :: called when a gamepad is disconnected. the id is the same consistent index used in `gamepad_added` and other callbacks.
+ */
+
 namespace umfeld::subsystem {
     Subsystem*                enable_gamepads();
     void                      gamepad_handle_events_in_loop(bool events_in_loop);

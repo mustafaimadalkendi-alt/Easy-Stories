@@ -70,7 +70,8 @@ namespace umfeld {
     std::string              find_file_in_paths(const std::vector<std::string>& paths, const std::string& filename);
     std::string              find_in_environment_path(const std::string& filename);
     std::string              get_executable_location();
-    std::vector<std::string> get_files(const std::string& directory, const std::string& extension = "");
+    void                     get_files(std::vector<std::string>& files, const std::string& directory, const std::string& extension = "", bool sort = true);
+    std::vector<std::string> get_files(const std::string& directory, const std::string& extension = "", bool sort = true);
     int                      get_int_from_argument(const std::string& argument);
     std::string              get_string_from_argument(const std::string& argument);
     std::string              timestamp();
