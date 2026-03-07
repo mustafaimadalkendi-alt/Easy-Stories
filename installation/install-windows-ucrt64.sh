@@ -87,7 +87,6 @@ pacman -S --noconfirm --needed \
   ucrt64/mingw-w64-ucrt-x86_64-ffmpeg \
   ucrt64/mingw-w64-ucrt-x86_64-freetype \
   ucrt64/mingw-w64-ucrt-x86_64-harfbuzz \
-  ucrt64/mingw-w64-ucrt-x86_64-glm \
   ucrt64/mingw-w64-ucrt-x86_64-portaudio \
   ucrt64/mingw-w64-ucrt-x86_64-cairo \
   ucrt64/mingw-w64-ucrt-x86_64-pdcurses

@@ -113,7 +113,6 @@ sudo apt-get install -y --no-install-recommends \
   libharfbuzz-dev \
   libfreetype6-dev \
   libasound2-dev \
-  libglm-dev \
   portaudio19-dev \
   libcairo2-dev \
   libcurl4-openssl-dev \

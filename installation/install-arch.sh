@@ -55,7 +55,6 @@ ARCH_PKGS=(
 #  ffmpeg
 #  harfbuzz
 #  freetype2
-#  glm
 #  portaudio
 #  cairo
 #  libcurl-gnutls
@@ -95,7 +94,6 @@ sudo pacman -S --noconfirm --needed \
   ffmpeg \
   harfbuzz \
   freetype2 \
-  glm \
   portaudio \
   cairo \
   libcurl-gnutls \
