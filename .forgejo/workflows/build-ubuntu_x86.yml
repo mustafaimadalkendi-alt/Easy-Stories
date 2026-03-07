@@ -1,0 +1,62 @@
+name: Build Umfeld Library on Ubuntu x86 (No Window)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-x86
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends \
+            build-essential git cmake ninja-build curl pkg-config \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxinerama-dev \
+            libgl1-mesa-dev libglu1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev \
+            libxfixes-dev libxss-dev libxtst-dev libdrm-dev libgbm-dev \
+            libasound2-dev libpulse-dev libdbus-1-dev libudev-dev \
+            libxkbcommon-dev wayland-protocols \
+            ffmpeg libavcodec-dev libavformat-dev libavutil-dev \
+            libswscale-dev libavdevice-dev \
+            libharfbuzz-dev libfreetype6-dev \
+            portaudio19-dev \
+            libcairo2-dev \
+            libcurl4-openssl-dev \
+            libncurses-dev
+
+      - name: Install SDL3
+        run: |
+          if apt-cache policy libsdl3-dev 2>/dev/null | grep -q 'Candidate:' && \
+             ! apt-cache policy libsdl3-dev | grep -q '(none)'; then
+            sudo apt-get install -y --no-install-recommends libsdl3-dev
+          else
+            git clone --depth=1 --branch main https://github.com/libsdl-org/SDL.git /tmp/SDL
+            cmake -S /tmp/SDL -B /tmp/SDL-build -G Ninja \
+              -DCMAKE_BUILD_TYPE=Release \
+              -DSDL_KMSDRM=ON \
+              -DSDL_OPENGL=ON \
+              -DSDL_OPENGLES=ON \
+              -DSDL_WAYLAND=ON \
+              -DSDL_X11=ON
+            cmake --build /tmp/SDL-build --parallel 4
+            sudo cmake --install /tmp/SDL-build --prefix /usr/local
+          fi
+
+      - name: Configure Library
+        run: |
+          cmake -S . -B build \
+            -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build Library
+        run: |
+          cmake --build build --parallel
+
+      - name: Verify Build Artifacts
+        run: |
+          ls -l build | grep libumfeld-lib.a || exit 1
