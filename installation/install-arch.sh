@@ -22,7 +22,12 @@ trap cleanup_keepalive EXIT
 
 # --- System update
 log "--- updating pacman"
-sudo pacman -Syu --noconfirm
+if findmnt /usr/lib/firmware | grep -q 'squashfs.*ro'; then
+    log "    read-only squashfs detected, ignoring firmware packages"
+    sudo pacman -Syu  --noconfirm --ignore linux-firmware-atheros,linux-firmware-qcom,sof-firmware
+else
+    sudo pacman -Syu --noconfirm
+fi
 
 # --- Base toolchain & deps (idempotent)
 
