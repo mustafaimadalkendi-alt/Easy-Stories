@@ -110,44 +110,44 @@ namespace umfeld {
         int32_t                  previous_shader{0};
 
         // persistent resolve FBO for MSAA readback (cached to avoid per-call alloc)
-        GLuint resolve_fbo{0};
-        GLuint resolve_tex{0};
-        int    resolve_w{0};
-        int    resolve_h{0};
+        uint32_t resolve_fbo{0};
+        uint32_t resolve_tex{0};
+        int      resolve_w{0};
+        int      resolve_h{0};
 
         // persistent FBO for OGL3_read_pixels_from_texture — re-attached per call, never reallocated
-        GLuint texture_read_fbo{0};
+        uint32_t texture_read_fbo{0};
 
         // logical-size FBO for GPU-side downscale readback (used when displayDensity > 1)
-        GLuint logical_fbo{0};
-        GLuint logical_tex{0};
-        int    logical_fbo_w{0};
-        int    logical_fbo_h{0};
+        uint32_t logical_fbo{0};
+        uint32_t logical_tex{0};
+        int      logical_fbo_w{0};
+        int      logical_fbo_h{0};
 
         // double-buffered pack PBOs for async download_colorbuffer (loadPixels path)
         static constexpr int PBO_COUNT = 2;
-        GLuint               pack_pbo[PBO_COUNT]{0, 0};
+        uint32_t             pack_pbo[PBO_COUNT]{0, 0};
         int                  pack_pbo_index{0};
         int                  pack_pbo_w{0};
         int                  pack_pbo_h{0};
         bool                 pack_pbo_pending{false};
 
         // separate double-buffered PBOs for async saveFrame path (independent of loadPixels)
-        GLuint               save_pbo[PBO_COUNT]{0, 0};
-        int                  save_pbo_index{0};
-        int                  save_pbo_w{0};
-        int                  save_pbo_h{0};
-        bool                 save_pbo_pending{false};
+        uint32_t save_pbo[PBO_COUNT]{0, 0};
+        int      save_pbo_index{0};
+        int      save_pbo_w{0};
+        int      save_pbo_h{0};
+        bool     save_pbo_pending{false};
 
         // unpack PBO for async upload_colorbuffer (non-MSAA path)
-        GLuint unpack_pbo{0};
-        int    unpack_pbo_w{0};
-        int    unpack_pbo_h{0};
+        uint32_t unpack_pbo{0};
+        int      unpack_pbo_w{0};
+        int      unpack_pbo_h{0};
 
         // cached intermediate texture for MSAA upload_colorbuffer path
-        GLuint msaa_upload_tex{0};
-        int    msaa_upload_w{0};
-        int    msaa_upload_h{0};
+        uint32_t msaa_upload_tex{0};
+        int      msaa_upload_w{0};
+        int      msaa_upload_h{0};
 
 
         /* --- lights --- */
@@ -176,7 +176,7 @@ namespace umfeld {
         // unified pixel readback helpers — all paths funnel through these
         static void OGL3_read_pixels(int width, int height, void* dst);
         void        OGL3_resolve_msaa_and_read(int width, int height, void* dst);
-        void        OGL3_read_pixels_from_texture(GLuint texture_id, int width, int height, void* dst);
+        void        OGL3_read_pixels_from_texture(uint32_t texture_id, int width, int height, void* dst);
 
         // PBO lifecycle helpers
         void OGL3_ensure_pack_pbos(int width, int height);
