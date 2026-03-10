@@ -35,6 +35,8 @@ jobs:
              ! apt-cache policy libsdl3-dev | grep -q '(none)'; then
             sudo apt-get install -y --no-install-recommends libsdl3-dev
           else
+            rm -rf /tmp/SDL
+            rm -rf /tmp/SDL-build
             git clone --depth=1 --branch main https://github.com/libsdl-org/SDL.git /tmp/SDL
             cmake -S /tmp/SDL -B /tmp/SDL-build -G Ninja \
               -DCMAKE_BUILD_TYPE=Release \
