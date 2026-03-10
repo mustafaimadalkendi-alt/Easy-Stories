@@ -72,7 +72,7 @@ echo "# setting environment variables"
 export DEVICE=H700    # RK3326
 export SYSROOT_ARCHIVE=umfeld-rocknix-$DEVICE-sdk_$(date +%Y-%m-%d)--sysroot 
 export SDK_PATH=~/Documents/dev/umfeld/SDKs/umfeld-rocknix-$DEVICE-sdk_$(date +%Y-%m-%d)/
-export BUILD_MACHINE_LOCATION=hfk-mac-mini
+export BUILD_MACHINE_LOCATION=some_one@some_ip_address
 
 echo "# copy sysroot to host ( may take a while )"
 cd /tmp

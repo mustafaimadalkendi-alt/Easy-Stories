@@ -1,5 +1,30 @@
 # RELEASE NOTES
 
+## Umfeld v2.7.0 (2026-03-10)
+
+- add Linux box to build test. we now have three build test running on every commit:
+    - macOS ( arm64 )
+    - Raspberry Pi OS ( aarch64 )
+    - Ubuntu 22.4 ( x86_64 )
+- add keycodes ( e.g `ENTER`, `TAB`, `BACKSPACE` and F keys )
+- `get_files()` now returns just filenames ( not the full path )
+- apply fix to prevent CPU burns at low framerates( thx marcus )
+- improve performance of reading pixels back from GPU
+- improve `CaptureSDL` performance ( now discards buffered frames )
+- vendor portmidi and glm libraries ( for better compatibility with ROCKNIX and other small systems )
+- replaced rtmidi with portmidi
+- add *instance cloud* + *point cloud* to render A LOT of shapes at high speed
+- add shader state stack
+- add `debug_begin + debug_print + debug_end`
+- add option to always interpret textured shapes as transparent `interpret_textured_shapes_as_transparent`
+- `println` etcetera can now print glm vectors
+- add option to configure font atlas in `PFont` via `loadFont(file, size, character_atlas)` ( i.e the characters that are available. this allows e.g to add *Umlaute* )
+- add `get_ticks()`
+- add a few shaders for your pleasure ( e.g blur, dither )
+- fix background bug where color range is not interpreted properly
+
+with this release not we are switching *past tense* to *present tense* ( <- still don t like it but that s what *they* mostly do in the git world … hmmm )
+
 ## Umfeld v2.6.5 (2026-02-05)
 
 - added `setFrameRate(float)`
