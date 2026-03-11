@@ -28,11 +28,87 @@ option(DISABLE_NATIVE_FILE_DIALOGS "Disable native file dialogs support" OFF)
 option(DISABLE_MAIN "Disable main function" OFF)
 option(ENABLE_PEDANTIC_COMPILER "Enable pedantic compiler warnings" OFF)
 option(ENABLE_PROFILING "Enable Tracy Profiler" OFF)
+option(UMFELD_VENDORED "Build umfeld from source" ON)
 
 # TODO remove SDL3 dependency
 if (DISABLE_SDL3)
     message(WARNING "ATM it is not possible to disable SDL3. re-enabling SDL3 support.")
     set(DISABLE_SDL3 OFF CACHE BOOL "Disable SDL3 support" FORCE)
+endif ()
+
+##########################################################################################################
+### INTERNAL OPTIONS + VARIABLES                                                                       ###
+##########################################################################################################
+
+# --- PRECOMPILED MODE: skip source build, only define add_umfeld_libs() and return ---
+if (NOT UMFELD_VENDORED)
+
+    if (NOT DEFINED UMFELD_INSTALL_DIR)
+        set(UMFELD_INSTALL_DIR "${CMAKE_CURRENT_SOURCE_DIR}/install"
+                CACHE INTERNAL "Umfeld precompiled install prefix")
+    endif ()
+
+    if (NOT EXISTS "${UMFELD_INSTALL_DIR}/lib/pkgconfig/umfeld.pc")
+        message(WARNING
+                "Umfeld precompiled install not found at:\n"
+                "  ${UMFELD_INSTALL_DIR}\n\n"
+                "Falling back to vendored (from-source) build.\n"
+                "To use precompiled mode, build + install once with:\n"
+                "  export UMFELD_PATH=${CMAKE_CURRENT_SOURCE_DIR}\n"
+                "  cd $UMFELD_PATH\n"
+                "  cmake -B build -DCMAKE_INSTALL_PREFIX=$UMFELD_PATH/install\n"
+                "  cmake --build build\n"
+                "  cmake --install build\n"
+        )
+        set(UMFELD_VENDORED ON)
+    else ()
+        message(STATUS "UMFELD MODE   : precompiled (skipping source build)")
+
+        function(add_umfeld_libs)
+            find_package(Umfeld REQUIRED PATHS "${UMFELD_INSTALL_DIR}" NO_DEFAULT_PATH)
+
+            if (TARGET Umfeld::umfeld-lib)
+                set(_LIB Umfeld::umfeld-lib)
+                set(_IFACE Umfeld::umfeld-lib-interface)
+            elseif (TARGET umfeld-lib)
+                set(_LIB umfeld-lib)
+                set(_IFACE umfeld-lib-interface)
+            else ()
+                message(FATAL_ERROR "No umfeld targets found after find_package(Umfeld).")
+            endif ()
+
+            set_target_properties(${PROJECT_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
+            target_link_libraries(${PROJECT_NAME} PRIVATE ${_IFACE})
+            target_link_libraries(${PROJECT_NAME} PRIVATE ${_LIB})
+
+            # pffft SIMD detection
+            if (CMAKE_SYSTEM_PROCESSOR MATCHES "arm" OR CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64")
+                message(STATUS "PROCESSOR     : ARM/NEON")
+                target_compile_definitions(${PROJECT_NAME} PRIVATE PFFFT_SIMD_DISABLE)
+            elseif (CMAKE_SYSTEM_PROCESSOR MATCHES "x86|amd64|i686")
+                message(STATUS "PROCESSOR     : x86/SSE detected")
+                target_compile_definitions(${PROJECT_NAME} PRIVATE PFFFT_SIMD_ENABLE)
+            endif ()
+
+            # Copy data folder
+            get_target_property(SKETCH_SOURCE_DIR ${PROJECT_NAME} SOURCE_DIR)
+            set(DATA_DIR_SRC "${SKETCH_SOURCE_DIR}/data")
+            set(DATA_DIR_DST "${CMAKE_CURRENT_BINARY_DIR}/data")
+            if (EXISTS "${DATA_DIR_SRC}")
+                message(STATUS "'data' FOLDER : copying to build directory")
+                add_custom_command(
+                        TARGET ${PROJECT_NAME} POST_BUILD
+                        COMMAND ${CMAKE_COMMAND} -E copy_directory
+                        "${DATA_DIR_SRC}" "${DATA_DIR_DST}"
+                        COMMENT "Copying data folder to output directory"
+                )
+            endif ()
+
+            message(STATUS "----------------------------------------")
+        endfunction()
+
+        return()
+    endif ()
 endif ()
 
 ##########################################################################################################
@@ -689,7 +765,7 @@ if (NOT DISABLE_GLM)
     # NOTE use vendored GLM as header-only library
     #      Prevent any find_package(glm) from picking up the Homebrew install by
     #      locking glm_DIR / glm_ROOT to the vendored copy before add_subdirectory.
-    set(glm_DIR  "${CMAKE_CURRENT_SOURCE_DIR}/external/glm" CACHE PATH "Force vendored GLM" FORCE)
+    set(glm_DIR "${CMAKE_CURRENT_SOURCE_DIR}/external/glm" CACHE PATH "Force vendored GLM" FORCE)
     set(glm_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/external/glm" CACHE PATH "Force vendored GLM" FORCE)
     list(PREPEND CMAKE_PREFIX_PATH "${CMAKE_CURRENT_SOURCE_DIR}/external/glm")
 
@@ -703,12 +779,12 @@ if (NOT DISABLE_GLM)
     # NOTE explicitly prepend the vendored GLM include path so it wins over any
     #      homebrew /opt/homebrew/include that later libraries add as a side-effect.
     target_include_directories(umfeld-lib BEFORE PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/external/glm>
-        $<INSTALL_INTERFACE:include>
+            $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/external/glm>
+            $<INSTALL_INTERFACE:include>
     )
     target_include_directories(umfeld-lib-interface BEFORE INTERFACE
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/external/glm>
-        $<INSTALL_INTERFACE:include>
+            $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/external/glm>
+            $<INSTALL_INTERFACE:include>
     )
     target_compile_definitions(umfeld-lib-interface INTERFACE GLM_ENABLE_EXPERIMENTAL)
     target_compile_definitions(umfeld-lib PUBLIC GLM_ENABLE_EXPERIMENTAL)
@@ -1096,15 +1172,26 @@ install(EXPORT UmfeldTargets
 
 # generate the installed package config with proper dependency handling
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/UmfeldConfig.cmake" [=[
-# Umfeld CMake config - recommend using pkg-config instead
-# Usage: pkg_check_modules(UMFELD REQUIRED IMPORTED_TARGET umfeld)
-#        target_link_libraries(your_target PRIVATE PkgConfig::UMFELD)
+# UmfeldConfig.cmake — works for both system and local (prefix) installs
+#
+# System install  : umfeld.pc is already on the global pkg-config path
+# Local install   : we detect the co-located lib/pkgconfig and prepend it
 
 if(NOT TARGET Umfeld::umfeld-lib)
     find_package(PkgConfig REQUIRED)
+
+    # Resolve the install prefix from this file's location
+    #   <prefix>/lib/cmake/Umfeld/UmfeldConfig.cmake  →  <prefix>
+    get_filename_component(_UMFELD_PREFIX "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+
+    # If a local umfeld.pc exists next to us, make pkg-config see it
+    if(EXISTS "${_UMFELD_PREFIX}/lib/pkgconfig/umfeld.pc")
+        set(ENV{PKG_CONFIG_PATH} "${_UMFELD_PREFIX}/lib/pkgconfig:$ENV{PKG_CONFIG_PATH}")
+    endif()
+
     pkg_check_modules(UMFELD REQUIRED IMPORTED_TARGET umfeld)
 
-    # Create convenient aliases
+    # Create convenient alias targets
     add_library(Umfeld::umfeld-lib INTERFACE IMPORTED)
     set_target_properties(Umfeld::umfeld-lib PROPERTIES
         INTERFACE_LINK_LIBRARIES PkgConfig::UMFELD
@@ -1114,9 +1201,13 @@ if(NOT TARGET Umfeld::umfeld-lib)
     set_target_properties(Umfeld::umfeld-lib-interface PROPERTIES
         INTERFACE_LINK_LIBRARIES PkgConfig::UMFELD
     )
+
+    unset(_UMFELD_PREFIX)
 endif()
 
-include("${CMAKE_CURRENT_LIST_DIR}/UmfeldHelpers.cmake")
+if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/UmfeldHelpers.cmake")
+    include("${CMAKE_CURRENT_LIST_DIR}/UmfeldHelpers.cmake")
+endif()
 ]=])
 
 install(FILES

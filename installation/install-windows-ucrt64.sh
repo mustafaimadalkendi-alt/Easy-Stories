@@ -6,7 +6,7 @@ IFS=$'\n\t'
 # --- installation warning -----------------------------------------------------
 
 countdown=10
-confirm=""
+confirm="" # TOOD this is unsed … remove?
 
 printf "\n⚠️  IMPORTANT ⚠️\n\n"
 printf "on Windows ( MSYS2 UCRT64 ), the console might close when running the script above. "
