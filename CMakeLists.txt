@@ -37,7 +37,47 @@ if (DISABLE_SDL3)
 endif ()
 
 ##########################################################################################################
-### INTERNAL OPTIONS + VARIABLES                                                                       ###
+### SHARED HELPER — used by both precompiled and vendored add_umfeld_libs()                            ###
+##########################################################################################################
+
+function(_umfeld_setup_target _target)
+    set_target_properties(${_target} PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+    # pffft SIMD detection
+    if (CMAKE_SYSTEM_PROCESSOR MATCHES "arm" OR CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64")
+        message(STATUS "PROCESSOR     : ARM/NEON")
+        target_compile_definitions(${_target} PRIVATE PFFFT_SIMD_DISABLE)
+    elseif (CMAKE_SYSTEM_PROCESSOR MATCHES "x86|amd64|i686")
+        message(STATUS "PROCESSOR     : x86/SSE detected")
+        target_compile_definitions(${_target} PRIVATE PFFFT_SIMD_ENABLE)
+        if (MSVC)
+            target_compile_options(${_target} PRIVATE /arch:SSE2)
+        else ()
+            target_compile_options(${_target} PRIVATE -msse2 -mfpmath=sse)
+        endif ()
+    endif ()
+
+    # Copy data folder
+    get_target_property(_src_dir ${_target} SOURCE_DIR)
+    set(_data_src "${_src_dir}/data")
+    set(_data_dst "${CMAKE_CURRENT_BINARY_DIR}/data")
+    if (EXISTS "${_data_src}")
+        message(STATUS "'data' FOLDER : copying to build directory")
+        add_custom_command(
+                TARGET ${_target} POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_directory
+                "${_data_src}" "${_data_dst}"
+                COMMENT "Copying data folder to output directory"
+        )
+    else ()
+        message(STATUS "'data' FOLDER : not found")
+    endif ()
+
+    message(STATUS "----------------------------------------")
+endfunction()
+
+##########################################################################################################
+### PRECOMPILED / VENDORED MODE                                                                        ###
 ##########################################################################################################
 
 # --- PRECOMPILED MODE: skip source build, only define add_umfeld_libs() and return ---
@@ -77,34 +117,9 @@ if (NOT UMFELD_VENDORED)
                 message(FATAL_ERROR "No umfeld targets found after find_package(Umfeld).")
             endif ()
 
-            set_target_properties(${PROJECT_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
             target_link_libraries(${PROJECT_NAME} PRIVATE ${_IFACE})
             target_link_libraries(${PROJECT_NAME} PRIVATE ${_LIB})
-
-            # pffft SIMD detection
-            if (CMAKE_SYSTEM_PROCESSOR MATCHES "arm" OR CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64")
-                message(STATUS "PROCESSOR     : ARM/NEON")
-                target_compile_definitions(${PROJECT_NAME} PRIVATE PFFFT_SIMD_DISABLE)
-            elseif (CMAKE_SYSTEM_PROCESSOR MATCHES "x86|amd64|i686")
-                message(STATUS "PROCESSOR     : x86/SSE detected")
-                target_compile_definitions(${PROJECT_NAME} PRIVATE PFFFT_SIMD_ENABLE)
-            endif ()
-
-            # Copy data folder
-            get_target_property(SKETCH_SOURCE_DIR ${PROJECT_NAME} SOURCE_DIR)
-            set(DATA_DIR_SRC "${SKETCH_SOURCE_DIR}/data")
-            set(DATA_DIR_DST "${CMAKE_CURRENT_BINARY_DIR}/data")
-            if (EXISTS "${DATA_DIR_SRC}")
-                message(STATUS "'data' FOLDER : copying to build directory")
-                add_custom_command(
-                        TARGET ${PROJECT_NAME} POST_BUILD
-                        COMMAND ${CMAKE_COMMAND} -E copy_directory
-                        "${DATA_DIR_SRC}" "${DATA_DIR_DST}"
-                        COMMENT "Copying data folder to output directory"
-                )
-            endif ()
-
-            message(STATUS "----------------------------------------")
+            _umfeld_setup_target(${PROJECT_NAME})
         endfunction()
 
         return()
@@ -978,28 +993,19 @@ message(STATUS "... DONE")
 ##########################################################################################################
 
 function(add_umfeld_libs)
-    # Check if umfeld-lib-interface target already exists
-
     if (NOT TARGET umfeld-lib-interface)
-        message(FATAL_ERROR "umfeld-lib-interface target not found. Make sure to include Umfeld eith `add_subdirectory(UMFELD_PATH...` before calling `add_umfeld_libs()`.")
+        message(FATAL_ERROR "umfeld-lib-interface target not found. Make sure to include Umfeld with `add_subdirectory(UMFELD_PATH...` before calling `add_umfeld_libs()`.")
     endif ()
-
-    # Check if umfeld-lib target already exists
-
     if (NOT TARGET umfeld-lib)
-        message(FATAL_ERROR "umfeld-lib target not found. Make sure to include Umfeld eith `add_subdirectory(UMFELD_PATH...` before calling `add_umfeld_libs()`.")
+        message(FATAL_ERROR "umfeld-lib target not found. Make sure to include Umfeld with `add_subdirectory(UMFELD_PATH...` before calling `add_umfeld_libs()`.")
     endif ()
 
-    # Link the libraries if they exist
-
-    set_target_properties(${PROJECT_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
     target_link_libraries(${PROJECT_NAME} PRIVATE umfeld-lib-interface)
     target_link_libraries(${PROJECT_NAME} PRIVATE umfeld-lib)
 
     # @REMOVE -->
     # Add library + include search paths for macOS package managers
     if (APPLE)
-        # NOTE this sets link directories for calling application
         if (HOMEBREW_LIB_PATH)
             target_link_directories(${PROJECT_NAME} PRIVATE ${HOMEBREW_LIB_PATH})
         endif ()
@@ -1015,44 +1021,7 @@ function(add_umfeld_libs)
     endif ()
     # <-- @REMOVE
 
-    # TODO maybe make this more platform specific?
-    # pffft SIMD detection
-
-    if (CMAKE_SYSTEM_PROCESSOR MATCHES "arm" OR CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64")
-        message(STATUS "PROCESSOR     : ARM/NEON")
-        add_compile_definitions(PFFFT_SIMD_DISABLE) # pffft enables NEON by default
-    elseif (CMAKE_SYSTEM_PROCESSOR MATCHES "x86" OR CMAKE_SYSTEM_PROCESSOR MATCHES "amd64" OR CMAKE_SYSTEM_PROCESSOR MATCHES "i686")
-        message(STATUS "PROCESSOR     : x86/SSE detected")
-        add_compile_definitions(PFFFT_SIMD_ENABLE)
-        if (MSVC)
-            add_compile_options(/arch:SSE2)
-        else ()
-            add_compile_options(-msse2 -mfpmath=sse)
-        endif ()
-    endif ()
-
-    # copy data folder resources
-
-    get_target_property(SKETCH_SOURCE_DIR ${PROJECT_NAME} SOURCE_DIR)
-    set(DATA_DIR_SRC "${SKETCH_SOURCE_DIR}/data")
-    set(DATA_DIR_DST "${CMAKE_CURRENT_BINARY_DIR}/data")
-
-    if (EXISTS "${DATA_DIR_SRC}")
-        message(STATUS "'data' FOLDER : found 'data' folder, copying to build directory from")
-        message(STATUS "                '${DATA_DIR_SRC}' to")
-        message(STATUS "                '${DATA_DIR_DST}'.")
-        add_custom_command(
-                TARGET ${PROJECT_NAME} POST_BUILD
-                COMMAND ${CMAKE_COMMAND} -E copy_directory
-                "${DATA_DIR_SRC}" "${DATA_DIR_DST}"
-                COMMENT "Copying data folder to output directory"
-                COMMAND ${CMAKE_COMMAND} -E echo "--- copied data folder to build directory."
-        )
-    else ()
-        message(STATUS "'data' FOLDER : not found")
-    endif ()
-
-    message(STATUS "----------------------------------------")
+    _umfeld_setup_target(${PROJECT_NAME})
 endfunction()
 
 ##########################################################################################################
