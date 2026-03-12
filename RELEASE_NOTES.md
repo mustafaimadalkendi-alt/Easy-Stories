@@ -8,7 +8,7 @@
     - Ubuntu 22.4 ( x86_64 )
 - add keycodes ( e.g `ENTER`, `TAB`, `BACKSPACE` and F keys )
 - `get_files()` now returns just filenames ( not the full path )
-- apply fix to prevent CPU burns at low framerates( thx marcus )
+- apply fix to prevent CPU burns at low framerates( thx [@schneigelberger](https://codeberg.org/schneigelberger) )
 - improve performance of reading pixels back from GPU
 - improve `CaptureSDL` performance ( now discards buffered frames )
 - vendor portmidi and glm libraries ( for better compatibility with ROCKNIX and other small systems )
