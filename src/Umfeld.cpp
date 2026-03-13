@@ -414,6 +414,12 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
 #endif
                     umfeld::subsystem_graphics = umfeld_create_subsystem_graphics_openglves30();
                     break;
+                case umfeld::RENDERER_OPENGL_ES_2_0:
+#ifndef OPENGL_ES_2_0
+                    umfeld::error("RENDERER_OPENGL_ES_2_0 requires `OPENGL_ES_2_0` to be defined e.g `-DOPENGL_ES_2_0` in CLI or `set(UMFELD_OPENGL_VERSION \"OPENGL_ES_2_0\")` in `CMakeLists.txt`");
+#endif
+                    umfeld::subsystem_graphics = umfeld_create_subsystem_graphics_openglves20();
+                    break;
                 default:
                 case umfeld::RENDERER_OPENGL_3_3_CORE:
 #ifndef OPENGL_3_3_CORE

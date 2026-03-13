@@ -606,7 +606,7 @@ namespace umfeld {
             shape.mode == LINE_STRIP ||
             shape.mode == LINE_LOOP) {
             if (graphics->get_stroke_render_mode() == STROKE_RENDER_MODE_NATIVE) {
-#ifndef OPENGL_ES_3_0
+#if !defined(OPENGL_ES_3_0) && !defined(OPENGL_ES_2_0)
                 static bool    query_once = false;
                 static GLfloat line_width_range[2];
                 if (!query_once) {
@@ -625,7 +625,7 @@ namespace umfeld {
                 glLineWidth(clamped_width);
             }
         }
-#ifndef OPENGL_ES_3_0
+#if !defined(OPENGL_ES_3_0) && !defined(OPENGL_ES_2_0)
         else if (shape.mode == POINTS) {
             static bool    query_once = false;
             static GLfloat point_size_range[2];

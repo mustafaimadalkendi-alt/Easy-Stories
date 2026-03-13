@@ -254,8 +254,8 @@ namespace umfeld {
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT);
                 break;
             case CLAMP_TO_BORDER:
-#ifndef OPENGL_ES_3_0
-                // NOTE this is not supported in OpenGL ES 3.0
+#if !defined(OPENGL_ES_3_0) && !defined(OPENGL_ES_2_0)
+                // NOTE this is not supported in OpenGL ES 3.0 or ES 2.0
                 {
                     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
                     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
@@ -332,7 +332,7 @@ namespace umfeld {
             case GL_INVALID_OPERATION: return "Invalid operation (GL_INVALID_OPERATION)";
             case GL_OUT_OF_MEMORY: return "Out of memory (GL_OUT_OF_MEMORY)";
             case GL_INVALID_FRAMEBUFFER_OPERATION: return "Invalid framebuffer operation (GL_INVALID_FRAMEBUFFER_OPERATION)";
-#ifndef OPENGL_ES_3_0
+#if !defined(OPENGL_ES_3_0) && !defined(OPENGL_ES_2_0)
             case GL_STACK_OVERFLOW: return "Stack overflow (GL_STACK_OVERFLOW)";
             case GL_STACK_UNDERFLOW: return "Stack underflow (GL_STACK_UNDERFLOW)";
 #endif
@@ -418,8 +418,8 @@ namespace umfeld {
 
         console(separator(false));
 
-        // NOTE line and point capabilities queries are not available in OpenGL ES 3.0
-#ifndef OPENGL_ES_3_0
+        // NOTE line and point capabilities queries are not available in OpenGL ES 3.0 or ES 2.0
+#if !defined(OPENGL_ES_3_0) && !defined(OPENGL_ES_2_0)
         GLfloat line_size_range[2]{};
         glGetFloatv(GL_LINE_WIDTH_RANGE, line_size_range);
         capabilities.line_size_min = line_size_range[0];
@@ -473,7 +473,7 @@ namespace umfeld {
                 _shape = GL_TRIANGLE_FAN;
                 break;
             case QUADS:
-#ifndef OPENGL_ES_3_0
+#if !defined(OPENGL_ES_3_0) && !defined(OPENGL_ES_2_0)
                 _shape = GL_QUADS;
 #else
                 warning("QUADS not supported in this OpenGL version");

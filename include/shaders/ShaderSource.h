@@ -49,6 +49,12 @@ namespace umfeld {
                                 precision mediump int;
                                 precision mediump sampler2D;
         )";
+#elif defined(OPENGL_ES_2_0)
+        inline static std::string header = R"(#version 100
+                                precision mediump float;
+                                precision mediump int;
+                                precision mediump sampler2D;
+        )";
 #elif defined(OPENGL_3_3_CORE)
         inline static std::string header = R"(#version 330 core
         )";

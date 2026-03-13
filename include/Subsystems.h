@@ -116,6 +116,7 @@ namespace umfeld {
 umfeld::SubsystemGraphics*  umfeld_create_subsystem_graphics_sdl2d();
 umfeld::SubsystemGraphics*  umfeld_create_subsystem_graphics_openglv20();
 umfeld::SubsystemGraphics*  umfeld_create_subsystem_graphics_openglves30();
+umfeld::SubsystemGraphics*  umfeld_create_subsystem_graphics_openglves20();
 umfeld::SubsystemGraphics*  umfeld_create_subsystem_graphics_openglv33();
 umfeld::SubsystemAudio*     umfeld_create_subsystem_audio_sdl();
 umfeld::SubsystemAudio*     umfeld_create_subsystem_audio_portaudio();
@@ -131,6 +132,8 @@ inline umfeld::SubsystemGraphics* _emit_opengl_stub_warning() {
 inline umfeld::SubsystemGraphics* umfeld_create_subsystem_graphics_openglv20() { return _emit_opengl_stub_warning(); }
 // ReSharper disable once CppDFAConstantFunctionResult
 inline umfeld::SubsystemGraphics* umfeld_create_subsystem_graphics_openglves30() { return _emit_opengl_stub_warning(); }
+// ReSharper disable once CppDFAConstantFunctionResult
+inline umfeld::SubsystemGraphics* umfeld_create_subsystem_graphics_openglves20() { return _emit_opengl_stub_warning(); }
 // ReSharper disable once CppDFAConstantFunctionResult
 inline umfeld::SubsystemGraphics* umfeld_create_subsystem_graphics_openglv33() { return _emit_opengl_stub_warning(); }
 #endif

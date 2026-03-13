@@ -17,7 +17,7 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#if defined(OPENGL_ES_3_0) || defined(OPENGL_3_3_CORE) || defined(OPENGL_2_0)
+#if defined(OPENGL_ES_3_0) || defined(OPENGL_ES_2_0) || defined(OPENGL_3_3_CORE) || defined(OPENGL_2_0)
 
 #include <cstring>
 // ReSharper disable once CppUnusedIncludeDirective

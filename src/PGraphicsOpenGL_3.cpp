@@ -268,13 +268,13 @@ void PGraphicsOpenGL_3::hint(const uint16_t property) {
     PGraphics::hint(property);
     switch (property) {
         case ENABLE_SMOOTH_LINES:
-#ifndef OPENGL_ES_3_0
+#if !defined(OPENGL_ES_3_0) && !defined(OPENGL_ES_2_0)
             glEnable(GL_LINE_SMOOTH);
             glHint(GL_LINE_SMOOTH_HINT, GL_NICEST);
 #endif
             break;
         case DISABLE_SMOOTH_LINES:
-#ifndef OPENGL_ES_3_0
+#if !defined(OPENGL_ES_3_0) && !defined(OPENGL_ES_2_0)
             glDisable(GL_LINE_SMOOTH);
             glHint(GL_LINE_SMOOTH_HINT, GL_FASTEST);
 #endif
@@ -396,7 +396,7 @@ void PGraphicsOpenGL_3::init(uint32_t* pixels, const int width, const int height
             console(format_label("number of used MSAA samples"), samples);
             glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, framebuffer.texture_id); // NOTE no need to use `OGL_bind_texture()`
             UMFELD_PGRAPHICS_OPENGL_3_CHECK_ERRORS("glBindTexture");
-#ifndef OPENGL_ES_3_0
+#if !defined(OPENGL_ES_3_0) && !defined(OPENGL_ES_2_0)
             glTexImage2DMultisample(GL_TEXTURE_2D_MULTISAMPLE,
                                     samples,
                                     internal_target_format,
@@ -540,7 +540,7 @@ void PGraphicsOpenGL_3::resize(const int new_width, const int new_height) {
 #endif
 
         if (framebuffer.msaa) {
-#ifndef OPENGL_ES_3_0
+#if !defined(OPENGL_ES_3_0) && !defined(OPENGL_ES_2_0)
             glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, framebuffer.texture_id);
             GLint maxSamples;
             glGetIntegerv(GL_MAX_SAMPLES, &maxSamples);

@@ -253,6 +253,7 @@ namespace umfeld {
         RENDERER_OPENGL_3_3_CORE,            // core profile
         RENDERER_OPENGL_2_0,                 // fixed-function pipeline
         RENDERER_OPENGL_ES_3_0,              // iOS + Android + RPI4b+5
+        RENDERER_OPENGL_ES_2_0,              // ES 2.0: broadest mobile/embedded support
         RENDERER_SDL_2D,
         RENDERER_TERMINAL,
         RENDERER_PSP,
@@ -265,6 +266,8 @@ namespace umfeld {
     inline Renderer RENDERER_OPEN_GL = RENDERER_OPENGL_2_0; // default OpenGL renderer
 #elif defined(OPENGL_ES_3_0)
     inline Renderer RENDERER_OPEN_GL = RENDERER_OPENGL_ES_3_0; // default OpenGL renderer
+#elif defined(OPENGL_ES_2_0)
+    inline Renderer RENDERER_OPEN_GL = RENDERER_OPENGL_ES_2_0; // default OpenGL renderer
 #endif
     enum Exporter {
         OBJ,

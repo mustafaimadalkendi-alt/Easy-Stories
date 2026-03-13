@@ -65,7 +65,7 @@ namespace umfeld {
                          const OpenGLGraphicsInfo& info) {
         /* setup opengl */
 
-#ifndef OPENGL_ES_3_0
+#if !defined(OPENGL_ES_3_0) && !defined(OPENGL_ES_2_0)
 #ifdef SYSTEM_MACOS
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG); // always required on Mac?
 #endif
@@ -144,7 +144,7 @@ namespace umfeld {
             SDL_DestroyWindow(window);
             return false;
         }
-#elif defined(OPENGL_ES_3_0)
+#elif defined(OPENGL_ES_3_0) || defined(OPENGL_ES_2_0)
         if (!gladLoadGLES2(SDL_GL_GetProcAddress)) {
             error("Failed to load OpenGL with GLAD");
             SDL_GL_DestroyContext(gl_context);
@@ -152,7 +152,7 @@ namespace umfeld {
             return false;
         }
 #else
-#error "Unsupported OpenGL version. Please define OPENGL_3_3_CORE or OPENGL_2_0 or OPENGL_ES_30."
+#error "Unsupported OpenGL version. Please define OPENGL_3_3_CORE or OPENGL_2_0 or OPENGL_ES_3_0 or OPENGL_ES_2_0."
 #endif
 
         PGraphicsOpenGL::OpenGLCapabilities open_gl_capabilities;
@@ -170,13 +170,13 @@ namespace umfeld {
 #elif defined(GL_FRAMEBUFFER_SRGB_EXT)
             glEnable(GL_FRAMEBUFFER_SRGB_EXT);
 #endif
-#elif defined(OPENGL_ES_3_0)
+#elif defined(OPENGL_ES_3_0) || defined(OPENGL_ES_2_0)
             // GLES: only if the extension exists
 #ifdef GL_FRAMEBUFFER_SRGB_EXT
             glEnable(GL_FRAMEBUFFER_SRGB_EXT);
 #endif
 #else
-#error "Unsupported OpenGL version. Please define OPENGL_3_3_CORE or OPENGL_2_0 or OPENGL_ES_3_0."
+#error "Unsupported OpenGL version. Please define OPENGL_3_3_CORE or OPENGL_2_0 or OPENGL_ES_3_0 or OPENGL_ES_2_0."
 #endif
         }
 
