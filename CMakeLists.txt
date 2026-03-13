@@ -1032,6 +1032,14 @@ function(add_umfeld_libs)
     endif ()
     # <-- @REMOVE
 
+    # ANGLE dylibs are copied next to the executable; add @executable_path so they are found at runtime
+    if (ENABLE_ANGLE AND APPLE)
+        set_target_properties(${PROJECT_NAME} PROPERTIES
+                BUILD_RPATH "@executable_path"
+                INSTALL_RPATH "@executable_path"
+        )
+    endif ()
+
     _umfeld_setup_target(${PROJECT_NAME})
 endfunction()
 
