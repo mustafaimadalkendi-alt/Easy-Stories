@@ -8,7 +8,7 @@ On the Raspberry Pi OS desktop, it uses X11 for window management, but it can al
 
 A ready-to-use Raspberry Pi OS ( and Raspberry Pi OS Lite ) (64-bit) ( *Debian Bookworm* ) image with *Umfeld* and all dependencies pre-installed is available at:
 
-**Download:** http://dm-hb.de/umfeld-rpi or http://dm-hb.de/umfeld-rpi-lite ( no GUI )
+**Download:** https://d3-is.de/umfeld-rpi or http://dm-hb.de/umfeld-rpi-lite ( no GUI )
 
 You can install the image using tools such as the [Raspberry Pi Imager](https://www.raspberrypi.com/software/). Make sure the SD Card you are using is at least 8 GB in size.
 

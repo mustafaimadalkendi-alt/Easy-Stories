@@ -59,7 +59,7 @@ the following OS Images and SDKs are available:
 | Umfeld R36S ArkOS ( OS )                          | http://dm-hb.de/umfeld-r36s           |
 | Umfeld RPI OS 32-bit                              | http://dm-hb.de/umfeld-rpi-32         |
 | Umfeld RPI OS Lite                                | http://dm-hb.de/umfeld-rpi-lite       |
-| Umfeld RPI OS                                     | http://dm-hb.de/umfeld-rpi            |
+| Umfeld RPI OS                                     | https://d3-is.de/umfeld-rpi           |
 | Umfeld RPI OS SDK                                 | http://dm-hb.de/umfeld-rpios-sdk      |
 | Umfeld ROCKNIX H700 ( OS )                        | http://dm-hb.de/umfeld-rocknix-h700   |
 | Umfeld ROCKNIX RK3326 ( OS )                      | http://dm-hb.de/umfeld-rocknix-rk3326 |
@@ -70,10 +70,10 @@ the following OS Images and SDKs are available:
 
 | Device                          | SoC         | Display    | WiFi    | Image                                      |
 | ------------------------------- | ----------- | ---------- | ------- | ------------------------------------------ |
-| Raspberry Pi 4 Model B          | BCM2711     | variable   | YES     | http://dm-hb.de/umfeld-rpi [^1]            |
-| Raspberry Pi 400                | BCM2711     | variable   | YES     | http://dm-hb.de/umfeld-rpi [^1]            |
-| RPI CM4 ( clockwork: uConsole ) | BCM2711     | 1280×720px | YES     | http://dm-hb.de/umfeld-rpi [^1]            |
-| Raspberry Pi Zero               | BCM2835     | variable   | NO [^5] | http://dm-hb.de/umfeld-rpi [^1]            |
+| Raspberry Pi 4 Model B          | BCM2711     | variable   | YES     | https://d3-is.de/umfeld-rpi [^1]           |
+| Raspberry Pi 400                | BCM2711     | variable   | YES     | https://d3-is.de/umfeld-rpi [^1]           |
+| RPI CM4 ( clockwork: uConsole ) | BCM2711     | 1280×720px | YES     | https://d3-is.de/umfeld-rpi [^1]           |
+| Raspberry Pi Zero               | BCM2835     | variable   | NO [^5] | https://d3-is.de/umfeld-rpi [^1]           |
 | Raspberry Pi 1 Mod. B           | BCM2835     | variable   | NO [^5] | ( on request )                             |
 | Anbernic R40XXV                 | H700        | 640×480px  | YES     | http://dm-hb.de/umfeld-rocknix-h700   [^2] |
 | Anbernic RG351P                 | RK3326 [^3] | 480×320px  | NO [^5] | http://dm-hb.de/umfeld-rocknix-rk3326      |

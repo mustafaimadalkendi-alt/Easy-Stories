@@ -71,7 +71,7 @@ set(UMFELD_OPENGL_VERSION "OPENGL_ES_3_0")
 
 - [Umfeld ROCKNIX H700](http://dm-hb.de/umfeld-rocknix-h700)
 - [Umfeld ROCKNIX RK3326](http://dm-hb.de/umfeld-rocknix-rk3326)
-- [Umfeld RPI OS](http://dm-hb.de/umfeld-rpi)
+- [Umfeld RPI OS](https://d3-is.de/umfeld-rpi)
 
 #### Development
 
