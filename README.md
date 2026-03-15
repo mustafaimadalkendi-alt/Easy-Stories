@@ -1,6 +1,6 @@
 ![umfeld-logotype-3D](assets/umfeld-logotype.png)
 
-*Umfeld* is a C++ environment for audio- and graphics-based applications, inspired by the [Processing.org](https://processing.org/) environment.
+*Umfeld* is a C++ environment for audio- and graphics-based applications, inspired by [Processing.org](https://processing.org/).
 
 ⚠️ *Umfeld* is a *Work in Progress* (WIP) ⚠️ please keep this in mind. if you find a bug, issue, or something missing, or have an idea for improvements or a feature request, please use the [Issue Tracking System](https://codeberg.org/Umfeld/umfeld/issues).
 
