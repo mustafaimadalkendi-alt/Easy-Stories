@@ -1,6 +1,6 @@
 ![umfeld-logotype-3D](assets/umfeld-logotype.png)
 
-*Umfeld* is a C++ environment for audio- and graphics-based applications, inspired by [Processing.org](https://processing.org/).
+[*Umfeld*](https://codeberg.org/Umfeld/umfeld) is an environment for audio- and graphics-based applications. [*Umfeld*](https://codeberg.org/Umfeld/umfeld) is a C++ variant of [Processing.org](https://processing.org).
 
 ⚠️ *Umfeld* is a *Work in Progress* (WIP) ⚠️ please keep this in mind. if you find a bug, issue, or something missing, or have an idea for improvements or a feature request, please use the [Issue Tracking System](https://codeberg.org/Umfeld/umfeld/issues).
 
@@ -50,13 +50,23 @@ if everything works fine look into [Developing-Applications](documentation/Devel
 
 > tip: another quick way to get started on the *Raspberry Pi* is to use the [pre-configured ISO image](http://dm-hb.de/umfeld-rpi) ( see [Umfeld on RPI / Quickstart](documentation/Umfeld-on-RPI.md#Quickstart) ).
 
+## Quickstart *Umfeld* in Processing IDE
+
+⚠️ script only works on macOS ⚠️ open a console and run the following script:
+
+```sh
+/bin/bash -c "$(curl -fsSL https://codeberg.org/Umfeld/umfeld-processing-mode/raw/branch/main/install-macOS.sh)"
+```
+
+this script will try to detect and where necessary install *Homebrew*, *Processing IDE* and *Umfeld Processing Mode*.
+
 ## Why *Umfeld*?
 
-well, *Umfeld* is actually imitating [Processing.org](https://processing.org) quite bluntly ;) or a compliment to the original [Processing.org](https://processing.org) project, or a token of respect.
+*Umfeld* aims to supply a framework that allows writing applications that more or less look and feel like [Processing.org](https://processing.org) sketches ( or in developer terms, *Umfeld* provides a Processing.org-style [API](https://en.wikipedia.org/wiki/API) for C++ ). *Umfeld* might partly replicate but not fully emulate the original [Processing.org](https://processing.org) environment. features will be added as they are *needed*. 
 
-this project aims to supply a framework that allows writing applications that more or less look like original [Processing.org](https://processing.org) sketches.
+*Umfeld* may also function as an opinionated statement on what is good, valuable and worth preserving about the [Processing.org](https://processing.org) *idiom* while at the same time disconnecting from one specific group, application, device or project … maybe a bit like markdown in that sense. not in an angry but in a diverse, caring, and resilient manner.
 
-*Umfeld* may also function as a statement on what is good and valuable about the [Processing.org](https://processing.org) *idiom* while at the same time disconnecting it from one specific group, application or project … maybe a bit like markdown in that sense.
+see [examples](https://codeberg.org/Umfeld/umfeld-examples) for applications.
 
 *Umfeld* is yet another programming environment for designers, makers, and artists. so why does it exist? and why not use [Processing.org](https://processing.org), [OpenFrameworks](https://openframeworks.cc), [Cinder](https://libcinder.org) or any of the other frameworks out there?
 
@@ -70,11 +80,9 @@ in addition to this, due to the nature of C/C++ and the way *Umfeld* is implemen
 
 furthermore, *Umfeld* uses CMake as a build system. CMake is very well-designed and more or less easy to learn and extend. this also means that *Umfeld* applications and sketches can be developed in more or less any text editor or IDE ( e.g Visual Studio Code, Zed, CLion, Vim ). it does not require proprietary build systems like Xcode.
 
-and finally, although C and especially C++ is known for its horrific errors, confusing error messages, and volatile behavior at times, with the advent of LLM-based programming assistants, the entry threshold can be greatly reduced. trust the process. PS ( if *vibe coding* is even a thing this should be easy ;) )
+and finally, although C and especially C++ is known for its horrific errors, confusing error messages, and volatile behavior at times, with the advent of LLM-based programming assistants, the entry threshold can be greatly reduced. trust the process.
 
-PS note the character of this project is that features will be added as they are needed. it might partly replicate but not fully emulate the original [Processing.org](https://processing.org) environment.
-
-see [DOCUMENTATION](documentation/DOCUMENTATION.md) for usage information and [examples](https://codeberg.org/Umfeld/umfeld-examples) for applications.
+*Umfeld* was initiated and is developed and maintained by [Dennis P Paul](https://dennisppaul.de) ( [Benevolent Dictator for Life](https://en.wikipedia.org/wiki/Benevolent_dictator_for_life) ). please get in contact if you are interested to join.
 
 ## Credits
 
@@ -109,23 +117,6 @@ see [DOCUMENTATION](documentation/DOCUMENTATION.md) for usage information and [e
 - [glad](https://github.com/Dav1dde/glad)
 - [PortMidi](https://github.com/PortMidi/PortMidi)
 
-<!-- 
-## Documents
-
-- [Additional-Umfeld-Functions](Additional-Umfeld-Functions.md) :: list of functions added to *Umfeld* that are not part of *Processing.org*
-- [Developing-Applications](Developing-Applications.md)
-- [DOCUMENTATION](DOCUMENTATION.md) :: detailed documentation on how to build from source, caveats, application structure etcetera
-- [Known-Issues](Known-Issues.md)
-- [Processing-Function-Availability-Status](Processing-Function-Availability-Status.md) :: list of functions that are part of *Processing.org* and available in *Umfeld*
-- [Setting-up-Homebrew-on-macOS](Setting-up-Homebrew-on-macOS.md) 
-- [Tested-Setups](Tested-Setups.md)
-- [Umfeld-CMake-Options](Umfeld-CMake-Options.md)
-- [Umfeld-in-CLion](Umfeld-in-CLion.md) :: instructions on how to run an *Umfeld* application as a *CMake* project in *CLion*
-- [Umfeld-in-Visual-Studio-Code](Umfeld-in-Visual-Studio-Code.md) :: instructions on how to run an *Umfeld* application as a *CMake* project in *Visual Studio Code*
-- [Umfeld-on-RPI](Umfeld-on-RPI.md) for platform-specific instructions
-- [RELEASE_NOTES](RELEASE_NOTES.md)
- -->
-
 ## Umfeld Repositories
 
 - [Umfeld](https://codeberg.org/Umfeld/umfeld) :: this repository, containing the *Umfeld* library
@@ -138,3 +129,4 @@ see [DOCUMENTATION](documentation/DOCUMENTATION.md) for usage information and [e
     ```
 - [Umfeld Libraries](https://codeberg.org/Umfeld/umfeld-libraries) :: a repository containing some libraries to extend *Umfeld*
 - [Umfeld Arduino](https://codeberg.org/Umfeld/umfeld-arduino) :: an ( experimental ) *board definition* to run *Umfeld* applications from Arduino IDE or `arduino-cli`
+- [Umfeld Processing Mode](https://codeberg.org/Umfeld/umfeld-processing-mode) :: a [Processing](https://processing.org/) IDE mode for writing and running C++ sketches using the [Umfeld](https://codeberg.org/Umfeld/umfeld) library. Umfeld provides a processing-style API for C++, and this mode integrates CMake-based compilation directly into the processing editor.
