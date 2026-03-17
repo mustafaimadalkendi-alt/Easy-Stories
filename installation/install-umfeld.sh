@@ -72,7 +72,6 @@ if [[ "$AUTO_YES" == false ]]; then
   printf "    umfeld\n"
   printf "    umfeld-examples\n"
   printf "    umfeld-libraries\n"
-  printf "    umfeld-arduino\n\n"
   printf "into this folder:\n\n"
   printf "    '%s'\n\n" "$(pwd)"
   
@@ -145,7 +144,6 @@ SINGLE_BRANCH=("--single-branch")
 UMFELD_CLONE_ARGS=("${FILTER_OPTS[@]}" "${SINGLE_BRANCH[@]}")
 EXAMPLES_CLONE_ARGS=("${FILTER_OPTS[@]}" "${SINGLE_BRANCH[@]}")
 LIBRARIES_CLONE_ARGS=("${FILTER_OPTS[@]}" "--recurse-submodules")
-ARDUINO_CLONE_ARGS=("${FILTER_OPTS[@]}" "${SINGLE_BRANCH[@]}")
 
 # Apply tag/ref
 if [[ -n "$TAG" ]]; then
@@ -155,7 +153,6 @@ if [[ -n "$TAG" ]]; then
     UMFELD_CLONE_ARGS+=(--branch "$TAG")
     EXAMPLES_CLONE_ARGS+=(--branch "$TAG")
     LIBRARIES_CLONE_ARGS+=(--branch "$TAG")
-    ARDUINO_CLONE_ARGS+=(--branch "$TAG")
   else
     echo "Tag '$TAG' is < v2.2.0 — applying only to 'umfeld'"
     UMFELD_CLONE_ARGS+=(--branch "$TAG")
@@ -168,7 +165,6 @@ if [[ -n "$DEPTH" ]]; then
   UMFELD_CLONE_ARGS+=(--depth "$DEPTH")
   EXAMPLES_CLONE_ARGS+=(--depth "$DEPTH")
   LIBRARIES_CLONE_ARGS+=(--depth "$DEPTH" --shallow-submodules)
-  ARDUINO_CLONE_ARGS+=(--depth "$DEPTH")
 fi
 
 # Environment to avoid interactive prompts
@@ -186,7 +182,6 @@ done
 git clone "${UMFELD_CLONE_ARGS[@]}"      https://codeberg.org/Umfeld/umfeld
 git clone "${EXAMPLES_CLONE_ARGS[@]}"    https://codeberg.org/Umfeld/umfeld-examples
 git clone "${LIBRARIES_CLONE_ARGS[@]}"   https://codeberg.org/Umfeld/umfeld-libraries
-git clone "${ARDUINO_CLONE_ARGS[@]}"     https://codeberg.org/Umfeld/umfeld-arduino
 
 echo "-------------------------------"
 echo "--- download complete"

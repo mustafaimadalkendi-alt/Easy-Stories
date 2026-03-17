@@ -63,40 +63,6 @@ print_umfeld_logotype
 # done
 # echo
 
-echo
-if [[ $# -ge 1 && "$1" == "--latest" ]]; then
-  REPO_URL="https://codeberg.org/Umfeld/umfeld-arduino.git"
-  LATEST_TAG=$(
-    git ls-remote --tags "$REPO_URL" \
-    | awk '{print $2}' \
-    | sed -e 's#refs/tags/##' -e 's#\^{}##' \
-    | sort -u -V \
-    | tail -n 1
-  )
-  UMFELD_REF="$LATEST_TAG"
-  REF_KIND=tag
-  shift 1
-  echo "version: $UMFELD_REF ( latest release )"
-elif [[ $# -ge 2 && "$1" == "--branch" ]]; then
-  UMFELD_REF="$2"
-  REF_KIND=branch
-  shift 2
-  echo "version: branch ($UMFELD_REF)"
-elif [[ $# -ge 2 && "$1" == "--tag" ]]; then
-  UMFELD_REF="$2"
-  REF_KIND=tag
-  shift 2
-  echo "version: $UMFELD_REF"
-elif [[ $# -ge 1 && "$1" != "--" && "$1" != "-" && "$1" != -* ]]; then
-  # first non-option positional argument is treated as tag (release)
-  UMFELD_REF="$1"
-  REF_KIND=tag
-  shift 1
-  echo "version: $UMFELD_REF"
-else
-  echo "version: current development"
-fi
-
 # --- load common config from main (defines BASE_URL/BUNDLE_URL using UMFELD_REF/REF_KIND) ---
 COMMON_TMP=$(mktemp)
 COMMON_URL="https://codeberg.org/Umfeld/umfeld/raw/branch/main/installation/common.sh"
@@ -141,7 +107,6 @@ printf "this script will download the Umfeld repositories:\n\n"
 printf "    umfeld\n"
 printf "    umfeld-examples\n"
 printf "    umfeld-libraries\n"
-printf "    umfeld-arduino\n\n"
 printf "into this folder:\n\n"
 printf "    '%s'\n\n" "$(pwd)"
 

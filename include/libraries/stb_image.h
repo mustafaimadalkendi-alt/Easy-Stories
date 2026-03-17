@@ -5138,6 +5138,12 @@ static void stbi__de_iphone(stbi__png* z) {
 
 #define STBI__PNG_TYPE(a, b, c, d) (((unsigned) (a) << 24) + ((unsigned) (b) << 16) + ((unsigned) (c) << 8) + (unsigned) (d))
 
+#ifdef __GNUC__
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Warray-bounds"
+#pragma GCC diagnostic ignored "-Wstringop-overflow"
+#endif
+
 static int stbi__parse_png_file(stbi__png* z, int scan, int req_comp) {
     stbi_uc        palette[1024], pal_img_n = 0;
     stbi_uc        has_trans = 0, tc[3] = {0};
@@ -5335,6 +5341,10 @@ static int stbi__parse_png_file(stbi__png* z, int scan, int req_comp) {
         stbi__get32be(s);
     }
 }
+
+#ifdef __GNUC__
+#pragma GCC diagnostic pop
+#endif
 
 static void* stbi__do_png(stbi__png* p, int* x, int* y, int* n, int req_comp, stbi__result_info* ri) {
     void* result = NULL;
