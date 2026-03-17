@@ -69,8 +69,10 @@ set(UMFELD_OPENGL_VERSION "OPENGL_ES_3_0")
 
 *small devices* must run a customized ROCKNIX or custom Raspberry Pi OS e.g:
 
-- [Umfeld ROCKNIX H700](http://dm-hb.de/umfeld-rocknix-h700)
-- [Umfeld ROCKNIX RK3326](http://dm-hb.de/umfeld-rocknix-rk3326)
+- [Umfeld ROCKNIX H700](https://d3-is.de/umfeld-ROCKNIX-H700)
+- [Umfeld ROCKNIX RK3326](https://d3-is.de/umfeld-ROCKNIX-RK3326)
+- [Umfeld ROCKNIX RK3326 (a)](https://d3-is.de/umfeld-ROCKNIX-RK3326-a)
+- [Umfeld ROCKNIX RK3326 (b)](https://d3-is.de/umfeld-ROCKNIX-RK3326-b)
 - [Umfeld RPI OS](https://d3-is.de/umfeld-rpi)
 
 #### Development
