@@ -1122,6 +1122,13 @@ if (NOT DISABLE_OPENGL)
         install(DIRECTORY "${GLAD_DIR}/include/" DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
     endif ()
 endif (NOT DISABLE_OPENGL)
+if (NOT DISABLE_GLM)
+    # GLM_BUILD_INSTALL is OFF (we manage our own install), so we must
+    # copy the vendored GLM headers manually into the install prefix.
+    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/external/glm/glm"
+            DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+            PATTERN "CMakeLists.txt" EXCLUDE)
+endif ()
 
 # 2) libs
 if (NOT DISABLE_OPENGL)
