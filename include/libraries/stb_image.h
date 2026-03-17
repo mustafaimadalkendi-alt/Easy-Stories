@@ -5141,7 +5141,9 @@ static void stbi__de_iphone(stbi__png* z) {
 #ifdef __GNUC__
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Warray-bounds"
+#if !defined(__clang__)
 #pragma GCC diagnostic ignored "-Wstringop-overflow"
+#endif
 #endif
 
 static int stbi__parse_png_file(stbi__png* z, int scan, int req_comp) {
