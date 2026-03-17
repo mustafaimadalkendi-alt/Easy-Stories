@@ -11,4 +11,4 @@ Requires: @UMFELD_PKGCONFIG_REQUIRES@
 Requires.private: @UMFELD_PKGCONFIG_REQUIRES_PRIVATE@
 Libs: -L${libdir} @UMFELD_PKGCONFIG_LIBS@
 Libs.private: @UMFELD_PKGCONFIG_LIBS_PRIVATE@
-Cflags: -I${includedir} -I${includedir}/libraries -I${includedir}/shaders -I${includedir}/libraries/dr_libs -I${includedir}/libraries/ip -I${includedir}/libraries/libtess2 -I${includedir}/libraries/osc -I${includedir}/libraries/pffft
+Cflags: -I${includedir} -I${includedir}/libraries -I${includedir}/shaders -I${includedir}/libraries/dr_libs -I${includedir}/libraries/ip -I${includedir}/libraries/libtess2 -I${includedir}/libraries/osc -I${includedir}/libraries/pffft -DGLM_ENABLE_EXPERIMENTAL

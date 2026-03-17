@@ -1194,11 +1194,13 @@ if(NOT TARGET Umfeld::umfeld-lib)
     add_library(Umfeld::umfeld-lib INTERFACE IMPORTED)
     set_target_properties(Umfeld::umfeld-lib PROPERTIES
         INTERFACE_LINK_LIBRARIES PkgConfig::UMFELD
+        INTERFACE_COMPILE_DEFINITIONS "GLM_ENABLE_EXPERIMENTAL"
     )
 
     add_library(Umfeld::umfeld-lib-interface INTERFACE IMPORTED)
     set_target_properties(Umfeld::umfeld-lib-interface PROPERTIES
         INTERFACE_LINK_LIBRARIES PkgConfig::UMFELD
+        INTERFACE_COMPILE_DEFINITIONS "GLM_ENABLE_EXPERIMENTAL"
     )
 
     unset(_UMFELD_PREFIX)
@@ -1247,4 +1249,3 @@ install(FILES ${CMAKE_CURRENT_BINARY_DIR}/umfeld.pc
 ##########################################################################################################
 ### END OF SCRIPT                                                                                      ###
 ##########################################################################################################
-
