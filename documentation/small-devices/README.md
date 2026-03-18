@@ -58,7 +58,7 @@ the following OS Disk Images and SDKs are available:
 | ------------------------------------------------- | -------------------------------------- |
 | Umfeld RPI OS                                     | https://d3-is.de/umfeld-rpi            |
 | Umfeld RPI OS 32-bit                              | http://dm-hb.de/umfeld-rpi-32          |
-| Umfeld RPI OS Lite                                | http://dm-hb.de/umfeld-rpi-lite        |
+| Umfeld RPI OS Lite                                | https://d3-is.de/umfeld-rpi-lite       |
 | Umfeld RPI OS SDK                                 | http://dm-hb.de/umfeld-rpios-sdk       |
 | Umfeld ROCKNIX H700                               | https://d3-is.de/umfeld-ROCKNIX-H700   |
 | Umfeld ROCKNIX RK3326                             | https://d3-is.de/umfeld-ROCKNIX-RK3326 |
@@ -81,7 +81,7 @@ the following OS Disk Images and SDKs are available:
 | R36XX                           | RK3326 [^3] | 640×480px  | YES     | https://d3-is.de/umfeld-ROCKNIX-RK3326 [^4]  |
 | R36H                            | RK3326 [^3] | 640×480px  | NO [^5] | https://d3-is.de/umfeld-ROCKNIX-RK3326 [^4]  |
 
-[^1]: for *Raspberry Pi* devices, a [*lite*](http://dm-hb.de/umfeld-rpi-lite) version is available without a *Desktop GUI*.
+[^1]: for *Raspberry Pi* devices, a [*lite*](https://d3-is.de/umfeld-rpi-lite) version is available without a *Desktop GUI*.
 [^2]: requires modification after copying to SD Card but BEFORE first boot. see [Anbernic H700 installation guide](https://rocknix.org/configure/h700-installation/)
 [^3]: RK3326 devices also supports ArkOS ( image with pre-installed *Umfeld* available on request )
 [^4]: may require modification after copying to SD Card but BEFORE first boot. see [Game Console R35S/R36S / New displays (R36s of year 2024)](https://rocknix.org/devices/unbranded/game-console-r35s-r36s/#new-displays-r36s-of-year-2024)
