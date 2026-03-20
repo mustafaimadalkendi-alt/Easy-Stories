@@ -168,8 +168,10 @@ namespace umfeld {
     // NOTE minimal stub when font support is disabled
     class PFont {
     public:
-        explicit PFont(const std::string& filepath, int font_size, float pixelDensity = 1) {}
-        PFont(const uint8_t* data, size_t size, float pixel_size, float pixelDensity = 1) {}
+        explicit PFont(const std::string& filepath, float font_size) {}
+        PFont(const std::string& filepath, float font_size, const std::string& character_atlas) {}
+        PFont(const uint8_t* data, size_t size, float pixel_size) {}
+        PFont(const uint8_t* data, size_t size, float pixel_size, const std::string& character_atlas) {}
         virtual ~PFont() = default;
         virtual void  textSize(const float size) {}
         virtual void  textAlign(const int alignX) {}

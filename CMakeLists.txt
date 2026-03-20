@@ -44,7 +44,10 @@ function(_umfeld_setup_target _target)
     set_target_properties(${_target} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
     # pffft SIMD detection
-    if (CMAKE_SYSTEM_PROCESSOR MATCHES "arm" OR CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64")
+    if (EMSCRIPTEN)
+        message(STATUS "PROCESSOR     : Emscripten/WASM")
+        target_compile_definitions(${_target} PRIVATE PFFFT_SIMD_DISABLE)
+    elseif (CMAKE_SYSTEM_PROCESSOR MATCHES "arm" OR CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64")
         message(STATUS "PROCESSOR     : ARM/NEON")
         target_compile_definitions(${_target} PRIVATE PFFFT_SIMD_DISABLE)
     elseif (CMAKE_SYSTEM_PROCESSOR MATCHES "x86|amd64|i686")
@@ -411,7 +414,7 @@ endif ()
 if (NOT TARGET umfeld-lib)
     add_library(umfeld-lib ${UMFELD_SOURCE_FILES})
     target_compile_features(umfeld-lib PUBLIC ${UMFELD_CXX_VERSION})
-    if (NOT DISABLE_OPENGL)
+    if (NOT DISABLE_OPENGL AND NOT EMSCRIPTEN)
         target_link_libraries(umfeld-lib
                 PUBLIC umfeld-lib-interface # ← gives umfeld-lib the include/ path
                 PRIVATE glad                # ← keep glad private
@@ -420,7 +423,7 @@ if (NOT TARGET umfeld-lib)
         target_link_libraries(umfeld-lib
                 PUBLIC umfeld-lib-interface # ← gives umfeld-lib the include/ path
         )
-    endif (NOT DISABLE_OPENGL)
+    endif ()
 endif ()
 
 if (BUILD_STANDALONE)
@@ -500,21 +503,6 @@ function(define_option_macro option enable_text)
     endif ()
 endfunction()
 
-define_option_macro(DISABLE_SDL3 "DISABLING     : SDL3")
-define_option_macro(DISABLE_CURL "DISABLING     : curl")
-define_option_macro(DISABLE_GRAPHICS "DISABLING     : graphics")
-define_option_macro(DISABLE_AUDIO "DISABLING     : audio")
-define_option_macro(DISABLE_VIDEO "DISABLING     : video")
-define_option_macro(DISABLE_PDF "DISABLING     : pdf")
-define_option_macro(ENABLE_PORTAUDIO "ENABLING      : PortAudio Driver")
-define_option_macro(ENABLE_CAPTURE "ENABLING      : Capture")
-define_option_macro(ENABLE_ANGLE "ENABLING      : ANGLE")
-define_option_macro(DISABLE_NCURSES "DISABLING     : ncurses")
-define_option_macro(DISABLE_OPENGL "DISABLING     : OpenGL")
-define_option_macro(DISABLE_FONT "DISABLING     : font support with harfbuzz + freetype")
-define_option_macro(DISABLE_MIDI "DISABLING     : disable MIDI")
-define_option_macro(DISABLE_SERIAL "DISABLING     : disable Serial/UART")
-define_option_macro(DISABLE_NATIVE_FILE_DIALOGS "DISABLING     : disable tiny file dialogs")
 
 ##########################################################################################################
 ### CHECK SYSTEM TYPE                                                                                  ###
@@ -527,10 +515,29 @@ define_option_macro(DISABLE_NATIVE_FILE_DIALOGS "DISABLING     : disable tiny fi
 #     - SYSTEM_UNIX_RASPBERRY_PI ( + SYSTEM_UNIX )
 #     - SYSTEM_UNIX_ROCKNIX ( + SYSTEM_UNIX )
 # - SYSTEM_WINDOWS
+# - SYSTEM_EMSCRIPTEN
 # - SYSTEM_PSP
 # - SYSTEM_UNDEFINED
 
-if (APPLE)
+if (EMSCRIPTEN)
+    message(STATUS "SYSTEM        : Emscripten (WebAssembly)")
+    target_compile_definitions(umfeld-lib-interface INTERFACE SYSTEM_EMSCRIPTEN)
+    target_compile_definitions(umfeld-lib PUBLIC SYSTEM_EMSCRIPTEN)
+    # Force-disable features unavailable on Emscripten
+    set(DISABLE_AUDIO ON CACHE BOOL "" FORCE)
+    set(DISABLE_VIDEO ON CACHE BOOL "" FORCE)
+    set(DISABLE_PDF ON CACHE BOOL "" FORCE)
+    set(DISABLE_NCURSES ON CACHE BOOL "" FORCE)
+    set(DISABLE_CURL ON CACHE BOOL "" FORCE)
+    set(DISABLE_MIDI ON CACHE BOOL "" FORCE)
+    set(DISABLE_SERIAL ON CACHE BOOL "" FORCE)
+    set(DISABLE_NATIVE_FILE_DIALOGS ON CACHE BOOL "" FORCE)
+    set(ENABLE_PORTAUDIO OFF CACHE BOOL "" FORCE)
+    set(ENABLE_CAPTURE OFF CACHE BOOL "" FORCE)
+    set(DISABLE_FONT ON CACHE BOOL "" FORCE)
+    # Force OpenGL ES 3.0 (WebGL 2.0)
+    set(UMFELD_OPENGL_VERSION "OPENGL_ES_3_0" CACHE STRING "" FORCE)
+elseif (APPLE)
     message(STATUS "SYSTEM        : macOS")
     target_compile_definitions(umfeld-lib-interface INTERFACE SYSTEM_MACOS)
     target_compile_definitions(umfeld-lib PUBLIC SYSTEM_MACOS)
@@ -602,6 +609,29 @@ else ()
     target_compile_definitions(umfeld-lib-interface INTERFACE SYSTEM_UNDEFINED)
     target_compile_definitions(umfeld-lib PUBLIC SYSTEM_UNDEFINED)
 endif ()
+
+##########################################################################################################
+### PROPAGATE OPTION FLAGS AS COMPILE DEFINITIONS                                                      ###
+##########################################################################################################
+
+# NOTE these must come AFTER the system-type block above, because the Emscripten
+#      section force-sets many DISABLE_* variables that were not yet ON at option() time.
+
+define_option_macro(DISABLE_SDL3 "DISABLING     : SDL3")
+define_option_macro(DISABLE_CURL "DISABLING     : curl")
+define_option_macro(DISABLE_GRAPHICS "DISABLING     : graphics")
+define_option_macro(DISABLE_AUDIO "DISABLING     : audio")
+define_option_macro(DISABLE_VIDEO "DISABLING     : video")
+define_option_macro(DISABLE_PDF "DISABLING     : pdf")
+define_option_macro(ENABLE_PORTAUDIO "ENABLING      : PortAudio Driver")
+define_option_macro(ENABLE_CAPTURE "ENABLING      : Capture")
+define_option_macro(ENABLE_ANGLE "ENABLING      : ANGLE")
+define_option_macro(DISABLE_NCURSES "DISABLING     : ncurses")
+define_option_macro(DISABLE_OPENGL "DISABLING     : OpenGL")
+define_option_macro(DISABLE_FONT "DISABLING     : font support with harfbuzz + freetype")
+define_option_macro(DISABLE_MIDI "DISABLING     : disable MIDI")
+define_option_macro(DISABLE_SERIAL "DISABLING     : disable Serial/UART")
+define_option_macro(DISABLE_NATIVE_FILE_DIALOGS "DISABLING     : disable tiny file dialogs")
 
 ##########################################################################################################
 ### OPEN_GL VERSION + GLAD (vendored)                                                                  ###
@@ -678,27 +708,30 @@ if (NOT DISABLE_GRAPHICS)
             message(STATUS "OPEN_GL       : OPENGL_ES_2_0")
             message(STATUS "OPEN_GL(GLAD) : OPENGL_ES_2_0")
         endif ()
-        # add GLAD as library
-        file(GLOB GLAD_SRC "${GLAD_DIR}/../*.c")
-        add_library(glad STATIC ${GLAD_SRC})
-        if (OPENGL_3_3_CORE)
-            target_compile_definitions(glad PRIVATE OPENGL_3_3_CORE)
-        elseif (OPENGL_2_0)
-            target_compile_definitions(glad PRIVATE OPENGL_2_0)
-        elseif (OPENGL_ES_3_0)
-            target_compile_definitions(glad PRIVATE OPENGL_ES_3_0)
-        elseif (OPENGL_ES_2_0)
-            target_compile_definitions(glad PRIVATE OPENGL_ES_2_0)
-        else ()
-            message(WARNING "OPENGL_VERSION not defined. for GLAD to work it must be either OPENGL_2_0, OPENGL_ES_2_0, OPENGL_ES_3_0 or OPENGL_3_3_CORE.")
-        endif ()
-        target_include_directories(glad
-                PUBLIC
-                $<BUILD_INTERFACE:${GLAD_DIR}/include>
-                $<INSTALL_INTERFACE:include>
-        )
-        target_link_libraries(umfeld-lib PRIVATE glad)
-        target_link_libraries(umfeld-lib-interface INTERFACE glad)
+
+        # add GLAD as library (skip on Emscripten — GL functions are provided natively)
+        if (NOT EMSCRIPTEN)
+            file(GLOB GLAD_SRC "${GLAD_DIR}/../*.c")
+            add_library(glad STATIC ${GLAD_SRC})
+            if (OPENGL_3_3_CORE)
+                target_compile_definitions(glad PRIVATE OPENGL_3_3_CORE)
+            elseif (OPENGL_2_0)
+                target_compile_definitions(glad PRIVATE OPENGL_2_0)
+            elseif (OPENGL_ES_3_0)
+                target_compile_definitions(glad PRIVATE OPENGL_ES_3_0)
+            elseif (OPENGL_ES_2_0)
+                target_compile_definitions(glad PRIVATE OPENGL_ES_2_0)
+            else ()
+                message(WARNING "OPENGL_VERSION not defined. for GLAD to work it must be either OPENGL_2_0, OPENGL_ES_2_0, OPENGL_ES_3_0 or OPENGL_3_3_CORE.")
+            endif ()
+            target_include_directories(glad
+                    PUBLIC
+                    $<BUILD_INTERFACE:${GLAD_DIR}/include>
+                    $<INSTALL_INTERFACE:include>
+            )
+            target_link_libraries(umfeld-lib PRIVATE glad)
+            target_link_libraries(umfeld-lib-interface INTERFACE glad)
+        endif (NOT EMSCRIPTEN)
     endif (NOT DISABLE_OPENGL)
 endif (NOT DISABLE_GRAPHICS)
 
@@ -736,9 +769,18 @@ endif (APPLE)
 message(STATUS "START FINDING PACKAGES ...")
 
 # @REMOVE -->
-find_package(PkgConfig REQUIRED) # TODO check if this is redundant and now handled in `discover_library`
+if (NOT EMSCRIPTEN)
+    find_package(PkgConfig REQUIRED) # TODO check if this is redundant and now handled in `discover_library`
+endif ()
 # <-- @REMOVE
-if (WIN32)
+if (EMSCRIPTEN)
+    # Emscripten: SDL3 is provided via port, no system libraries needed
+    message(STATUS "    EMSCRIPTEN: using SDL3 port (-sUSE_SDL=3)")
+    target_compile_options(umfeld-lib PUBLIC -sUSE_SDL=3 -Wno-experimental)
+    target_link_options(umfeld-lib PUBLIC -sUSE_SDL=3 -Wno-experimental)
+    target_compile_options(umfeld-lib-interface INTERFACE -sUSE_SDL=3 -Wno-experimental)
+    target_link_options(umfeld-lib-interface INTERFACE -sUSE_SDL=3 -Wno-experimental)
+elseif (WIN32)
     target_link_libraries(umfeld-lib PUBLIC wsock32 ws2_32 winmm)
 elseif (APPLE)
     set(CMAKE_SUPPRESS_DEVELOPER_WARNINGS OFF)
@@ -747,7 +789,7 @@ elseif (UNIX)
     target_link_libraries(umfeld-lib PUBLIC Threads::Threads)
 endif ()
 
-if (NOT DISABLE_SDL3)
+if (NOT DISABLE_SDL3 AND NOT EMSCRIPTEN)
     discover_library(       # TODO maybe we need to handle SDL3 differently
             umfeld-lib
             SDL3            # find_package name
@@ -770,7 +812,7 @@ if (NOT DISABLE_SDL3)
     #                PRIVATE              # link scope
     #        )
     #    endif (NOT DISABLE_FONT)
-endif (NOT DISABLE_SDL3)
+endif (NOT DISABLE_SDL3 AND NOT EMSCRIPTEN)
 
 if (NOT DISABLE_CURL)
     discover_library(
@@ -841,7 +883,7 @@ if (NOT DISABLE_GRAPHICS)
         )
     endif (NOT DISABLE_FONT)
 
-    if (NOT DISABLE_OPENGL)
+    if (NOT DISABLE_OPENGL AND NOT EMSCRIPTEN)
         discover_library(
                 umfeld-lib
                 OpenGL
@@ -852,7 +894,7 @@ if (NOT DISABLE_GRAPHICS)
                 "GL/gl.h"
                 PRIVATE
         )
-    endif (NOT DISABLE_OPENGL)
+    endif (NOT DISABLE_OPENGL AND NOT EMSCRIPTEN)
 endif (NOT DISABLE_GRAPHICS)
 
 # AUDIO
@@ -1040,6 +1082,32 @@ function(add_umfeld_libs)
         )
     endif ()
 
+    # Emscripten: add WebGL2 + WASM link flags and generate HTML output
+    if (EMSCRIPTEN)
+        target_link_options(${PROJECT_NAME} PRIVATE
+                -sUSE_SDL=3
+                -sUSE_WEBGL2=1
+                -sFULL_ES3=1
+                -sWASM=1
+                -sALLOW_MEMORY_GROWTH=1
+                -sMIN_WEBGL_VERSION=2
+                -sMAX_WEBGL_VERSION=2
+                -sASYNCIFY
+        )
+        # Generate .html output
+        set_target_properties(${PROJECT_NAME} PROPERTIES SUFFIX ".html")
+        # Use local shell.html if it exists in the application source directory
+        get_target_property(_src_dir ${PROJECT_NAME} SOURCE_DIR)
+        if (EXISTS "${_src_dir}/shell.html")
+            target_link_options(${PROJECT_NAME} PRIVATE "--shell-file=${_src_dir}/shell.html")
+            message(STATUS "EMSCRIPTEN    : using custom shell.html from ${_src_dir}")
+        endif ()
+        # Embed data/ folder if it exists
+        if (EXISTS "${_src_dir}/data")
+            target_link_options(${PROJECT_NAME} PRIVATE "--preload-file=${_src_dir}/data@/data")
+        endif ()
+    endif ()
+
     _umfeld_setup_target(${PROJECT_NAME})
 endfunction()
 
@@ -1131,7 +1199,7 @@ if (NOT DISABLE_GLM)
 endif ()
 
 # 2) libs
-if (NOT DISABLE_OPENGL)
+if (NOT DISABLE_OPENGL AND NOT EMSCRIPTEN)
     set(_UMFELD_INSTALL_TARGETS umfeld-lib umfeld-lib-interface glad)
 else ()
     set(_UMFELD_INSTALL_TARGETS umfeld-lib umfeld-lib-interface)

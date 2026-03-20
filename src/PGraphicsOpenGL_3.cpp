@@ -391,19 +391,18 @@ void PGraphicsOpenGL_3::init(uint32_t* pixels, const int width, const int height
             glGetIntegerv(GL_MAX_SAMPLES, &maxSamples);
             console(format_label("Max supported MSAA samples"), maxSamples);
 
+#if !defined(OPENGL_ES_3_0) && !defined(OPENGL_ES_2_0)
             GLuint    msaaDepthBuffer;
             const int samples = std::min(msaa_samples, maxSamples); // Number of MSAA samples
             console(format_label("number of used MSAA samples"), samples);
             glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, framebuffer.texture_id); // NOTE no need to use `OGL_bind_texture()`
             UMFELD_PGRAPHICS_OPENGL_3_CHECK_ERRORS("glBindTexture");
-#if !defined(OPENGL_ES_3_0) && !defined(OPENGL_ES_2_0)
             glTexImage2DMultisample(GL_TEXTURE_2D_MULTISAMPLE,
                                     samples,
                                     internal_target_format,
                                     framebuffer.width,
                                     framebuffer.height,
                                     GL_TRUE);
-#endif
             UMFELD_PGRAPHICS_OPENGL_3_CHECK_ERRORS("glTexImage2DMultisample");
             glFramebufferTexture2D(GL_FRAMEBUFFER,
                                    GL_COLOR_ATTACHMENT0,
@@ -422,6 +421,7 @@ void PGraphicsOpenGL_3::init(uint32_t* pixels, const int width, const int height
                                       GL_DEPTH_ATTACHMENT,
                                       GL_RENDERBUFFER,
                                       msaaDepthBuffer);
+#endif // !defined(OPENGL_ES_3_0) && !defined(OPENGL_ES_2_0)
         } else {
             glBindTexture(GL_TEXTURE_2D, framebuffer.texture_id); // NOTE no need to use `OGL_bind_texture()`
             glTexImage2D(GL_TEXTURE_2D,
@@ -456,11 +456,15 @@ void PGraphicsOpenGL_3::init(uint32_t* pixels, const int width, const int height
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
+#if !defined(OPENGL_ES_3_0) && !defined(OPENGL_ES_2_0)
         if (framebuffer.msaa) {
             glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, 0); // NOTE no need to use `OGL_bind_texture()`
         } else {
             glBindTexture(GL_TEXTURE_2D, 0); // NOTE no need to use `OGL_bind_texture()`
         }
+#else
+        glBindTexture(GL_TEXTURE_2D, 0);
+#endif
         texture_id = framebuffer.texture_id; // TODO maybe get rid of one of the texture_id variables
     } else {
         GLuint _buffer_texture_id;

@@ -42,6 +42,30 @@
 #include <curl/curl.h>
 #endif
 
+#ifdef SYSTEM_EMSCRIPTEN
+#include <emscripten/emscripten.h>
+
+// Download a URL using the browser's native fetch() API via ASYNCIFY.
+// Returns 0 on success, or the HTTP status code (or -1) on failure.
+EM_ASYNC_JS(int, _em_download_url, (const char* c_url, uint8_t** out_data, int* out_size), {
+    var url = UTF8ToString(c_url);
+    try {
+        var response = await fetch(url);
+        if (!response.ok) return response.status;
+        var buffer = await response.arrayBuffer();
+        var bytes  = new Uint8Array(buffer);
+        var ptr    = _malloc(bytes.length);
+        HEAPU8.set(bytes, ptr);
+        HEAPU32[out_data >> 2] = ptr;
+        HEAP32[out_size >> 2]  = bytes.length;
+        return 0;
+    } catch (e) {
+        console.error("fetch error:", e);
+        return -1;
+    }
+});
+#endif
+
 #include <SDL3/SDL.h>
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image_write.h"
@@ -641,7 +665,19 @@ namespace umfeld {
     }
 
     std::vector<uint8_t> loadBytesFromURL(const std::string& url) {
-#ifndef DISABLE_CURL
+#ifdef SYSTEM_EMSCRIPTEN
+        uint8_t* buf  = nullptr;
+        int      size = 0;
+        int      err  = _em_download_url(url.c_str(), &buf, &size);
+        if (err == 0 && buf && size > 0) {
+            std::vector<uint8_t> data(buf, buf + size);
+            free(buf);
+            return data;
+        }
+        if (buf) free(buf);
+        warning("Fetch failed for URL: ", url, " (error code: ", err, "). If cross-origin, the server must send CORS headers (Access-Control-Allow-Origin).");
+        return {};
+#elif !defined(DISABLE_CURL)
         initialize_supported_protocols();
 
         // check if protocol is supported
@@ -711,6 +747,13 @@ namespace umfeld {
 #endif
             }
 
+#ifdef SYSTEM_EMSCRIPTEN
+            // Emscripten: http/https are supported via the Fetch API
+            if (scheme == "http" || scheme == "https") {
+                return true;
+            }
+#endif
+
             // check if scheme is supported by libcurl
             if (std::find(supported_URL_protocols.begin(), supported_URL_protocols.end(), scheme) != supported_URL_protocols.end()) {
                 return true;
@@ -763,6 +806,13 @@ namespace umfeld {
                 return loadBytesFromFile(path);
 #endif
             }
+
+#ifdef SYSTEM_EMSCRIPTEN
+            // Emscripten: http/https are fetched via the Emscripten Fetch API
+            if (scheme == "http" || scheme == "https") {
+                return loadBytesFromURL(file_path);
+            }
+#endif
 
             // check if scheme is supported by libcurl
             if (std::find(supported_URL_protocols.begin(), supported_URL_protocols.end(), scheme) != supported_URL_protocols.end()) {

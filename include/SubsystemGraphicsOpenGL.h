@@ -137,7 +137,9 @@ namespace umfeld {
 
         /* initialize GLAD */
 // TODO maybe move to subsystem
-#if defined(OPENGL_3_3_CORE) || defined(OPENGL_2_0)
+#ifdef __EMSCRIPTEN__
+        // Emscripten provides GL functions directly, no GLAD loading needed
+#elif defined(OPENGL_3_3_CORE) || defined(OPENGL_2_0)
         if (!gladLoadGL(SDL_GL_GetProcAddress)) {
             error("Failed to load OpenGL with GLAD");
             SDL_GL_DestroyContext(gl_context);

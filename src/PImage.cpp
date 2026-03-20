@@ -176,7 +176,10 @@ PImage::PImage(const uint8_t* raw_byte_data, const uint32_t length) : width(0),
     int      _height             = 0;
     int      _channels           = 0;
     uint8_t* raw_pixel_byte_data = stbi_load_from_memory(raw_byte_data, static_cast<int>(length), &_width, &_height, &_channels, 0);
-    pixels                       = convert_bytes_to_pixels(_width, _height, _channels, raw_pixel_byte_data);
+    if (_width <= 0 || _height <= 0) {
+        warning_in_function("failed to load image. dimension is not valid: width=", _width, ", height=", _height, ". should be greater than 0");
+    }
+    pixels = convert_bytes_to_pixels(_width, _height, _channels, raw_pixel_byte_data);
     PImage::init(pixels, _width, _height);
     stbi_image_free(raw_pixel_byte_data);
 }
@@ -194,6 +197,9 @@ PImage::PImage(const std::string& filepath) : width(0),
     int      _channels           = 0;
     uint8_t* raw_pixel_byte_data = stbi_load(filepath.c_str(), &_width, &_height, &_channels, 0);
     if (raw_pixel_byte_data) {
+        if (_width <= 0 || _height <= 0) {
+            warning_in_function("failed to load image. dimension is not valid: width=", _width, ", height=", _height, ". should be greater than 0");
+        }
         pixels = convert_bytes_to_pixels(_width, _height, _channels, raw_pixel_byte_data);
         PImage::init(pixels, _width, _height);
     } else {
