@@ -270,7 +270,18 @@ namespace umfeld {
     }
 
     template<typename T>
-    T map(T value, T start0, T stop0, T start1, T stop1);
+    T map(const T value,
+          const T start0,
+          const T stop0,
+          const T start1,
+          const T stop1) {
+        const T a = value - start0;
+        const T b = stop0 - start0;
+        const T c = stop1 - start1;
+        const T d = a / b;
+        const T e = d * c;
+        return e + start1;
+    }
 
     inline float map(const float value, const float start0, const float stop0, const float start1, const float stop1) {
         return map<float>(value, start0, stop0, start1, stop1);
