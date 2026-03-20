@@ -509,6 +509,9 @@ void PGraphics::scale(const float x, const float y, const float z) {
 
 void PGraphics::strokeWeight(const float weight) {
     current_stroke_state.stroke_weight = weight;
+    if (stroke_weight_also_sets_point_size) {
+        pointSize(weight);
+    }
 }
 
 /**

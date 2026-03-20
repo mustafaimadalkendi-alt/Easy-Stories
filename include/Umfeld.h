@@ -55,6 +55,7 @@ namespace umfeld {
     inline int  save_image_jpeg_quality                  = 100;
     inline int  save_frame_png_compression               = 8; // 0 = fastest/largest … 9 = slowest/smallest
     inline bool interpret_textured_shapes_as_transparent = true;
+    inline bool stroke_weight_also_sets_point_size       = true;
 
     /* --- libraries + events --- */
     inline bool enable_libraries     = true;
