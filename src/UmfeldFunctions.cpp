@@ -93,7 +93,7 @@ namespace umfeld {
     }
 
     template<typename T>
-    T mapT(const T value,
+    T map(const T value,
            const T start0,
            const T stop0,
            const T start1,
@@ -104,10 +104,6 @@ namespace umfeld {
         const T d = a / b;
         const T e = d * c;
         return e + start1;
-    }
-
-    float map(const float value, const float start0, const float stop0, const float start1, const float stop1) {
-        return mapT<float>(value, start0, stop0, start1, stop1);
     }
 
     std::vector<std::string> match(const std::string& text, const std::regex& regexp) {

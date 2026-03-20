@@ -42,6 +42,8 @@ namespace umfeld {
 
     // ### Conversion
 
+    // NOTE templated functions with more than one parameter are also provided as float function.
+
     inline std::string binary(const int value) {
         return std::bitset<32>(value).to_string(); // 32-bit representation
     }
@@ -222,9 +224,17 @@ namespace umfeld {
         return std::clamp(value, minVal, maxVal);
     }
 
+    inline float constrain(const float value, const float minVal, const float maxVal) {
+        return std::clamp(value, minVal, maxVal);
+    }
+
     template<typename T>
     T lerp(T start, T stop, float amt) {
         return start + amt * (stop - start);
+    }
+
+    inline float lerp(const float start, const float stop, const float amt) {
+        return lerp<float>(start, stop, amt);
     }
 
     template<typename T, typename... Args>
@@ -232,14 +242,26 @@ namespace umfeld {
         return std::max({first, args...});
     }
 
+    inline float max(const float first, const float second) {
+        return std::max(first, second);
+    }
+
     template<typename T, typename... Args>
     T min(T first, Args... args) {
         return std::min({first, args...});
     }
 
+    inline float min(const float first, const float second) {
+        return std::min(first, second);
+    }
+
     template<typename T>
-    float norm(T value, T start, T stop) {
+    T norm(T value, T start, T stop) {
         return (stop != start) ? static_cast<float>(value - start) / (stop - start) : 0.0f;
+    }
+
+    inline float norm(const float value, const float start, const float stop) {
+        return norm<float>(value, start, stop);
     }
 
     template<typename T>
@@ -248,14 +270,21 @@ namespace umfeld {
     }
 
     template<typename T>
-    T     mapT(T value, T start0, T stop0, T start1, T stop1);
-    float map(float value, float start0, float stop0, float start1, float stop1);
+    T map(T value, T start0, T stop0, T start1, T stop1);
+
+    inline float map(const float value, const float start0, const float stop0, const float start1, const float stop1) {
+        return map<float>(value, start0, stop0, start1, stop1);
+    }
 
     template<typename T>
     T dist(T x1, T y1, T x2, T y2) {
         T dx = x2 - x1;
         T dy = y2 - y1;
         return std::sqrt(dx * dx + dy * dy);
+    }
+
+    inline float dist(const float x1, const float y1, const float x2, const float y2) {
+        return dist<float>(x1, y1, x2, y2);
     }
 
     template<typename T>
@@ -266,14 +295,26 @@ namespace umfeld {
         return std::sqrt(dx * dx + dy * dy + dz * dz);
     }
 
+    inline float dist(const float x1, const float y1, const float z1, const float x2, const float y2, const float z2) {
+        return dist<float>(x1, y1, z1, x2, y2, z2);
+    }
+
     template<typename T>
     T mag(T a, T b) {
         return std::sqrt(a * a + b * b);
     }
 
+    inline float mag(const float a, const float b) {
+        return mag<float>(a, b);
+    }
+
     template<typename T>
     T mag(T a, T b, T c) {
         return std::sqrt(a * a + b * b + c * c);
+    }
+
+    inline float mag(const float a, const float b, const float c) {
+        return mag<float>(a, b, c);
     }
 
     // ### Trigonometry

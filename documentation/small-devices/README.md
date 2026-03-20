@@ -57,7 +57,6 @@ the following OS Disk Images and SDKs are available:
 | IMAGE                                             | SHORT LINK                             |
 | ------------------------------------------------- | -------------------------------------- |
 | Umfeld RPI OS                                     | https://d3-is.de/umfeld-rpi            |
-| Umfeld RPI OS 32-bit                              | http://dm-hb.de/umfeld-rpi-32          |
 | Umfeld RPI OS Lite                                | https://d3-is.de/umfeld-rpi-lite       |
 | Umfeld RPI OS SDK                                 | http://dm-hb.de/umfeld-rpios-sdk       |
 | Umfeld ROCKNIX H700                               | https://d3-is.de/umfeld-ROCKNIX-H700   |
