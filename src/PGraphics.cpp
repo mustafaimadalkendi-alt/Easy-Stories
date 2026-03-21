@@ -100,7 +100,7 @@ void PGraphics::resetShader() {
 }
 
 void PGraphics::flush() {
-    if (shape_renderer) {
+    if (shape_renderer != nullptr) {
         shape_renderer->flush(view_matrix, projection_matrix);
     }
 }

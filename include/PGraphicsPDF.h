@@ -29,63 +29,27 @@
 #include <algorithm>
 
 #include "PGraphics.h"
-#include "UShapeRenderer.h"
+#include "UShapeRendererPDF.h"
 #include "Vertex.h"
 #include "PFont.h"
+#include "Geometry.h"
 
 namespace umfeld {
 
-    class UShapeRendererPDF final : public UShapeRenderer {
-        std::vector<UShape> shapes;
-
-    public:
-        void init(PGraphics* g, const std::vector<PShader*>& shader_programs) override {
-            this->graphics = g;
-        }
-
-        void submit_shape(UShape& shape) override {
-            shapes.push_back(std::move(shape));
-        }
-
-        void flush(const glm::mat4& view_matrix, const glm::mat4& projection_matrix) override {
-            if (graphics == nullptr) {
-                return;
-            }
-
-            for (auto& shape: shapes) {
-                if (shape.filled) {
-                    UShape fill_shape = shape;
-                    graphics->convert_fill_shape_to_triangles(fill_shape);
-                    graphics->emit_shape_fill_triangles(fill_shape);
-                }
-
-                if (shape.stroke.stroke_weight > 0) {
-                    std::vector<UShape> stroke_shapes;
-                    graphics->convert_stroke_shape_to_line_strip(shape, stroke_shapes);
-                    for (auto& s: stroke_shapes) {
-                        graphics->emit_shape_stroke_line_strip(s);
-                    }
-                }
-            }
-            shapes.clear();
-        }
-
-        void set_shader_program(PShader* shader, ShaderProgramType shader_role) override {}
-    };
-
     class PGraphicsPDF final : public PGraphics {
         cairo_surface_t*   surface{nullptr};
-        cairo_t*           cr{nullptr};
+        cairo_t*           cairo_reference{nullptr};
         std::string        filename;
         bool               is_drawing{false};
         UShapeRendererPDF* pdf_renderer{nullptr};
 
     public:
-        explicit PGraphicsPDF(const std::string& filename) : PGraphics(true),
+        explicit PGraphicsPDF(const std::string& filename) : PGraphics(false),
                                                              filename(filename) {
             pdf_renderer = new UShapeRendererPDF();
             pdf_renderer->init(this, {});
             this->shape_renderer = pdf_renderer;
+            render_mode          = RENDER_MODE_IMMEDIATELY;
         }
 
         ~PGraphicsPDF() override {
@@ -108,18 +72,12 @@ namespace umfeld {
                 return;
             }
             cleanup_cairo();
-            surface    = cairo_pdf_surface_create(filename.c_str(), width, height);
-            cr         = cairo_create(surface);
-            is_drawing = true;
+            surface         = cairo_pdf_surface_create(filename.c_str(), width, height);
+            cairo_reference = cairo_create(surface);
+            is_drawing      = true;
 
-            // Initialize matrices for proper rendering
+            // initialize matrices for proper rendering
             reset_mvp_matrices();
-        }
-
-        void flush() override {
-            if (shape_renderer != nullptr) {
-                shape_renderer->flush(view_matrix, projection_matrix);
-            }
         }
 
         void endDraw() override {
@@ -128,24 +86,24 @@ namespace umfeld {
                 return;
             }
             flush();
-            cairo_show_page(cr);
+            cairo_show_page(cairo_reference);
             is_drawing = false;
             cleanup_cairo();
             console("PDF saved: ", filename);
         }
 
         void background_f(const float r, const float g, const float b, const float a = 1.0f) override {
-            if (!is_drawing || cr == nullptr) {
+            if (!is_drawing || cairo_reference == nullptr) {
                 return;
             }
-            cairo_save(cr);
-            cairo_set_source_rgba(cr, r, g, b, a);
-            cairo_paint(cr);
-            cairo_restore(cr);
+            cairo_save(cairo_reference);
+            cairo_set_source_rgba(cairo_reference, r, g, b, a);
+            cairo_paint(cairo_reference);
+            cairo_restore(cairo_reference);
         }
 
         void emit_shape_fill_triangles(const UShape& shape) override {
-            if (!is_drawing || cr == nullptr) {
+            if (!is_drawing || cairo_reference == nullptr) {
                 return;
             }
 
@@ -167,22 +125,22 @@ namespace umfeld {
                 const glm::vec2 p2 = project_to_screen(p2_world);
 
                 if (has_custom_colors) {
-                    cairo_set_source_rgba(cr, v0.color.r, v0.color.g, v0.color.b, v0.color.a);
+                    cairo_set_source_rgba(cairo_reference, v0.color.r, v0.color.g, v0.color.b, v0.color.a);
                 } else {
-                    cairo_set_source_rgba(cr, color_fill.r, color_fill.g, color_fill.b, color_fill.a);
+                    cairo_set_source_rgba(cairo_reference, color_fill.r, color_fill.g, color_fill.b, color_fill.a);
                 }
 
-                cairo_new_path(cr);
-                cairo_move_to(cr, p0.x, p0.y);
-                cairo_line_to(cr, p1.x, p1.y);
-                cairo_line_to(cr, p2.x, p2.y);
-                cairo_close_path(cr);
-                cairo_fill(cr);
+                cairo_new_path(cairo_reference);
+                cairo_move_to(cairo_reference, p0.x, p0.y);
+                cairo_line_to(cairo_reference, p1.x, p1.y);
+                cairo_line_to(cairo_reference, p2.x, p2.y);
+                cairo_close_path(cairo_reference);
+                cairo_fill(cairo_reference);
             }
         }
 
         void emit_shape_stroke_line_strip(const UShape& shape) override {
-            if (!is_drawing || cr == nullptr) {
+            if (!is_drawing || cairo_reference == nullptr) {
                 return;
             }
 
@@ -191,34 +149,34 @@ namespace umfeld {
                 return;
             }
 
-            cairo_set_line_width(cr, shape.stroke.stroke_weight);
-            cairo_set_line_cap(cr, get_cairo_line_cap());
-            cairo_set_line_join(cr, get_cairo_line_join());
+            cairo_set_line_width(cairo_reference, shape.stroke.stroke_weight);
+            cairo_set_line_cap(cairo_reference, get_cairo_line_cap());
+            cairo_set_line_join(cairo_reference, get_cairo_line_join());
 
-            cairo_new_path(cr);
+            cairo_new_path(cairo_reference);
             for (size_t i = 0; i < vertices.size(); ++i) {
                 const Vertex&   v         = vertices[i];
                 glm::vec4       pos_world = shape.model_matrix * v.position;
                 const glm::vec2 pos       = project_to_screen(pos_world);
                 if (i == 0) {
-                    cairo_move_to(cr, pos.x, pos.y);
+                    cairo_move_to(cairo_reference, pos.x, pos.y);
                 } else {
-                    cairo_line_to(cr, pos.x, pos.y);
+                    cairo_line_to(cairo_reference, pos.x, pos.y);
                 }
             }
 
             if (shape.closed) {
-                cairo_close_path(cr);
+                cairo_close_path(cairo_reference);
             }
 
             // For now, we use the color of the first vertex or global stroke color
             // Cairo doesn't support per-vertex colors on a single stroke path easily
-            cairo_set_source_rgba(cr, vertices[0].color.r, vertices[0].color.g, vertices[0].color.b, vertices[0].color.a);
-            cairo_stroke(cr);
+            cairo_set_source_rgba(cairo_reference, vertices[0].color.r, vertices[0].color.g, vertices[0].color.b, vertices[0].color.a);
+            cairo_stroke(cairo_reference);
         }
 
         void emit_shape_stroke_points(const UShape& shape, float point_size) override {
-            if (!is_drawing || cr == nullptr) {
+            if (!is_drawing || cairo_reference == nullptr) {
                 return;
             }
 
@@ -227,9 +185,9 @@ namespace umfeld {
             for (const auto& vertex: vertices) {
                 glm::vec4       pos_world = shape.model_matrix * vertex.position;
                 const glm::vec2 pos       = project_to_screen(pos_world);
-                cairo_set_source_rgba(cr, vertex.color.r, vertex.color.g, vertex.color.b, vertex.color.a);
-                cairo_arc(cr, pos.x, pos.y, point_size * 0.5f, 0, 2 * M_PI);
-                cairo_fill(cr);
+                cairo_set_source_rgba(cairo_reference, vertex.color.r, vertex.color.g, vertex.color.b, vertex.color.a);
+                cairo_arc(cairo_reference, pos.x, pos.y, point_size * 0.5f, 0, 2 * M_PI);
+                cairo_fill(cairo_reference);
             }
         }
 
@@ -251,7 +209,7 @@ namespace umfeld {
                 error_in_function("called outside of beginDraw()/endDraw() block");
                 return;
             }
-            if (cr == nullptr) {
+            if (cairo_reference == nullptr) {
                 error_in_function("cairo context not initialized");
                 return;
             }
@@ -260,11 +218,25 @@ namespace umfeld {
                 return;
             }
 
+
             std::vector<std::vector<glm::vec2>> outlines;
             current_font->outline(value, outlines);
             if (outlines.empty()) {
                 return;
             }
+
+            // NOTE using cairo rendering to preserve counters and holes in glyphs.
+
+            // pushMatrix();
+            // translate(x,y,z);
+            // for (const auto& outline: outlines) {
+            //     beginShape(POLYGON);
+            //     for (const auto& v: outline) {
+            //         vertex(v.x, v.y);
+            //     }
+            //     endShape();
+            // }
+            // popMatrix();
 
             // compute bounding box of outlines
             float minx = std::numeric_limits<float>::infinity();
@@ -298,12 +270,12 @@ namespace umfeld {
                 default: y_offset = 0.0f; break;
             }
 
-            // Build a model matrix: start with current model_matrix then translate by (x,y,z)
+            // build a model matrix: start with current model_matrix then translate by (x,y,z)
             glm::mat4 text_model = model_matrix;
             text_model           = glm::translate(text_model, glm::vec3(x + x_offset, y + y_offset, z));
 
-            // Build a single Cairo path containing all contours so we can use EVEN_ODD fill rule
-            cairo_new_path(cr);
+            // build a single Cairo path containing all contours so we can use EVEN_ODD fill rule
+            cairo_new_path(cairo_reference);
             for (const auto& contour: outlines) {
                 if (contour.empty()) {
                     continue;
@@ -313,51 +285,51 @@ namespace umfeld {
                     glm::vec4 world  = text_model * glm::vec4(p.x, p.y, 0.0f, 1.0f);
                     glm::vec2 screen = project_to_screen(world);
                     if (first) {
-                        cairo_move_to(cr, screen.x, screen.y);
+                        cairo_move_to(cairo_reference, screen.x, screen.y);
                         first = false;
                     } else {
-                        cairo_line_to(cr, screen.x, screen.y);
+                        cairo_line_to(cairo_reference, screen.x, screen.y);
                     }
                 }
-                cairo_close_path(cr);
+                cairo_close_path(cairo_reference);
             }
 
-            // Use even-odd rule so inner contours (holes) are subtracted
-            cairo_set_fill_rule(cr, CAIRO_FILL_RULE_EVEN_ODD);
+            // use even-odd rule so inner contours (holes) are subtracted
+            cairo_set_fill_rule(cairo_reference, CAIRO_FILL_RULE_EVEN_ODD);
 
-            // determinefill and stroke
+            // determine fill and stroke
             const bool do_fill   = color_fill.active && color_fill.a > 0.0f;
             const bool do_stroke = current_stroke_state.stroke_weight > 0.0f &&
                                    color_stroke.active &&
                                    color_stroke.a > 0.0f;
 
-            // If both fill and stroke are requested, use fill_preserve so we can stroke the same path.
+            // if both fill and stroke are requested, use fill_preserve so we can stroke the same path.
             if (do_fill && do_stroke) {
-                cairo_set_source_rgba(cr, color_fill.r, color_fill.g, color_fill.b, color_fill.a);
-                cairo_fill_preserve(cr);
+                cairo_set_source_rgba(cairo_reference, color_fill.r, color_fill.g, color_fill.b, color_fill.a);
+                cairo_fill_preserve(cairo_reference);
 
-                cairo_set_line_width(cr, current_stroke_state.stroke_weight);
-                cairo_set_line_cap(cr, get_cairo_line_cap());
-                cairo_set_line_join(cr, get_cairo_line_join());
-                cairo_set_source_rgba(cr, color_stroke.r, color_stroke.g, color_stroke.b, color_stroke.a);
-                cairo_stroke(cr);
+                cairo_set_line_width(cairo_reference, current_stroke_state.stroke_weight);
+                cairo_set_line_cap(cairo_reference, get_cairo_line_cap());
+                cairo_set_line_join(cairo_reference, get_cairo_line_join());
+                cairo_set_source_rgba(cairo_reference, color_stroke.r, color_stroke.g, color_stroke.b, color_stroke.a);
+                cairo_stroke(cairo_reference);
             } else if (do_fill) {
-                cairo_set_source_rgba(cr, color_fill.r, color_fill.g, color_fill.b, color_fill.a);
-                cairo_fill(cr);
+                cairo_set_source_rgba(cairo_reference, color_fill.r, color_fill.g, color_fill.b, color_fill.a);
+                cairo_fill(cairo_reference);
             } else if (do_stroke) {
-                cairo_set_line_width(cr, current_stroke_state.stroke_weight);
-                cairo_set_line_cap(cr, get_cairo_line_cap());
-                cairo_set_line_join(cr, get_cairo_line_join());
-                cairo_set_source_rgba(cr, color_stroke.r, color_stroke.g, color_stroke.b, color_stroke.a);
-                cairo_stroke(cr);
+                cairo_set_line_width(cairo_reference, current_stroke_state.stroke_weight);
+                cairo_set_line_cap(cairo_reference, get_cairo_line_cap());
+                cairo_set_line_join(cairo_reference, get_cairo_line_join());
+                cairo_set_source_rgba(cairo_reference, color_stroke.r, color_stroke.g, color_stroke.b, color_stroke.a);
+                cairo_stroke(cairo_reference);
             }
         }
 
     private:
         void cleanup_cairo() {
-            if (cr != nullptr) {
-                cairo_destroy(cr);
-                cr = nullptr;
+            if (cairo_reference != nullptr) {
+                cairo_destroy(cairo_reference);
+                cairo_reference = nullptr;
             }
             if (surface != nullptr) {
                 cairo_surface_destroy(surface);
