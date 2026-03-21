@@ -61,9 +61,8 @@ namespace umfeld {
         }
 
         void init(uint32_t* pixels, const int width, const int height) override {
-            this->width  = static_cast<int>(width);
-            this->height = static_cast<int>(height);
-            console("PGraphicsPDF initialized with size: ", width, "x", height, " filename: ", filename);
+            this->width  = static_cast<float>(width);
+            this->height = static_cast<float>(height);
         }
 
         void beginDraw() override {
@@ -107,8 +106,7 @@ namespace umfeld {
                 return;
             }
 
-            const auto& vertices          = shape.vertices;
-            const bool  has_custom_colors = true; // All vertices have colors in Umfeld
+            const auto& vertices = shape.vertices;
 
             for (size_t i = 0; i + 2 < vertices.size(); i += 3) {
                 const Vertex& v0 = vertices[i];
@@ -124,11 +122,7 @@ namespace umfeld {
                 const glm::vec2 p1 = project_to_screen(p1_world);
                 const glm::vec2 p2 = project_to_screen(p2_world);
 
-                if (has_custom_colors) {
-                    cairo_set_source_rgba(cairo_reference, v0.color.r, v0.color.g, v0.color.b, v0.color.a);
-                } else {
-                    cairo_set_source_rgba(cairo_reference, color_fill.r, color_fill.g, color_fill.b, color_fill.a);
-                }
+                cairo_set_source_rgba(cairo_reference, v0.color.r, v0.color.g, v0.color.b, v0.color.a);
 
                 cairo_new_path(cairo_reference);
                 cairo_move_to(cairo_reference, p0.x, p0.y);
@@ -199,25 +193,70 @@ namespace umfeld {
         }
 
         void restore_mvp_matrices() override {
-            // Not needed for PDF renderer
+            // not needed for PDF renderer
         }
 
-        // Override text rendering to use PFont outlines and draw vector shapes into the PDF
-        void text(const char* value, const float x, const float y, const float z = 0.0f) override {
-            console_in_function("Drawing text: ", value, " at (", x, ", ", y, ", ", z, ") ... ");
-            if (!is_drawing) {
-                error_in_function("called outside of beginDraw()/endDraw() block");
-                return;
-            }
-            if (cairo_reference == nullptr) {
-                error_in_function("cairo context not initialized");
-                return;
-            }
-            if (current_font == nullptr) {
-                error_in_function("current_font not initialized");
+        void image(PImage* img, float x, float y, float w, float h) override {
+            if (!is_drawing ||
+                cairo_reference == nullptr ||
+                img == nullptr ||
+                img->pixels == nullptr) {
                 return;
             }
 
+            const int iw = static_cast<int>(img->width);
+            const int ih = static_cast<int>(img->height);
+            if (w < 0) {
+                w = static_cast<float>(iw);
+            }
+            if (h < 0) {
+                h = static_cast<float>(ih);
+            }
+
+            // convert ABGR (Umfeld/Processing) to ARGB (Cairo)
+            const auto*           src = reinterpret_cast<const uint32_t*>(img->pixels);
+            std::vector<uint32_t> argb(iw * ih);
+            for (int i = 0; i < iw * ih; ++i) {
+                const uint32_t abgr = src[i];
+                const uint8_t  a    = (abgr >> 24) & 0xFF;
+                const uint8_t  b    = (abgr >> 16) & 0xFF;
+                const uint8_t  g    = (abgr >> 8) & 0xFF;
+                const uint8_t  r    = abgr & 0xFF;
+                argb[i]             = (a << 24) | (r << 16) | (g << 8) | b;
+            }
+
+            cairo_surface_t* img_surface = cairo_image_surface_create_for_data(
+                reinterpret_cast<unsigned char*>(argb.data()),
+                CAIRO_FORMAT_ARGB32,
+                iw, ih, iw * 4);
+
+            if (rect_mode == CENTER) {
+                x -= w * 0.5f;
+                y -= h * 0.5f;
+            } else if (rect_mode == CORNERS) {
+                w = w - x;
+                h = h - y;
+            }
+
+            cairo_save(cairo_reference);
+            cairo_translate(cairo_reference, x, y);
+            cairo_scale(cairo_reference, w / static_cast<float>(iw), h / static_cast<float>(ih));
+            cairo_set_source_surface(cairo_reference, img_surface, 0, 0);
+            cairo_paint(cairo_reference);
+            cairo_restore(cairo_reference);
+
+            cairo_surface_destroy(img_surface);
+        }
+
+
+        // override text rendering to use PFont outlines and draw vector shapes into the PDF
+        void text(const char* value, const float x, const float y, const float z = 0.0f) override {
+            if (!is_drawing ||
+                cairo_reference == nullptr ||
+                current_font == nullptr ||
+                current_font->pixels == nullptr) {
+                return;
+            }
 
             std::vector<std::vector<glm::vec2>> outlines;
             current_font->outline(value, outlines);
@@ -282,8 +321,8 @@ namespace umfeld {
                 }
                 bool first = true;
                 for (const auto& p: contour) {
-                    glm::vec4 world  = text_model * glm::vec4(p.x, p.y, 0.0f, 1.0f);
-                    glm::vec2 screen = project_to_screen(world);
+                    glm::vec4       world  = text_model * glm::vec4(p.x, p.y, 0.0f, 1.0f);
+                    const glm::vec2 screen = project_to_screen(world);
                     if (first) {
                         cairo_move_to(cairo_reference, screen.x, screen.y);
                         first = false;

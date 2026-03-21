@@ -271,7 +271,7 @@ namespace umfeld {
     inline Renderer RENDERER_OPEN_GL = RENDERER_OPENGL_ES_2_0; // default OpenGL renderer
 #endif
     enum Exporter {
-        OBJ,
+        OBJ_EXPORTER,
         PDF_EXPORTER
     };
     enum WindingOrder {
