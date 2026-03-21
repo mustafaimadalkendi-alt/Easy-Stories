@@ -78,6 +78,7 @@ EM_ASYNC_JS(int, _em_download_url, (const char* c_url, uint8_t** out_data, int* 
 #include "PGraphicsOpenGL_3.h"
 #ifndef DISABLE_PDF
 #include "PGraphicsPDF.h"
+#include "PGraphicsOBJ.h"
 #endif
 
 namespace umfeld {
@@ -506,6 +507,11 @@ namespace umfeld {
             return nullptr;
         }
 
+        if (renderer == OBJ) {
+            error("OBJ renderer requires a filename. Use createGraphics(width, height, OBJ, filename)");
+            return nullptr;
+        }
+
         const auto graphics = subsystem_graphics->create_native_graphics(true);
         graphics->init(nullptr, width, height);
         return graphics;
@@ -539,7 +545,12 @@ namespace umfeld {
             return graphics;
         }
 #endif
-        warning("createGraphics with filename only supports PDF renderer");
+        if (renderer == OBJ) {
+            const auto graphics = new PGraphicsOBJ(filename);
+            graphics->init(nullptr, width, height);
+            return graphics;
+        }
+        warning("createGraphics with filename only supports PDF and OBJ renderers");
         return createGraphics(width, height, renderer);
     }
 

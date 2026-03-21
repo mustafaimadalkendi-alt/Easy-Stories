@@ -35,7 +35,7 @@
 namespace umfeld {
     extern PGraphics* g;
 
-    static int                 recording_exporter = OBJ_EXPORTER;
+    static int                 recording_exporter = OBJ;
     static std::string         recording_filename = "output.obj";
     static std::vector<Vertex> recorded_triangles;
     static std::vector<Vertex> recorded_lines;
@@ -186,7 +186,7 @@ namespace umfeld {
                 p.position = glm::vec4(projectToPDF(p.position, mvp, graphics.width, graphics.height), 0.0f, 1.0f);
             }
         }
-        if (recording_exporter == OBJ_EXPORTER) {
+        if (recording_exporter == OBJ) {
             const glm::mat4 modelview = shape.model_matrix;
             for (auto& p: transformed_triangles) {
                 p.position = glm::vec4(modelview * p.position);
@@ -203,7 +203,7 @@ namespace umfeld {
                 p.position = glm::vec4(projectToPDF(p.position, mvp, graphics.width, graphics.height), 0.0f, 1.0f);
             }
         }
-        if (recording_exporter == OBJ_EXPORTER) {
+        if (recording_exporter == OBJ) {
             const glm::mat4 modelview = shape.model_matrix;
             for (auto& p: transformed_lines) {
                 p.position = glm::vec4(modelview * p.position);
@@ -263,7 +263,7 @@ namespace umfeld {
 #else
             error("PDF export is disabled. Please enable it in the build settings.");
 #endif // DISABLE_PDF
-        } else if (recording_exporter == OBJ_EXPORTER) {
+        } else if (recording_exporter == OBJ) {
             saveOBJ(recorded_triangles, recorded_lines, recording_filename);
         } else {
             error("Unknown exporter type: ", recording_exporter);
