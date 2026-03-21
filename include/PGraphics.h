@@ -345,6 +345,7 @@ namespace umfeld {
         static std::vector<Vertex> triangulate_good(const std::vector<Vertex>& vertices);
         void                       convert_fill_shape_to_triangles(UShape& s) const;
         static void                convert_stroke_shape_to_line_strip(UShape& s, std::vector<UShape>& shapes);
+        glm::vec2                  project_to_screen(const glm::vec4& point_world) const;
 
     protected:
         // const float                      DEFAULT_FOV            = 2.0f * atan(0.5f); // = 53.1301f; // P5 :: tan(PI*30.0 / 180.0);

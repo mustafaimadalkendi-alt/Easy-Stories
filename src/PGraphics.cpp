@@ -1307,7 +1307,7 @@ std::vector<Vertex> PGraphics::triangulate_faster(const std::vector<Vertex>& ver
 Clipper2Lib::PathD convertToClipperPath(const std::vector<Vertex>& vertices) {
     Clipper2Lib::PathD path;
     for (const auto& v: vertices) {
-        path.push_back({v.position.x, v.position.y});
+        path.emplace_back(v.position.x, v.position.y);
     }
     return path;
 }
@@ -1316,7 +1316,7 @@ std::vector<TPPLPoly> convertToPolyPartition(const Clipper2Lib::PathsD& paths) {
     std::vector<TPPLPoly> polys;
     for (const auto& path: paths) {
         TPPLPoly poly;
-        poly.Init(path.size());
+        poly.Init(static_cast<long>(path.size()));
         for (size_t i = 0; i < path.size(); ++i) {
             poly[i].x = path[i].x;
             poly[i].y = path[i].y;
@@ -1916,4 +1916,16 @@ void PGraphics::interpret_color_mode(glm::vec4& color, const float v1, const flo
         color.a       = map(alpha, 0.0, color_mode_state.range.a, 0.0, 1.0); // a
         hsb_to_rgb_f(h, s, v, color.r, color.g, color.b);
     }
+}
+
+glm::vec2 PGraphics::project_to_screen(const glm::vec4& point_world) const {
+    // apply view and projection matrices
+    const glm::vec4 point_clip = projection_matrix * view_matrix * point_world;
+
+    // perform perspective divide (for both ortho and perspective)
+    const glm::vec3 ndc = glm::vec3(point_clip) / point_clip.w;
+
+    // transform from NDC [-1,1] to screen space [0, width/height]
+    return glm::vec2((ndc.x + 1.0f) * 0.5f * width,
+                     (1.0f - ndc.y) * 0.5f * height);
 }

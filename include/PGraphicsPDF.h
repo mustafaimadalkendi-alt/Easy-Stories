@@ -75,8 +75,7 @@ namespace umfeld {
             cairo_reference = cairo_create(surface);
             is_drawing      = true;
 
-            // initialize matrices for proper rendering
-            reset_mvp_matrices();
+            PGraphics::beginDraw();
         }
 
         void endDraw() override {
@@ -88,7 +87,8 @@ namespace umfeld {
             cairo_show_page(cairo_reference);
             is_drawing = false;
             cleanup_cairo();
-            console("PDF saved: ", filename);
+
+            PGraphics::endDraw();
         }
 
         void background_f(const float r, const float g, const float b, const float a = 1.0f) override {
@@ -185,17 +185,6 @@ namespace umfeld {
             }
         }
 
-        void reset_mvp_matrices() override {
-            // Set up orthographic projection for 2D
-            projection_matrix = glm::ortho(0.0f, width, height, 0.0f, -depth_range, depth_range);
-            view_matrix       = glm::mat4(1.0f);
-            model_matrix      = glm::mat4(1.0f);
-        }
-
-        void restore_mvp_matrices() override {
-            // not needed for PDF renderer
-        }
-
         void image(PImage* img, float x, float y, float w, float h) override {
             if (!is_drawing ||
                 cairo_reference == nullptr ||
@@ -249,7 +238,6 @@ namespace umfeld {
         }
 
 
-        // override text rendering to use PFont outlines and draw vector shapes into the PDF
         void text(const char* value, const float x, const float y, const float z = 0.0f) override {
             if (!is_drawing ||
                 cairo_reference == nullptr ||
@@ -374,18 +362,6 @@ namespace umfeld {
                 cairo_surface_destroy(surface);
                 surface = nullptr;
             }
-        }
-
-        glm::vec2 project_to_screen(const glm::vec4& point_world) const {
-            // Apply view and projection matrices
-            const glm::vec4 point_clip = projection_matrix * view_matrix * point_world;
-
-            // Perform perspective divide (for both ortho and perspective)
-            const glm::vec3 ndc = glm::vec3(point_clip) / point_clip.w;
-
-            // Transform from NDC [-1,1] to screen space [0, width/height]
-            return glm::vec2((ndc.x + 1.0f) * 0.5f * width,
-                             (1.0f - ndc.y) * 0.5f * height);
         }
 
         cairo_line_cap_t get_cairo_line_cap() const {
