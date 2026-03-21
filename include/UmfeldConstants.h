@@ -250,6 +250,7 @@ namespace umfeld {
         OPENGL           = RENDERER_DEFAULT, // default renderer ... @deprecated in processing
         P3D              = 0xB0,             // default renderer + 3D profile
         P2D,                                 // default renderer + 2D profile
+        PDF,                                 // PDF vector export renderer (via Cairo)
         RENDERER_OPENGL_3_3_CORE,            // core profile
         RENDERER_OPENGL_2_0,                 // fixed-function pipeline
         RENDERER_OPENGL_ES_3_0,              // iOS + Android + RPI4b+5
@@ -271,7 +272,7 @@ namespace umfeld {
 #endif
     enum Exporter {
         OBJ,
-        PDF
+        PDF_EXPORTER
     };
     enum WindingOrder {
         CW, // Clockwise

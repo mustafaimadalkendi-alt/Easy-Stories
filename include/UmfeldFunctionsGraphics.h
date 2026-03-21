@@ -168,7 +168,6 @@ namespace umfeld {
     void     strokeCap(int cap);
     void     vertex(float x, float y, float z = 0.0);
     void     vertex(float x, float y, float z, float u, float v);
-    PFont*   loadFont(const std::string& file, float size);
     void     textFont(PFont* font);
     void     textSize(float size);
     void     text(const std::string& text, float x, float y, float z = 0.0f);
@@ -219,6 +218,7 @@ namespace umfeld {
     void     printProjection();
     void     lights();
     void     noLights();
+    int      displayDensity();
 
     /* --- additional --- */
 
@@ -234,7 +234,7 @@ namespace umfeld {
     void          draw_umfeld(int x, int y, int pixel_size);
 
     template<typename T>
-    typename std::enable_if<std::is_arithmetic<T>::value || std::is_same<T, char>::value, void>::type
+    std::enable_if_t<std::is_arithmetic_v<T> || std::is_same_v<T, char>, void>
     text(const T& value, const float x, const float y, const float z = 0.0f) {
         std::ostringstream oss;
         oss << value;

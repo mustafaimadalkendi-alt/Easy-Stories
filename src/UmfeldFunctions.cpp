@@ -76,6 +76,9 @@ EM_ASYNC_JS(int, _em_download_url, (const char* c_url, uint8_t** out_data, int* 
 #include "UmfeldFunctions.h"
 #include "UmfeldFunctionsAdditional.h"
 #include "PGraphicsOpenGL_3.h"
+#ifndef DISABLE_PDF
+#include "PGraphicsPDF.h"
+#endif
 
 namespace umfeld {
 
@@ -494,8 +497,13 @@ namespace umfeld {
             return nullptr;
         }
 
-        if (renderer != DEFAULT) {
+        if (renderer != DEFAULT && renderer != PDF) {
             warning_in_function_once("other renderers are not supported yet");
+        }
+
+        if (renderer == PDF) {
+            error("PDF renderer requires a filename. Use createGraphics(width, height, PDF, filename)");
+            return nullptr;
         }
 
         const auto graphics = subsystem_graphics->create_native_graphics(true);
@@ -521,6 +529,18 @@ namespace umfeld {
         //         return graphics;
         //     }
         // }
+    }
+
+    PGraphics* createGraphics(const int width, const int height, const int renderer, const std::string& filename) {
+#ifndef DISABLE_PDF
+        if (renderer == PDF) {
+            const auto graphics = new PGraphicsPDF(filename);
+            graphics->init(nullptr, width, height);
+            return graphics;
+        }
+#endif
+        warning("createGraphics with filename only supports PDF renderer");
+        return createGraphics(width, height, renderer);
     }
 
     void hint(const Hint property) {

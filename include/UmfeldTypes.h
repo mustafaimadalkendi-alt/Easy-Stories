@@ -109,7 +109,7 @@ namespace umfeld {
     struct StyleState {
         ColorState stroke;
         ColorState fill;
-        float      strokeWeight;
+        float      strokeWeight{1.0};
         // TODO add style values like tint, blend mode, etc.
     };
 

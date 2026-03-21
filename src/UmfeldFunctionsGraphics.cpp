@@ -70,7 +70,7 @@ namespace umfeld {
             flush();
         }
 
-        const int d        = g->displayDensity();
+        const int d         = g->displayDensity();
         const int logical_w = static_cast<int>(width);
         const int logical_h = static_cast<int>(height);
 
@@ -840,6 +840,11 @@ namespace umfeld {
     void noLights() {
         if (g == nullptr) { return; }
         g->noLights();
+    }
+
+    int displayDensity() {
+        if (g == nullptr) { return 0; }
+        return g->displayDensity();
     }
 
     /* additional */

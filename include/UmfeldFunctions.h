@@ -148,6 +148,7 @@ namespace umfeld {
     // ## Rendering
 
     PGraphics* createGraphics(int width, int height, int renderer = DEFAULT);
+    PGraphics* createGraphics(int width, int height, int renderer, const std::string& filename);
     void       hint(Hint property);
 
     // ## Image

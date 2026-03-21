@@ -75,6 +75,10 @@ namespace umfeld {
             text_align_y = alignY;
         }
 
+        // Accessors for PGraphics backends
+        int get_text_align_x() const { return text_align_x; }
+        int get_text_align_y() const { return text_align_y; }
+
         float textAscent() const;
         float textDescent() const;
 
