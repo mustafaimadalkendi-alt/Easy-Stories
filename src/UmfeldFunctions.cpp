@@ -51,10 +51,12 @@ EM_ASYNC_JS(int, _em_download_url, (const char* c_url, uint8_t** out_data, int* 
     var url = UTF8ToString(c_url);
     try {
         var response = await fetch(url);
-        if (!response.ok) return response.status;
-        var buffer = await response.arrayBuffer();
-        var bytes  = new Uint8Array(buffer);
-        var ptr    = _malloc(bytes.length);
+        if (!response.ok) {
+            return response.status;
+        }
+        var buffer               = await response.arrayBuffer();
+        var                bytes = new Uint8Array(buffer);
+        var                ptr   = _malloc(bytes.length);
         HEAPU8.set(bytes, ptr);
         HEAPU32[out_data >> 2] = ptr;
         HEAP32[out_size >> 2]  = bytes.length;
@@ -705,7 +707,9 @@ namespace umfeld {
             free(buf);
             return data;
         }
-        if (buf) free(buf);
+        if (buf) {
+            free(buf);
+        }
         warning("Fetch failed for URL: ", url, " (error code: ", err, "). If cross-origin, the server must send CORS headers (Access-Control-Allow-Origin).");
         return {};
 #elif !defined(DISABLE_CURL)

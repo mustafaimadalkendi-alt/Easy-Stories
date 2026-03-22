@@ -307,9 +307,14 @@ void PGraphics::background_f(const float a, const float b, const float c, const 
     }
 }
 
+void PGraphics::clear(color_t background) {
+    background_color(background);
+    // PImage::clear(this, background);
+}
+
 void PGraphics::clear() {
     background_color(DEFAULT_BACKGROUND_CLEAR_COLOR);
-    PImage::clear(this, DEFAULT_BACKGROUND_CLEAR_COLOR);
+    // PImage::clear(this, DEFAULT_BACKGROUND_CLEAR_COLOR);
 }
 
 void PGraphics::colorMode(const ColorMode mode, const float max) {

@@ -166,6 +166,7 @@ namespace umfeld {
         void         background(float v1, float v2, float v3, float alpha);
         virtual void background(PImage* img);
         void         clear() override;
+        void         clear(color_t background_color) override;
         virtual void colorMode(ColorMode mode, float max);
         virtual void colorMode(ColorMode mode, float max1, float max2, float max3);
         virtual void colorMode(ColorMode mode, float max1, float max2, float max3, float maxA);
@@ -286,12 +287,10 @@ namespace umfeld {
         virtual void     specular(float r, float g, float b) {}
         virtual void     emissive(float r, float g, float b) {}
         virtual void     shininess(float s) {}
-
-        using PImage::loadPixels;
-        void         loadPixels() { download_texture(this); }
-        void         updatePixels() { update_full_internal(this); }
-        virtual void pixelDensity(int density);
-        virtual int  displayDensity();
+        void             loadPixels() override { download_texture(this); }
+        void             updatePixels() { update_full_internal(this); }
+        virtual void     pixelDensity(int density);
+        virtual int      displayDensity();
 
         /* --- additional --- */
 
@@ -326,6 +325,7 @@ namespace umfeld {
         virtual int         texture_update_and_bind(PImage* img) { return 0; }
         virtual void        upload_texture(PImage* img, const uint32_t* pixel_data, int width, int height, int offset_x, int offset_y) {}
         virtual void        download_texture(PImage* img) {}
+        virtual void        delete_texture(PImage* img) {}
         virtual void        upload_colorbuffer(uint32_t* pixels) {}
         virtual void        download_colorbuffer(uint32_t* pixels, bool immediate = false) {}
         virtual void        download_colorbuffer(uint32_t* pixels, int logical_w, int logical_h, bool immediate = false) { download_colorbuffer(pixels, immediate); }

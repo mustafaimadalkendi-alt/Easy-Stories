@@ -80,5 +80,15 @@ namespace umfeld {
             }
             return texture_cache->add(img);
         }
+
+        void delete_texture(PImage* img) override {
+            if (img == nullptr || img->texture_id == TEXTURE_NOT_GENERATED) {
+                return;
+            }
+            if (texture_cache != nullptr) {
+                texture_cache->remove(img->texture_id);
+            }
+            img->texture_id = TEXTURE_NOT_GENERATED;
+        }
     };
 } // namespace umfeld

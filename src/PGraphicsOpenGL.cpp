@@ -164,6 +164,15 @@ namespace umfeld {
         return true;
     }
 
+    void PGraphicsOpenGL::delete_texture(PImage* img) {
+        if (img == nullptr || img->texture_id < TEXTURE_VALID_ID) {
+            return;
+        }
+        GLuint tex_id = static_cast<GLuint>(img->texture_id);
+        glDeleteTextures(1, &tex_id);
+        img->texture_id = TEXTURE_NOT_GENERATED;
+    }
+
     bool PGraphicsOpenGL::OGL_generate_and_upload_image_as_texture(PImage* image) {
         if (image == nullptr) {
             error_in_function("image is nullptr");

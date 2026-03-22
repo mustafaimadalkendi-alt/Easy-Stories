@@ -53,6 +53,7 @@ namespace umfeld {
         virtual void init(uint32_t* pixels, int width, int height);
         virtual void resize(int width, int height, PGraphics* graphics = nullptr);
         virtual void clear(PGraphics* graphics, color_t background_color);
+        virtual void clear(color_t background_color);
         virtual void clear();
         void         updatePixels(PGraphics* graphics);
         void         updatePixels(PGraphics* graphics, int x, int y, int w, int h);

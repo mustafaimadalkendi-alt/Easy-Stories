@@ -338,11 +338,19 @@ void PImage::resize(const int width, const int height, PGraphics* graphics) {
     stbir_resize(
         previous_pixels, static_cast<int>(previous_width), static_cast<int>(previous_height), 0,
         this->pixels, new_w, new_h, 0,
-        STBIR_ABGR, STBIR_TYPE_UINT8_SRGB,
+        STBIR_RGBA, STBIR_TYPE_UINT8_SRGB,
         STBIR_EDGE_CLAMP, filter_type_native);
 
     if (previous_owned && previous_pixels != nullptr) {
         delete[] previous_pixels;
+    }
+
+    // free the old GPU texture so it is not leaked, then force re-allocation at new dimensions
+    PGraphics* active_graphics = (graphics != nullptr) ? graphics : g;
+    if (active_graphics != nullptr) {
+        active_graphics->delete_texture(this);
+    } else {
+        texture_id = TEXTURE_NOT_GENERATED;
     }
 
     if (graphics == nullptr) {
@@ -445,6 +453,11 @@ void PImage::clear(PGraphics* graphics, const color_t background_color) {
         }
     }
     updatePixels(graphics);
+}
+
+void PImage::clear(color_t background_color) {
+    if (g == nullptr) { return; }
+    clear(g, background_color);
 }
 
 void PImage::clear() {

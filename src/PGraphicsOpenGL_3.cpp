@@ -318,7 +318,6 @@ void PGraphicsOpenGL_3::upload_texture(PImage*         img,
             error_in_function("failed to create texture");
             return;
         }
-        console("texture is now initialized.");
         if (offset_x > 0 || offset_y > 0) {
             console_in_function(": offset was ignored (WIP)");
         }
