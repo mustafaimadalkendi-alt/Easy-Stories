@@ -848,192 +848,171 @@ namespace umfeld {
     inline std::vector<Vertex> generate_tube_mesh(const std::vector<Vertex>& points,
                                                   float                      radius = 0.05f,
                                                   bool                       closed = false) {
-
-        std::vector<Vertex> tubeVertices;
-        size_t              n = points.size();
-        if (n < 2) {
-            return tubeVertices;
-        }
+        std::vector<Vertex>                    tubeVertices;
+        const size_t                           n = points.size();
+        if (n < 2) return tubeVertices;
 
         constexpr int                          sides = 4;
         std::vector<std::array<Vertex, sides>> ringVertices;
+        ringVertices.reserve(n);
 
-        glm::vec3 referenceUp(0, 1, 0);
-        if (glm::length(glm::cross(referenceUp, glm::normalize(glm::vec3(points[1].position) - glm::vec3(points[0].position)))) < 0.1f) {
-            referenceUp = glm::vec3(1, 0, 0);
-        }
+        // Safe tangent: normalises difference; returns zero vec for degenerate (duplicate) points
+        auto safe_tangent = [&](size_t i) -> glm::vec3 {
+            glm::vec3 t;
+            if (i == 0)
+                t = closed ? glm::vec3(points[1].position) - glm::vec3(points[n - 1].position)
+                           : glm::vec3(points[1].position) - glm::vec3(points[0].position);
+            else if (i == n - 1)
+                t = closed ? glm::vec3(points[0].position) - glm::vec3(points[n - 2].position)
+                           : glm::vec3(points[n - 1].position) - glm::vec3(points[n - 2].position);
+            else
+                t = glm::vec3(points[i + 1].position) - glm::vec3(points[i - 1].position);
+            const float len = glm::length(t);
+            return len > 1e-7f ? t / len : glm::vec3(0.0f);
+        };
 
-        glm::vec3 prevTangent;
-        glm::vec3 normal, binormal;
+        // Find a non-degenerate seed tangent for the initial frame
+        glm::vec3 tangent(0.0f);
+        for (size_t k = 0; k < n && glm::length(tangent) < 0.5f; ++k)
+            tangent = safe_tangent(k);
+        if (glm::length(tangent) < 0.5f) return tubeVertices; // fully degenerate path
+
+        // Pick a reference vector not (nearly) parallel to the seed tangent
+        glm::vec3 refUp(0.0f, 1.0f, 0.0f);
+        if (glm::abs(glm::dot(refUp, tangent)) > 0.9f) refUp = glm::vec3(1.0f, 0.0f, 0.0f);
+        if (glm::abs(glm::dot(refUp, tangent)) > 0.9f) refUp = glm::vec3(0.0f, 0.0f, 1.0f);
+
+        glm::vec3 normal      = glm::normalize(glm::cross(tangent, refUp));
+        glm::vec3 binormal    = glm::normalize(glm::cross(tangent, normal));
+        glm::vec3 prevTangent = tangent;
 
         for (size_t i = 0; i < n; ++i) {
-            glm::vec3 pi = glm::vec3(points[i].position);
-            glm::vec3 tangent;
+            const glm::vec3 pi = glm::vec3(points[i].position);
+            tangent            = safe_tangent(i);
+            if (glm::length(tangent) < 0.5f) tangent = prevTangent; // skip degenerate
 
-            if (i == 0) {
-                tangent = closed
-                              ? glm::normalize(glm::vec3(points[1].position) - glm::vec3(points[n - 1].position))
-                              : glm::normalize(glm::vec3(points[1].position) - pi);
-            } else if (i == n - 1) {
-                tangent = closed
-                              ? glm::normalize(glm::vec3(points[0].position) - glm::vec3(points[n - 2].position))
-                              : glm::normalize(pi - glm::vec3(points[n - 2].position));
-            } else {
-                tangent = glm::normalize(glm::vec3(points[i + 1].position) - glm::vec3(points[i - 1].position));
-            }
-
-            if (i == 0) {
-                normal   = glm::normalize(glm::cross(tangent, referenceUp));
-                binormal = glm::normalize(glm::cross(tangent, normal));
-            } else {
-                glm::vec3 rotationAxis = glm::cross(prevTangent, tangent);
-                float     angle        = glm::asin(glm::length(rotationAxis));
-
-                if (angle > 1e-4f) {
-                    rotationAxis = glm::normalize(rotationAxis);
-                    glm::mat4 R  = glm::rotate(glm::mat4(1.0f), angle, rotationAxis);
-                    normal       = glm::normalize(glm::vec3(R * glm::vec4(normal, 0.0f)));
-                    binormal     = glm::normalize(glm::cross(tangent, normal));
-                } else {
-                    binormal = glm::normalize(glm::cross(tangent, normal));
+            if (i > 0) {
+                // Parallel-transport the frame using the correct rotation angle (acos, not asin)
+                const glm::vec3 axis  = glm::cross(prevTangent, tangent);
+                const float     axLen = glm::length(axis);
+                if (axLen > 1e-6f) {
+                    const float   cosA  = glm::clamp(glm::dot(prevTangent, tangent), -1.0f, 1.0f);
+                    const float   angle = glm::acos(cosA);
+                    const glm::mat4 R   = glm::rotate(glm::mat4(1.0f), angle, axis / axLen);
+                    normal              = glm::normalize(glm::vec3(R * glm::vec4(normal, 0.0f)));
                 }
+                binormal = glm::normalize(glm::cross(tangent, normal));
             }
-
             prevTangent = tangent;
 
             std::array<Vertex, sides> ring;
             for (int j = 0; j < sides; ++j) {
-                float     angle = glm::radians(90.0f * j);
-                glm::vec3 dir   = glm::cos(angle) * normal + glm::sin(angle) * binormal;
-                glm::vec3 pos   = pi + dir * radius;
-
-                ring[j] = Vertex{pos,
-                                 points[i].color,
-                                 glm::vec3(j / static_cast<float>(sides), i / static_cast<float>(n), 0.0f),
-                                 glm::aligned_vec4(glm::normalize(dir), 0.0f)};
+                const float     a   = glm::radians(90.0f * j);
+                const glm::vec3 dir = glm::cos(a) * normal + glm::sin(a) * binormal;
+                ring[j]             = Vertex{pi + dir * radius,
+                                             points[i].color,
+                                             glm::vec3(static_cast<float>(j) / sides, static_cast<float>(i) / n, 0.0f),
+                                             glm::vec4(dir, 0.0f)};
             }
-
             ringVertices.push_back(ring);
         }
 
-        if (closed) {
-            ringVertices.push_back(ringVertices[0]);
-        }
+        if (closed) ringVertices.push_back(ringVertices[0]);
 
-        size_t ringCount = ringVertices.size();
+        const size_t ringCount = ringVertices.size();
         for (size_t i = 0; i < ringCount - 1; ++i) {
             for (int j = 0; j < sides; ++j) {
-                int j0 = j;
-                int j1 = (j + 1) % sides;
-
-                const Vertex& a = ringVertices[i][j0];
-                const Vertex& b = ringVertices[i][j1];
-                const Vertex& c = ringVertices[i + 1][j0];
-                const Vertex& d = ringVertices[i + 1][j1];
-
-                // triangle 1
+                const int     j1 = (j + 1) % sides;
+                const Vertex& a  = ringVertices[i][j];
+                const Vertex& b  = ringVertices[i][j1];
+                const Vertex& c  = ringVertices[i + 1][j];
+                const Vertex& d  = ringVertices[i + 1][j1];
                 tubeVertices.push_back(a);
                 tubeVertices.push_back(c);
                 tubeVertices.push_back(b);
-
-                // triangle 2
                 tubeVertices.push_back(b);
                 tubeVertices.push_back(c);
                 tubeVertices.push_back(d);
             }
         }
-
         return tubeVertices;
     }
 
     inline std::vector<glm::vec3> generate_tube_mesh(const std::vector<glm::vec3>& points,
                                                      float                         radius = 0.05f,
                                                      bool                          closed = false) {
-        std::vector<glm::vec3> tubeVertices;
-        size_t                 n = points.size();
-        if (n < 2) {
-            return tubeVertices;
-        }
+        std::vector<glm::vec3>                    tubeVertices;
+        const size_t                              n = points.size();
+        if (n < 2) return tubeVertices;
 
         constexpr int                             sides = 4;
         std::vector<std::array<glm::vec3, sides>> ringVertices;
+        ringVertices.reserve(n);
 
-        // choose a stable initial reference up vector
-        glm::vec3 referenceUp(0, 1, 0);
-        if (glm::length(glm::cross(referenceUp, glm::normalize(points[1] - points[0]))) < 0.1f) {
-            referenceUp = glm::vec3(1, 0, 0); // fallback if colinear
-        }
+        auto safe_tangent = [&](size_t i) -> glm::vec3 {
+            glm::vec3   t;
+            if (i == 0)
+                t = closed ? points[1] - points[n - 1] : points[1] - points[0];
+            else if (i == n - 1)
+                t = closed ? points[0] - points[n - 2] : points[n - 1] - points[n - 2];
+            else
+                t = points[i + 1] - points[i - 1];
+            const float len = glm::length(t);
+            return len > 1e-7f ? t / len : glm::vec3(0.0f);
+        };
 
-        glm::vec3 prevTangent;
-        glm::vec3 normal, binormal;
+        glm::vec3 tangent(0.0f);
+        for (size_t k = 0; k < n && glm::length(tangent) < 0.5f; ++k)
+            tangent = safe_tangent(k);
+        if (glm::length(tangent) < 0.5f) return tubeVertices;
+
+        glm::vec3 refUp(0.0f, 1.0f, 0.0f);
+        if (glm::abs(glm::dot(refUp, tangent)) > 0.9f) refUp = glm::vec3(1.0f, 0.0f, 0.0f);
+        if (glm::abs(glm::dot(refUp, tangent)) > 0.9f) refUp = glm::vec3(0.0f, 0.0f, 1.0f);
+
+        glm::vec3 normal      = glm::normalize(glm::cross(tangent, refUp));
+        glm::vec3 binormal    = glm::normalize(glm::cross(tangent, normal));
+        glm::vec3 prevTangent = tangent;
 
         for (size_t i = 0; i < n; ++i) {
-            glm::vec3 tangent;
-            if (i == 0) {
-                tangent = closed
-                              ? glm::normalize(points[1] - points[n - 1])
-                              : glm::normalize(points[1] - points[0]);
-            } else if (i == n - 1) {
-                tangent = closed
-                              ? glm::normalize(points[0] - points[n - 2])
-                              : glm::normalize(points[n - 1] - points[n - 2]);
-            } else {
-                tangent = glm::normalize(points[i + 1] - points[i - 1]);
-            }
+            tangent = safe_tangent(i);
+            if (glm::length(tangent) < 0.5f) tangent = prevTangent;
 
-            if (i == 0) {
-                normal   = glm::normalize(glm::cross(tangent, referenceUp));
-                binormal = glm::normalize(glm::cross(tangent, normal));
-            } else {
-                glm::vec3 rotationAxis = glm::cross(prevTangent, tangent);
-                float     angle        = glm::asin(glm::length(rotationAxis));
-
-                if (angle > 1e-4f) {
-                    rotationAxis = glm::normalize(rotationAxis);
-                    glm::mat4 R  = glm::rotate(glm::mat4(1.0f), angle, rotationAxis);
-                    normal       = glm::normalize(glm::vec3(R * glm::vec4(normal, 0.0)));
-                    binormal     = glm::normalize(glm::cross(tangent, normal));
-                } else {
-                    // parallel: just keep previous frame
-                    binormal = glm::normalize(glm::cross(tangent, normal));
+            if (i > 0) {
+                const glm::vec3 axis  = glm::cross(prevTangent, tangent);
+                const float     axLen = glm::length(axis);
+                if (axLen > 1e-6f) {
+                    const float   cosA  = glm::clamp(glm::dot(prevTangent, tangent), -1.0f, 1.0f);
+                    const float   angle = glm::acos(cosA);
+                    const glm::mat4 R   = glm::rotate(glm::mat4(1.0f), angle, axis / axLen);
+                    normal              = glm::normalize(glm::vec3(R * glm::vec4(normal, 0.0f)));
                 }
+                binormal = glm::normalize(glm::cross(tangent, normal));
             }
-
             prevTangent = tangent;
 
-            // build cross-section ring
             std::array<glm::vec3, sides> ring;
             for (int j = 0; j < sides; ++j) {
-                float     angle = glm::radians(90.0f * j);
-                glm::vec3 dir   = glm::cos(angle) * normal + glm::sin(angle) * binormal;
-                ring[j]         = points[i] + dir * radius;
+                const float     a   = glm::radians(90.0f * j);
+                const glm::vec3 dir = glm::cos(a) * normal + glm::sin(a) * binormal;
+                ring[j]             = points[i] + dir * radius;
             }
-
             ringVertices.push_back(ring);
         }
 
-        // ensure seamless ring if closed
-        if (closed) {
-            ringVertices.push_back(ringVertices[0]);
-        }
+        if (closed) ringVertices.push_back(ringVertices[0]);
 
-        size_t ringCount = ringVertices.size();
+        const size_t ringCount = ringVertices.size();
         for (size_t i = 0; i < ringCount - 1; ++i) {
             for (int j = 0; j < sides; ++j) {
-                int j0 = j;
-                int j1 = (j + 1) % sides;
-
-                glm::vec3 a = ringVertices[i][j0];
-                glm::vec3 b = ringVertices[i][j1];
-                glm::vec3 c = ringVertices[i + 1][j0];
-                glm::vec3 d = ringVertices[i + 1][j1];
-
-                // triangle 1
+                const int       j1 = (j + 1) % sides;
+                const glm::vec3 a  = ringVertices[i][j];
+                const glm::vec3 b  = ringVertices[i][j1];
+                const glm::vec3 c  = ringVertices[i + 1][j];
+                const glm::vec3 d  = ringVertices[i + 1][j1];
                 tubeVertices.push_back(a);
                 tubeVertices.push_back(c);
                 tubeVertices.push_back(b);
-
-                // triangle 2
                 tubeVertices.push_back(b);
                 tubeVertices.push_back(c);
                 tubeVertices.push_back(d);

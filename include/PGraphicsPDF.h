@@ -25,6 +25,7 @@
 #include <cairo/cairo-pdf.h>
 #include <glm/glm.hpp>
 #include <string>
+#include <utility>
 #include <vector>
 #include <algorithm>
 
@@ -44,8 +45,8 @@ namespace umfeld {
         UShapeRendererPDF* pdf_renderer{nullptr};
 
     public:
-        explicit PGraphicsPDF(const std::string& filename) : PGraphics(false),
-                                                             filename(filename) {
+        explicit PGraphicsPDF(std::string filename) : PGraphics(false),
+                                                      filename(std::move(filename)) {
             pdf_renderer = new UShapeRendererPDF();
             pdf_renderer->init(this, {});
             this->shape_renderer = pdf_renderer;

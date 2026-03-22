@@ -23,6 +23,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_inverse.hpp>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "PGraphics.h"
@@ -44,19 +45,20 @@ namespace umfeld {
             glm::vec4 color;
         };
 
-        std::string        filename;
-        bool               is_drawing{false};
-        UShapeRendererOBJ* obj_renderer{nullptr};
+        std::string          filename;
+        bool                 is_drawing{false};
+        UShapeRendererOBJ*   obj_renderer{nullptr};
         std::vector<OBJFace> faces;
         std::vector<OBJLine> lines;
 
     public:
-        explicit PGraphicsOBJ(const std::string& filename) : PGraphics(false),
-                                                             filename(filename) {
+        explicit PGraphicsOBJ(std::string filename) : PGraphics(false),
+                                                      filename(std::move(filename)) {
             obj_renderer = new UShapeRendererOBJ();
             obj_renderer->init(this, {});
             this->shape_renderer = obj_renderer;
             render_mode          = RENDER_MODE_IMMEDIATELY;
+            stroke_render_mode   = STROKE_RENDER_MODE_TUBE_3D;
         }
 
         ~PGraphicsOBJ() override {
@@ -100,21 +102,21 @@ namespace umfeld {
                 return;
             }
 
-            const auto&    vertices      = shape.vertices;
-            const glm::mat3 normal_matrix = glm::mat3(glm::transpose(glm::inverse(glm::mat3(shape.model_matrix))));
+            const auto& vertices      = shape.vertices;
+            const auto  normal_matrix = glm::mat3(glm::transpose(glm::inverse(glm::mat3(shape.model_matrix))));
 
             for (size_t i = 0; i + 2 < vertices.size(); i += 3) {
                 const Vertex& v0 = vertices[i];
                 const Vertex& v1 = vertices[i + 1];
                 const Vertex& v2 = vertices[i + 2];
 
-                const glm::vec3 p0 = glm::vec3(shape.model_matrix * v0.position);
-                const glm::vec3 p1 = glm::vec3(shape.model_matrix * v1.position);
-                const glm::vec3 p2 = glm::vec3(shape.model_matrix * v2.position);
+                const auto p0 = glm::vec3(shape.model_matrix * v0.position);
+                const auto p1 = glm::vec3(shape.model_matrix * v1.position);
+                const auto p2 = glm::vec3(shape.model_matrix * v2.position);
 
-                const glm::vec3 raw_n0 = glm::vec3(v0.normal);
-                const glm::vec3 raw_n1 = glm::vec3(v1.normal);
-                const glm::vec3 raw_n2 = glm::vec3(v2.normal);
+                const auto raw_n0 = glm::vec3(v0.normal);
+                const auto raw_n1 = glm::vec3(v1.normal);
+                const auto raw_n2 = glm::vec3(v2.normal);
 
                 const glm::vec3 n0 = glm::length(raw_n0) > 0.0f ? glm::normalize(normal_matrix * raw_n0) : raw_n0;
                 const glm::vec3 n1 = glm::length(raw_n1) > 0.0f ? glm::normalize(normal_matrix * raw_n1) : raw_n1;
@@ -135,14 +137,14 @@ namespace umfeld {
             }
 
             for (size_t i = 0; i + 1 < vertices.size(); ++i) {
-                const glm::vec3 p0 = glm::vec3(shape.model_matrix * vertices[i].position);
-                const glm::vec3 p1 = glm::vec3(shape.model_matrix * vertices[i + 1].position);
+                const auto p0 = glm::vec3(shape.model_matrix * vertices[i].position);
+                const auto p1 = glm::vec3(shape.model_matrix * vertices[i + 1].position);
                 lines.push_back({p0, p1, vertices[i].color});
             }
 
             if (shape.closed && vertices.size() > 2) {
-                const glm::vec3 p_last  = glm::vec3(shape.model_matrix * vertices.back().position);
-                const glm::vec3 p_first = glm::vec3(shape.model_matrix * vertices.front().position);
+                const auto p_last  = glm::vec3(shape.model_matrix * vertices.back().position);
+                const auto p_first = glm::vec3(shape.model_matrix * vertices.front().position);
                 lines.push_back({p_last, p_first, vertices.back().color});
             }
         }
@@ -153,7 +155,7 @@ namespace umfeld {
             }
 
             for (const auto& v: shape.vertices) {
-                const glm::vec3 p = glm::vec3(shape.model_matrix * v.position);
+                const auto p = glm::vec3(shape.model_matrix * v.position);
                 lines.push_back({p, p, v.color});
             }
         }
@@ -206,7 +208,6 @@ namespace umfeld {
             }
 
             file.close();
-            console("OBJ export complete: ", filename);
         }
     };
 } // namespace umfeld

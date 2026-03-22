@@ -20,6 +20,9 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 
+#define STB_IMAGE_RESIZE_IMPLEMENTATION
+#include "stb_image_resize2.h"
+
 #include "Umfeld.h"
 #include "PImage.h"
 #include "PGraphics.h"
@@ -49,7 +52,7 @@ PImage::PImage(const PImage& other)
 
 PImage::PImage(const PImage* other) : PImage(other ? *other : PImage()) {}
 
-// Deep copy assignment
+// deep copy assignment
 PImage& PImage::operator=(const PImage& other) {
     if (this == &other) {
         return *this;
@@ -79,7 +82,7 @@ PImage& PImage::operator=(const PImage& other) {
     return *this;
 }
 
-// Move constructor
+// move constructor
 PImage::PImage(PImage&& other) noexcept
     : width(other.width),
       height(other.height),
@@ -98,7 +101,7 @@ PImage::PImage(PImage&& other) noexcept
     other.texture_id            = TEXTURE_NOT_GENERATED;
 }
 
-// Move assignment
+// move assignment
 PImage& PImage::operator=(PImage&& other) noexcept {
     if (this == &other) {
         return *this;
@@ -256,8 +259,86 @@ void PImage::init(uint32_t* pixels,
     this->height = static_cast<float>(height);
 }
 
-void PImage::resize(int width, int height) {
-    warning_in_function_once("not implemented yet");
+void PImage::resize(const int width, const int height, PGraphics* graphics) {
+    if (width <= 0 && height <= 0) {
+        warning_in_function("invalid dimensions for resize: width=", width, ", height=", height, ". one must be greater than 0");
+        return;
+    }
+
+    if (width == static_cast<int>(this->width) && height == static_cast<int>(this->height)) {
+        return; // no resize needed
+    }
+
+    const auto      new_width       = static_cast<float>(width);
+    const auto      new_height      = static_cast<float>(height);
+    const float     previous_width  = this->width;
+    const float     previous_height = this->height;
+    const uint32_t* previous_pixels = this->pixels;
+
+    // compute dimension from ratio
+    if (width <= 0 || height <= 0) {
+        if (width <= 0) {
+            this->width  = previous_width * (new_height / previous_height);
+            this->height = new_height;
+        } else {
+            this->width  = new_width;
+            this->height = previous_height * (new_width / previous_width);
+        }
+    } else {
+        this->width  = new_width;
+        this->height = new_height;
+    }
+
+    /*
+     EASY API CALLS:
+     Easy API downsamples w/Mitchell filter, upsamples w/cubic interpolation, clamps to edge.
+
+     stbir_resize_uint8_srgb( input_pixels,  input_w,  input_h,  input_stride_in_bytes,
+                              output_pixels, output_w, output_h, output_stride_in_bytes,
+                              pixel_layout_enum )
+
+     stbir_resize_uint8_linear( input_pixels,  input_w,  input_h,  input_stride_in_bytes,
+                                output_pixels, output_w, output_h, output_stride_in_bytes,
+                                pixel_layout_enum )
+
+     stbir_resize_float_linear( input_pixels,  input_w,  input_h,  input_stride_in_bytes,
+                                output_pixels, output_w, output_h, output_stride_in_bytes,
+                                pixel_layout_enum )
+
+     If you pass NULL or zero for the output_pixels, we will allocate the output buffer
+     for you and return it from the function (free with free() or STBIR_FREE).
+     As a special case, XX_stride_in_bytes of 0 means packed continuously in memory.
+     */
+    if (!clean_up_pixel_buffer) {
+        warning_in_function_once("resizing image that does not own its pixel buffer. ",
+                                 "this might cause memory leak if the original buffer, "
+                                 "is not managed properly. ",
+                                 "resized pixel buffer is now owned by this image.");
+    }
+    this->pixels          = new uint32_t[width * height];
+    clean_up_pixel_buffer = true;
+
+    if (this->pixels == nullptr) {
+        error("failed to allocate memory for resized image");
+        this->width  = previous_width;
+        this->height = previous_height;
+        this->pixels = const_cast<uint32_t*>(previous_pixels); // revert to previous state
+        return;
+    }
+
+    stbir_resize_uint8_srgb((unsigned char*) previous_pixels, previous_width, previous_height, 0,
+                            (unsigned char*) this->pixels, this->width, this->height, 0,
+                            STBIR_ABGR);
+
+    if (clean_up_pixel_buffer && pixels != nullptr) {
+        delete[] previous_pixels;
+    }
+
+    if (graphics == nullptr) {
+        update();
+    } else {
+        update_full_internal(graphics);
+    }
 }
 
 static float clamp(const float x) {

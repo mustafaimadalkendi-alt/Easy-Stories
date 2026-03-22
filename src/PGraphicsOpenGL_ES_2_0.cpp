@@ -368,7 +368,7 @@ void PGraphicsOpenGL_ES_2_0::init(uint32_t* pixels, const int width, const int h
     }
 }
 
-void PGraphicsOpenGL_ES_2_0::resize(const int new_width, const int new_height) {
+void PGraphicsOpenGL_ES_2_0::resize(const int new_width, const int new_height, PGraphics* /*graphics*/) {
     if (new_width <= 0 || new_height <= 0) {
         error_in_function("invalid size for resize: ", new_width, " x ", new_height);
         return;
