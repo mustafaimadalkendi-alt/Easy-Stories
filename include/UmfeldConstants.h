@@ -237,6 +237,15 @@ namespace umfeld {
         RENDER_MODE_SORTED_BY_SUBMISSION_ORDER, // render sorted by submission order ( slow, good for 2D, shapes are rendered one by one )
         RENDER_MODE_IMMEDIATELY                 // render immediately ( slowest, shapes are rendered at call to `endShape()` )
     };
+    enum ImageFilterMode {
+        // NOTE same as `stbir_filter` in `stb_image_resize.h`
+        IMAGE_RESIZE_FILTER_BOX          = 1, // A trapezoid w/1-pixel wide ramps, same result as box for integer scale ratios
+        IMAGE_RESIZE_FILTER_TRIANGLE     = 2, // On upsampling, produces same results as bilinear texture filtering
+        IMAGE_RESIZE_FILTER_CUBICBSPLINE = 3, // The cubic b-spline (aka Mitchell-Netrevalli with B=1,C=0), gaussian-esque
+        IMAGE_RESIZE_FILTER_CATMULLROM   = 4, // An interpolating cubic spline
+        IMAGE_RESIZE_FILTER_MITCHELL     = 5, // Mitchell-Netrevalli filter with B=1/3, C=1/3
+        IMAGE_RESIZE_FILTER_POINT_SAMPLE = 6, // Simple point sampling
+    };
     enum Hint {
         ENABLE_SMOOTH_LINES = 0x00A0,
         DISABLE_SMOOTH_LINES,

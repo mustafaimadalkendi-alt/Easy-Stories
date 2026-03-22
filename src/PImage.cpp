@@ -310,27 +310,38 @@ void PImage::resize(const int width, const int height, PGraphics* graphics) {
      As a special case, XX_stride_in_bytes of 0 means packed continuously in memory.
      */
     if (!clean_up_pixel_buffer) {
-        warning_in_function_once("resizing image that does not own its pixel buffer. ",
+        warning_in_function_once("resizing an image that does not own its pixel buffer. ",
                                  "this might cause memory leak if the original buffer, "
                                  "is not managed properly. ",
                                  "resized pixel buffer is now owned by this image.");
     }
-    this->pixels          = new uint32_t[width * height];
-    clean_up_pixel_buffer = true;
+    const bool previous_owned = clean_up_pixel_buffer;
+    const int  new_w          = static_cast<int>(this->width);
+    const int  new_h          = static_cast<int>(this->height);
+    this->pixels              = new uint32_t[new_w * new_h];
+    clean_up_pixel_buffer     = true;
 
-    if (this->pixels == nullptr) {
-        error("failed to allocate memory for resized image");
-        this->width  = previous_width;
-        this->height = previous_height;
-        this->pixels = const_cast<uint32_t*>(previous_pixels); // revert to previous state
-        return;
-    }
+    auto map_stbir_filter = [](const ImageFilterMode mode) {
+        switch (mode) {
+            case IMAGE_RESIZE_FILTER_BOX: return STBIR_FILTER_BOX;
+            case IMAGE_RESIZE_FILTER_TRIANGLE: return STBIR_FILTER_TRIANGLE;
+            case IMAGE_RESIZE_FILTER_CUBICBSPLINE: return STBIR_FILTER_CUBICBSPLINE;
+            case IMAGE_RESIZE_FILTER_CATMULLROM: return STBIR_FILTER_CATMULLROM;
+            case IMAGE_RESIZE_FILTER_MITCHELL: return STBIR_FILTER_MITCHELL;
+            case IMAGE_RESIZE_FILTER_POINT_SAMPLE: return STBIR_FILTER_POINT_SAMPLE;
+            default: return STBIR_FILTER_MITCHELL;
+        }
+    };
 
-    stbir_resize_uint8_srgb((unsigned char*) previous_pixels, previous_width, previous_height, 0,
-                            (unsigned char*) this->pixels, this->width, this->height, 0,
-                            STBIR_ABGR);
+    const stbir_filter filter_type_native = map_stbir_filter(this->resize_filter_mode);
 
-    if (clean_up_pixel_buffer && pixels != nullptr) {
+    stbir_resize(
+        previous_pixels, static_cast<int>(previous_width), static_cast<int>(previous_height), 0,
+        this->pixels, new_w, new_h, 0,
+        STBIR_ABGR, STBIR_TYPE_UINT8_SRGB,
+        STBIR_EDGE_CLAMP, filter_type_native);
+
+    if (previous_owned && previous_pixels != nullptr) {
         delete[] previous_pixels;
     }
 

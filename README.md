@@ -108,7 +108,7 @@ and finally, although C and especially C++ is known for its horrific errors, con
 - [oscpack](http://www.rossbencina.com/code/oscpack)
 - [dr_libs](https://github.com/mackron/dr_libs)
 - [SimplexNoise](https://github.com/SRombauts/SimplexNoise)
-- [stb_image + stb_image_write](https://github.com/nothings/stb)
+- [stb_image + stb_image_write + stb_image_resize2](https://github.com/nothings/stb)
 - [tiny_obj_load](https://github.com/tinyobjloader/tinyobjloader)
 - [tinyfiledialogs](https://sourceforge.net/projects/tinyfiledialogs/)
 - [PolyPartition](https://github.com/ivanfratric/polypartition)

@@ -102,6 +102,7 @@ namespace umfeld {
         TextureFilter get_texture_filter() const { return texture_filter; }
         bool          is_texture_filter_dirty() const { return texture_filter_dirty; }
         void          set_texture_filter_clean() { texture_filter_dirty = false; }
+        void          set_resize_filter_mode(const ImageFilterMode mode) { resize_filter_mode = mode; }
 
         float                    width;
         float                    height;
@@ -125,5 +126,6 @@ namespace umfeld {
         static PImage       convert_SDL_Surface_to_PImage(SDL_Surface* surface);
         static SDL_Surface* copy_PImage_to_SDL_Surface(const PImage& image);
         static SDL_Surface* convert_PImage_to_SDL_Surface(const PImage& image);
+        ImageFilterMode     resize_filter_mode = IMAGE_RESIZE_FILTER_MITCHELL;
     };
 } // namespace umfeld
