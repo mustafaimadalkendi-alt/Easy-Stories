@@ -165,7 +165,7 @@ namespace umfeld {
         void         background(float v1, float v2, float v3);
         void         background(float v1, float v2, float v3, float alpha);
         virtual void background(PImage* img);
-        // clear()
+        void         clear() override;
         virtual void colorMode(ColorMode mode, float max);
         virtual void colorMode(ColorMode mode, float max1, float max2, float max3);
         virtual void colorMode(ColorMode mode, float max1, float max2, float max3, float maxA);

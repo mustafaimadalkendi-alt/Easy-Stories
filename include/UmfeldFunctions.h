@@ -36,6 +36,8 @@
 
 namespace umfeld {
 
+    class PFont;
+
 #define FLUSH_PRINT
 
     // ## Data

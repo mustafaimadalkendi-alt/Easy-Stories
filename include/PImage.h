@@ -49,15 +49,17 @@ namespace umfeld {
         PImage copy() const { return PImage(*this); }
 
         virtual void loadPixels(PGraphics* graphics);
+        virtual void loadPixels();
         virtual void init(uint32_t* pixels, int width, int height);
         virtual void resize(int width, int height, PGraphics* graphics = nullptr);
-
-        void updatePixels(PGraphics* graphics);
-        void updatePixels(PGraphics* graphics, int x, int y, int w, int h);
-        void update();
-        void update(PGraphics* graphics, const uint32_t* pixel_data);
-        void update(PGraphics* graphics, const uint32_t* pixel_data, int width, int height, int offset_x, int offset_y);
-        void update_f(PGraphics* graphics, const float* pixel_data, int width, int height, int offset_x, int offset_y);
+        virtual void clear(PGraphics* graphics, color_t background_color);
+        virtual void clear();
+        void         updatePixels(PGraphics* graphics);
+        void         updatePixels(PGraphics* graphics, int x, int y, int w, int h);
+        void         update();
+        void         update(PGraphics* graphics, const uint32_t* pixel_data);
+        void         update(PGraphics* graphics, const uint32_t* pixel_data, int width, int height, int offset_x, int offset_y);
+        void         update_f(PGraphics* graphics, const float* pixel_data, int width, int height, int offset_x, int offset_y);
 
         void set(const uint32_t x, const uint32_t y, const uint32_t c) const {
             if (x >= static_cast<uint32_t>(width) || y >= static_cast<uint32_t>(height)) {

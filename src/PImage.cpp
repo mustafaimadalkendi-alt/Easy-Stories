@@ -424,10 +424,32 @@ void PImage::updatePixels(PGraphics* graphics, const int x, const int y, const i
 }
 
 void PImage::loadPixels(PGraphics* graphics) {
-    if (graphics == nullptr) {
+    if (graphics == nullptr) { return; }
+    graphics->download_texture(this);
+}
+
+void PImage::loadPixels() {
+    if (g == nullptr) { return; }
+    loadPixels(g);
+}
+
+void PImage::clear(PGraphics* graphics, const color_t background_color) {
+    if (pixels == nullptr) {
+        error_in_function("pixel array not initialized");
         return;
     }
-    graphics->download_texture(this);
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            const int dest_index = x + y * width;
+            pixels[dest_index]   = background_color;
+        }
+    }
+    updatePixels(graphics);
+}
+
+void PImage::clear() {
+    if (g == nullptr) { return; }
+    clear(g, DEFAULT_BACKGROUND_CLEAR_COLOR);
 }
 
 void PImage::update(PGraphics*      graphics,

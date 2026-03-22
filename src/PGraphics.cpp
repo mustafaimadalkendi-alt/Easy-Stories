@@ -280,9 +280,11 @@ void PGraphics::background(PImage* img) {
     if (img == nullptr) {
         return;
     }
-    background_f(0, 0, 0, 0);
+    clear();
+    push_color_state(color_fill, color_fill_stack);
     fill_f(1);
     image(img, 0, 0, static_cast<float>(framebuffer.width), static_cast<float>(framebuffer.height));
+    pop_color_state(color_fill, color_fill_stack);
 }
 
 void PGraphics::background_f(const float a) {
@@ -303,6 +305,11 @@ void PGraphics::background_f(const float a, const float b, const float c, const 
         }
         emitted_warning = true;
     }
+}
+
+void PGraphics::clear() {
+    background_color(DEFAULT_BACKGROUND_CLEAR_COLOR);
+    PImage::clear(this, DEFAULT_BACKGROUND_CLEAR_COLOR);
 }
 
 void PGraphics::colorMode(const ColorMode mode, const float max) {
