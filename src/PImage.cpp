@@ -354,7 +354,7 @@ void PImage::resize(const int width, const int height, PGraphics* graphics) {
     }
 
     if (graphics == nullptr) {
-        update();
+        update_full_internal(g);
     } else {
         update_full_internal(graphics);
     }
@@ -399,16 +399,17 @@ void PImage::update_full_internal(PGraphics* graphics) {
                              0, 0);
 }
 
-void PImage::update() {
-    update_full_internal(g);
-}
-
 void PImage::update(PGraphics* graphics, const uint32_t* pixel_data) {
     update(graphics, pixel_data, static_cast<int>(this->width), static_cast<int>(this->height), 0, 0);
 }
 
 void PImage::updatePixels(PGraphics* graphics) {
     update(graphics, pixels, static_cast<int>(this->width), static_cast<int>(this->height), 0, 0);
+}
+
+void PImage::updatePixels() {
+    if (g == nullptr) { return; }
+    updatePixels(g);
 }
 
 void PImage::updatePixels(PGraphics* graphics, const int x, const int y, const int w, const int h) {
@@ -513,7 +514,7 @@ PImage PImage::convert_SDL_Surface_to_PImage(SDL_Surface* surface) {
     PImage image(width, height);
 
     // Convert surface to the correct channels if necessary
-    SDL_Surface* convertedSurface = SDL_ConvertSurface(surface, SDL_PIXELFORMAT_RGBA8888);
+    SDL_Surface* convertedSurface = SDL_ConvertSurface(surface, SDL_PIXELFORMAT_ABGR8888);
     if (!convertedSurface) {
         return PImage(); // Conversion failed, return empty image
     }
@@ -543,7 +544,7 @@ SDL_Surface* PImage::copy_PImage_to_SDL_Surface(const PImage& image) {
     SDL_Surface* surface = SDL_CreateSurface(
         static_cast<int>(image.width),
         static_cast<int>(image.height),
-        SDL_PIXELFORMAT_RGBA8888);
+        SDL_PIXELFORMAT_ABGR8888);
     if (!surface) {
         return nullptr;
     }
@@ -575,7 +576,7 @@ SDL_Surface* PImage::convert_PImage_to_SDL_Surface(const PImage& image) {
     // The caller must ensure `image.pixels` remains valid while the surface is used.
     SDL_Surface* surface = SDL_CreateSurfaceFrom(
         w, h,
-        SDL_PIXELFORMAT_RGBA8888,
+        SDL_PIXELFORMAT_ABGR8888,
         image.pixels,
         pitch);
 

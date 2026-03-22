@@ -65,8 +65,6 @@ namespace umfeld {
     static constexpr bool     DEFAULT_UPDATE_RUN_IN_THREAD        = false;
     static constexpr int      DEFAULT_BYTES_PER_PIXELS            = 4;
     static constexpr int      DEFAULT_SPHERE_RESOLUTION           = 15;
-    static constexpr uint32_t DEFAULT_BACKGROUND_COLOR            = 0xFF202020; // ABGR
-    static constexpr uint32_t DEFAULT_BACKGROUND_CLEAR_COLOR      = 0x00000000; // ABGR
     static constexpr int      AUDIO_DEVICE_FIND_BY_NAME           = -2;
     static constexpr int      AUDIO_DEVICE_NOT_FOUND              = -3;
     static constexpr int      AUDIO_UNIT_NOT_INITIALIZED          = -4;
@@ -98,12 +96,17 @@ namespace umfeld {
     static constexpr auto     UNIFORM_NAME_VIEWPORT               = "u_viewport";
     static constexpr auto     UNIFORM_NAME_PERSPECTIVE            = "u_perspective";
     static constexpr auto     UNIFORM_NAME_SCALE                  = "u_scale";
-    static constexpr uint8_t  REDxx_SHIFT                         = 0; // ABGR
+    static constexpr auto     DEFAULT_PFONT_CHARARCTER_ATLAS      = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()[]{}-_=+;:'\",<.>/?`~—";
+    static constexpr int      NO_ANTIALIASING                     = 0;
+    static constexpr uint32_t DEFAULT_BACKGROUND_COLOR            = 0xFF202020; // 0xAABBGGRR: opaque dark gray
+    static constexpr uint32_t DEFAULT_BACKGROUND_CLEAR_COLOR      = 0x00000000; // 0xAABBGGRR: transparent black
+    static constexpr uint8_t  REDxx_SHIFT                         = 0;
     static constexpr uint8_t  GREEN_SHIFT                         = 8;
     static constexpr uint8_t  BLUEx_SHIFT                         = 16;
     static constexpr uint8_t  ALPHA_SHIFT                         = 24;
-    static constexpr auto     DEFAULT_PFONT_CHARARCTER_ATLAS      = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()[]{}-_=+;:'\",<.>/?`~—";
-    static constexpr int      NO_ANTIALIASING                     = 0;
+    // NOTE on pixel format: uint32_t value = 0xAABBGGRR (ABGR reading MSB→LSB)
+    //                       memory bytes (little-endian) = [R][G][B][A] = RGBA byte order
+    //                       matches GL_RGBA, STBIR_RGBA, SDL_PIXELFORMAT_ABGR8888
 
     enum Location {
         CENTER,

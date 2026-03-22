@@ -288,7 +288,7 @@ namespace umfeld {
         virtual void     emissive(float r, float g, float b) {}
         virtual void     shininess(float s) {}
         void             loadPixels() override { download_texture(this); }
-        void             updatePixels() { update_full_internal(this); }
+        void             updatePixels() override { update_full_internal(this); }
         virtual void     pixelDensity(int density);
         virtual int      displayDensity();
 

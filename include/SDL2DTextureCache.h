@@ -26,7 +26,7 @@
 
 namespace umfeld {
     class SDL2DTextureCache {
-        const SDL_PixelFormat                 SDL_PIXEL_FORMAT = SDL_PIXELFORMAT_ABGR8888; // TODO why is this `SDL_PIXELFORMAT_RGBA8888`
+        const SDL_PixelFormat                 SDL_PIXEL_FORMAT = SDL_PIXELFORMAT_ABGR8888; // correct: uint32_t 0xAABBGGRR = RGBA bytes in memory (little-endian)
         SDL_Renderer*                         renderer;
         int                                   texture_id_counter{1};
         std::unordered_map<int, SDL_Texture*> cache; // O(1) lookup by texture_id

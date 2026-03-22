@@ -203,7 +203,7 @@ namespace umfeld {
                 h = static_cast<float>(ih);
             }
 
-            // convert ABGR (Umfeld/Processing) to ARGB (Cairo)
+            // convert from Umfeld format (uint32_t = 0xAABBGGRR) to Cairo ARGB (uint32_t = 0xAARRGGBB)
             const auto*           src = reinterpret_cast<const uint32_t*>(img->pixels);
             std::vector<uint32_t> argb(iw * ih);
             for (int i = 0; i < iw * ih; ++i) {
