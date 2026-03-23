@@ -21,6 +21,8 @@
 
 #ifndef DISABLE_OPENGL
 
+#include <chrono>
+
 #include "UmfeldSDLOpenGL.h"
 #include "UShape.h"
 #include "UShapeRenderer.h"
@@ -43,11 +45,13 @@ namespace umfeld {
             CENTER_OF_MASS,
         };
 
-        ~UShapeRendererOpenGL_3() override {}
+        ~UShapeRendererOpenGL_3() override = default;
         void init(PGraphics* g, const std::vector<PShader*>& shader_programs) override;
         void submit_shape(UShape& s) override;
         void flush(const glm::mat4& view_matrix, const glm::mat4& projection_matrix) override;
-        void set_shader_program(PShader* shader, ShaderProgramType shader_role) override;
+        void             set_shader_program(PShader* shader, ShaderProgramType shader_role) override;
+        void             begin_frame() override;
+        FrameStatistics  get_frame_statistics() const override { return last_frame_stats_; }
 
     private:
         static constexpr int      DEFAULT_NUM_TEXTURES = 16;
@@ -64,6 +68,24 @@ namespace umfeld {
             std::vector<UShape*> shapes;
             uint32_t             max_vertices{0};
             uint16_t             texture_id{TEXTURE_NONE};
+        };
+
+        /**
+         * holds static geometry + a dynamic per-frame instance VBO for one instanced primitive type.
+         * the geometry (unit quad or unit circle) is uploaded once at init and never changes.
+         * each frame, instances are collected by texture_id, then uploaded and drawn with glDrawArraysInstanced.
+         */
+        struct InstanceBatch {
+            GLuint     geom_vao{0};              // VAO: binds geom VBO (div=0) + instance VBO (div=1)
+            GLuint     geom_vbo{0};              // static geometry: interleaved (x,y,u,v) floats
+            GLuint     instance_vbo{0};          // dynamic: InstanceRecord array, re-uploaded each frame
+            GLsizeiptr instance_vbo_capacity{0}; // current GPU allocation in bytes (grows, never shrinks)
+            int        geom_vertex_count{0};
+            GLenum     geom_draw_mode{GL_TRIANGLE_STRIP};
+
+            std::unordered_map<GLuint, std::vector<InstanceRecord>> opaque_groups; // keyed by texture_id
+
+            void clear() { opaque_groups.clear(); }
         };
 
         struct FrameState {
@@ -96,25 +118,33 @@ namespace umfeld {
         ShaderProgram              shader_texture_lights{};
         ShaderProgram              shader_point{}; // TODO implement
         ShaderProgram              shader_line{};
+        ShaderProgram              shader_instanced_color{};
+        ShaderProgram              shader_instanced_texture{};
+        InstanceBatch              rect_batch{};
+        InstanceBatch              ellipse_batch{};
         std::vector<UShape>        shapes;
         ShapeCenterComputeStrategy shape_center_compute_strategy = ZERO_CENTER;
         FrameState                 frame_state_cache{};
 
-        std::vector<glm::mat4> flush_frame_matrices;
-        std::vector<Vertex>    current_vertex_buffer;
-        std::vector<UShape*>   opaque_custom_shapes;
-        std::vector<UShape*>   transparent_shapes;
+        std::vector<glm::mat4>                   flush_frame_matrices;
+        std::vector<Vertex>                      current_vertex_buffer;
+        std::vector<UShape*>                     opaque_custom_shapes;
+        std::vector<UShape*>                     transparent_shapes;
         std::unordered_map<GLuint, TextureBatch> flat_shape_batches;
         std::unordered_map<GLuint, TextureBatch> light_shape_batches;
-        int                        frame_total_shapes_count{0};       // NOTE set in 'submit_shape'
-        int                        frame_flat_shapes_count{0};        // NOTE set in 'submit_shape'
-        int                        frame_light_shapes_count{0};       // NOTE set in 'submit_shape'
-        int                        frame_transparent_shapes_count{0}; // NOTE set in 'submit_shape'
-        int                        frame_opaque_shapes_count{0};      // NOTE set in 'submit_shape'
-        int                        frame_textured_shapes_count{0};    // NOTE set in 'submit_shape'
-        int                        frame_point_shapes_count{0};       // NOTE set in 'submit_shape'
-        int                        frame_line_shapes_count{0};        // NOTE set in 'submit_shape'
+        int                                      frame_total_shapes_count{0};       // NOTE set in 'submit_shape'
+        int                                      frame_flat_shapes_count{0};        // NOTE set in 'submit_shape'
+        int                                      frame_light_shapes_count{0};       // NOTE set in 'submit_shape'
+        int                                      frame_transparent_shapes_count{0}; // NOTE set in 'submit_shape'
+        int                                      frame_opaque_shapes_count{0};      // NOTE set in 'submit_shape'
+        int                                      frame_instanced_shapes_count{0};   // NOTE set in 'submit_shape'
+        int                                      frame_textured_shapes_count{0};    // NOTE set in 'submit_shape'
+        int                                      frame_point_shapes_count{0};       // NOTE set in 'submit_shape'
+        int                                      frame_line_shapes_count{0};        // NOTE set in 'submit_shape'
+        uint32_t                                 frame_draw_calls_accumulated{0};   // NOTE accumulated across flushes per frame
         // TODO move properties above to FrameState
+        FrameStatistics                          last_frame_stats_{};
+        std::chrono::steady_clock::time_point    last_frame_time_{std::chrono::steady_clock::now()};
 
         void                 init_shaders(const std::vector<PShader*>& shader_programms);
         void                 init_buffers();
@@ -166,6 +196,8 @@ namespace umfeld {
         void                 draw_vertex_buffer(const UShape& shape);
         void                 render_batch(const TextureBatch& batch);
         void                 render_line_shader_batch(const std::vector<UShape>& line_shape_batch);
+        void                 render_instanced_batch(InstanceBatch& batch, const glm::mat4& view_projection_matrix);
+        void                 init_instanced_batch(InstanceBatch& batch, const float* geom_data, int vertex_count, GLenum draw_mode);
         void                 OGL3_draw_vertex_buffer(uint32_t opengl_shape_mode, uint32_t vertex_count, const Vertex* vertex_data);
         void                 render_shape(const UShape& shape);
         void                 render_shape_line_shader(const glm::mat4& view_matrix, const glm::mat4& projection_matrix, const UShape& shape);

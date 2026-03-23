@@ -20,8 +20,10 @@
 #ifndef DISABLE_OPENGL
 
 #include <cfloat>
+#include <cmath>
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
 #include <vector>
 #include <algorithm>
 #include <iostream>
@@ -64,6 +66,22 @@ namespace umfeld {
     bool UShapeRendererOpenGL_3::is_triangle_type(const UShape& s) { return s.mode == TRIANGLES || s.mode == TRIANGLE_FAN || s.mode == TRIANGLE_STRIP; }
 
     void UShapeRendererOpenGL_3::submit_shape(UShape& shape) {
+        // NOTE instanced shapes bypass the normal vertex pipeline entirely
+        if (shape.instance_type != InstanceType::NONE) {
+            frame_total_shapes_count++;
+            frame_instanced_shapes_count++;
+            frame_opaque_shapes_count++;
+            if (shape.texture_id != TEXTURE_NONE) {
+                frame_textured_shapes_count++;
+            }
+            if (shape.instance_type == InstanceType::RECT) {
+                rect_batch.opaque_groups[shape.texture_id].push_back(shape.instance_record);
+            } else if (shape.instance_type == InstanceType::ELLIPSE) {
+                ellipse_batch.opaque_groups[shape.texture_id].push_back(shape.instance_record);
+            }
+            return;
+        }
+
         // NOTE only compute center for transparent shapes
         if (shape.transparent) {
             computeShapeCenter(shape);
@@ -90,7 +108,8 @@ namespace umfeld {
     }
 
     void UShapeRendererOpenGL_3::flush(const glm::mat4& view_matrix, const glm::mat4& projection_matrix) {
-        if (shapes.empty() || graphics == nullptr) {
+        const bool has_instanced = !rect_batch.opaque_groups.empty() || !ellipse_batch.opaque_groups.empty();
+        if ((shapes.empty() && !has_instanced) || graphics == nullptr) {
             prepare_next_flush_frame();
             return;
         }
@@ -148,6 +167,23 @@ namespace umfeld {
 
         frame_state_cache.reset();
 
+        /* render pass: instanced opaque primitives (rects + ellipses) — rendered first so that
+         * stroke shapes (transparent pass) always appear on top regardless of render mode */
+        if (has_instanced) {
+            const glm::mat4 view_projection_matrix = projection_matrix * view_matrix;
+            enable_depth_testing();
+            enable_depth_buffer_writing();
+            OGL_disable_blending();
+            if (!rect_batch.opaque_groups.empty()) {
+                render_instanced_batch(rect_batch, view_projection_matrix);
+            }
+            if (!ellipse_batch.opaque_groups.empty()) {
+                render_instanced_batch(ellipse_batch, view_projection_matrix);
+            }
+            bind_default_vertex_array();
+            frame_state_cache.reset();
+        }
+
         if (graphics->get_render_mode() == RENDER_MODE_SORTED_BY_Z_ORDER) {
             // NOTE Z-ORDER RENDER MODE PATH
             //      ├── OPAQUE
@@ -200,21 +236,81 @@ namespace umfeld {
 #endif
             }
         }
+
         prepare_next_flush_frame();
     }
 
-    void UShapeRendererOpenGL_3::prepare_next_flush_frame() {
-        const size_t current_size = shapes.size();
-        shapes.clear();
-        shapes.reserve(current_size);
+    void UShapeRendererOpenGL_3::render_instanced_batch(InstanceBatch& batch, const glm::mat4& view_projection_matrix) {
+        for (auto& [tex_id, instances]: batch.opaque_groups) {
+            if (instances.empty()) {
+                continue;
+            }
+
+            const bool     has_texture = (tex_id != static_cast<GLuint>(TEXTURE_NONE));
+            ShaderProgram& shader      = has_texture ? shader_instanced_texture : shader_instanced_color;
+
+            glUseProgram(shader.id);
+            glUniformMatrix4fv(shader.uniforms.u_view_projection_matrix.id, 1, GL_FALSE, glm::value_ptr(view_projection_matrix));
+            if (has_texture) {
+                PGraphicsOpenGL::OGL_bind_texture(tex_id);
+                glUniform1i(shader.uniforms.u_texture_unit.id, 0);
+            }
+
+            /* upload instance data (grow buffer as needed, never shrink) */
+            const GLsizeiptr required_bytes = static_cast<GLsizeiptr>(instances.size() * sizeof(InstanceRecord));
+            glBindBuffer(GL_ARRAY_BUFFER, batch.instance_vbo);
+            if (required_bytes > batch.instance_vbo_capacity) {
+                batch.instance_vbo_capacity = required_bytes * 2; // grow with headroom
+                glBufferData(GL_ARRAY_BUFFER, batch.instance_vbo_capacity, nullptr, GL_DYNAMIC_DRAW);
+            }
+            glBufferSubData(GL_ARRAY_BUFFER, 0, required_bytes, instances.data());
+
+            glBindVertexArray(batch.geom_vao);
+            glDrawArraysInstanced(batch.geom_draw_mode, 0, batch.geom_vertex_count, static_cast<GLsizei>(instances.size()));
+            frame_state_cache.draw_calls_per_frame++;
+        }
+    }
+
+    void UShapeRendererOpenGL_3::begin_frame() {
+        /* snapshot the accumulated stats from the previous frame, then reset all
+         * frame-level counters. called once per frame from PGraphics::beginDraw()
+         * so that mid-frame flush() calls don't corrupt the statistics. */
+        const auto  now     = std::chrono::steady_clock::now();
+        const float elapsed = std::chrono::duration<float>(now - last_frame_time_).count();
+        last_frame_time_  = now;
+        last_frame_stats_ = {
+            .framerate          = elapsed > 0.0f ? 1.0f / elapsed : 0.0f,
+            .total_shapes       = frame_total_shapes_count,
+            .opaque_shapes      = frame_opaque_shapes_count,
+            .transparent_shapes = frame_transparent_shapes_count,
+            .instanced_shapes   = frame_instanced_shapes_count,
+            .light_shapes       = frame_light_shapes_count,
+            .stroke_shapes      = frame_point_shapes_count + frame_line_shapes_count,
+            .line_shapes        = frame_line_shapes_count,
+            .textured_shapes    = frame_textured_shapes_count,
+            .draw_calls         = frame_draw_calls_accumulated,
+        };
         frame_total_shapes_count       = 0;
         frame_flat_shapes_count        = 0;
         frame_light_shapes_count       = 0;
         frame_transparent_shapes_count = 0;
         frame_opaque_shapes_count      = 0;
+        frame_instanced_shapes_count   = 0;
         frame_textured_shapes_count    = 0;
         frame_point_shapes_count       = 0;
         frame_line_shapes_count        = 0;
+        frame_draw_calls_accumulated   = 0;
+    }
+
+    void UShapeRendererOpenGL_3::prepare_next_flush_frame() {
+        /* accumulate draw calls across flushes — stats are snapshotted in begin_frame() */
+        frame_draw_calls_accumulated += frame_state_cache.draw_calls_per_frame;
+
+        const size_t current_size = shapes.size();
+        shapes.clear();
+        shapes.reserve(current_size);
+        rect_batch.clear();
+        ellipse_batch.clear();
     }
 
     void UShapeRendererOpenGL_3::print_frame_info(const std::vector<UShape>& processed_point_shapes, const std::vector<UShape>& processed_line_shapes, const std::vector<UShape>& processed_triangle_shapes) const {
@@ -272,12 +368,14 @@ namespace umfeld {
         }
 
         /* cache program IDs */
-        shader_color.id          = shader_programms[SHADER_PROGRAM_COLOR]->get_program_id();
-        shader_texture.id        = shader_programms[SHADER_PROGRAM_TEXTURE]->get_program_id();
-        shader_color_lights.id   = shader_programms[SHADER_PROGRAM_COLOR_LIGHTS]->get_program_id();
-        shader_texture_lights.id = shader_programms[SHADER_PROGRAM_TEXTURE_LIGHTS]->get_program_id();
-        shader_point.id          = shader_programms[SHADER_PROGRAM_POINT]->get_program_id();
-        shader_line.id           = shader_programms[SHADER_PROGRAM_LINE]->get_program_id();
+        shader_color.id             = shader_programms[SHADER_PROGRAM_COLOR]->get_program_id();
+        shader_texture.id           = shader_programms[SHADER_PROGRAM_TEXTURE]->get_program_id();
+        shader_color_lights.id      = shader_programms[SHADER_PROGRAM_COLOR_LIGHTS]->get_program_id();
+        shader_texture_lights.id    = shader_programms[SHADER_PROGRAM_TEXTURE_LIGHTS]->get_program_id();
+        shader_point.id             = shader_programms[SHADER_PROGRAM_POINT]->get_program_id();
+        shader_line.id              = shader_programms[SHADER_PROGRAM_LINE]->get_program_id();
+        shader_instanced_color.id   = shader_programms[SHADER_PROGRAM_INSTANCED_COLOR]->get_program_id();
+        shader_instanced_texture.id = shader_programms[SHADER_PROGRAM_INSTANCED_TEXTURE]->get_program_id();
 
         /* cache uniform locations */
 
@@ -351,6 +449,57 @@ namespace umfeld {
         if (!PGraphicsOpenGL::OGL_evaluate_shader_uniforms("texture_lights", shader_texture_lights.uniforms)) {
             warning("shader_texture_lights: some uniforms not found");
         }
+
+        shader_instanced_color.uniforms.u_view_projection_matrix.id = PGraphicsOpenGL::OGL_get_uniform_location(shader_instanced_color.id, "u_view_projection_matrix");
+
+        shader_instanced_texture.uniforms.u_view_projection_matrix.id = PGraphicsOpenGL::OGL_get_uniform_location(shader_instanced_texture.id, "u_view_projection_matrix");
+        shader_instanced_texture.uniforms.u_texture_unit.id           = PGraphicsOpenGL::OGL_get_uniform_location(shader_instanced_texture.id, "u_texture_unit");
+    }
+
+    void UShapeRendererOpenGL_3::init_instanced_batch(InstanceBatch& batch, const float* geom_data, const int vertex_count, const GLenum draw_mode) {
+        batch.geom_vertex_count = vertex_count;
+        batch.geom_draw_mode    = draw_mode;
+
+        // upload static geometry
+        glGenBuffers(1, &batch.geom_vbo);
+        glBindBuffer(GL_ARRAY_BUFFER, batch.geom_vbo);
+        glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertex_count * 4 * sizeof(float)), geom_data, GL_STATIC_DRAW);
+
+        // create instance VBO (empty, resized lazily)
+        glGenBuffers(1, &batch.instance_vbo);
+        glBindBuffer(GL_ARRAY_BUFFER, batch.instance_vbo);
+        batch.instance_vbo_capacity = 0;
+
+        // create VAO and define attribute layout
+        glGenVertexArrays(1, &batch.geom_vao);
+        glBindVertexArray(batch.geom_vao);
+
+        // per-vertex geometry: (x, y, u, v) — 4 floats, stride=16
+        glBindBuffer(GL_ARRAY_BUFFER, batch.geom_vbo);
+        glEnableVertexAttribArray(0);
+        glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), reinterpret_cast<void*>(0)); // a_pos
+        glEnableVertexAttribArray(1);
+        glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), reinterpret_cast<void*>(2 * sizeof(float))); // a_uv
+
+        // per-instance: InstanceRecord layout (stride=96):
+        //   offset  0: mat4 columns 0-3  (locations 2-5)
+        //   offset 64: vec4 color         (location 6)
+        //   offset 80: vec4 uv_rect       (location 7)
+        glBindBuffer(GL_ARRAY_BUFFER, batch.instance_vbo);
+        const auto inst_stride = static_cast<GLsizei>(sizeof(InstanceRecord));
+        for (int col = 0; col < 4; ++col) {
+            glEnableVertexAttribArray(2 + col);
+            glVertexAttribPointer(2 + col, 4, GL_FLOAT, GL_FALSE, inst_stride, reinterpret_cast<void*>(col * 16));
+            glVertexAttribDivisor(2 + col, 1);
+        }
+        glEnableVertexAttribArray(6);
+        glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, inst_stride, reinterpret_cast<void*>(offsetof(InstanceRecord, color)));
+        glVertexAttribDivisor(6, 1);
+        glEnableVertexAttribArray(7);
+        glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, inst_stride, reinterpret_cast<void*>(offsetof(InstanceRecord, uv_rect)));
+        glVertexAttribDivisor(7, 1);
+
+        glBindVertexArray(0);
     }
 
     void UShapeRendererOpenGL_3::init_buffers() {
@@ -385,6 +534,50 @@ namespace umfeld {
         current_vertex_buffer.reserve(1024 * 1024); // NOTE match PGraphics::VBO_BUFFER_CHUNK_SIZE
         opaque_custom_shapes.reserve(128);
         transparent_shapes.reserve(128);
+
+        /* unit quad for instanced rect rendering (triangle strip, [0,1]x[0,1]) */
+        static const float unit_quad_data[] = {
+            0.0f,
+            0.0f,
+            0.0f,
+            0.0f, // bottom-left:  pos(0,0) uv(0,0)
+            1.0f,
+            0.0f,
+            1.0f,
+            0.0f, // bottom-right: pos(1,0) uv(1,0)
+            0.0f,
+            1.0f,
+            0.0f,
+            1.0f, // top-left:     pos(0,1) uv(0,1)
+            1.0f,
+            1.0f,
+            1.0f,
+            1.0f, // top-right:    pos(1,1) uv(1,1)
+        };
+        init_instanced_batch(rect_batch, unit_quad_data, 4, GL_TRIANGLE_STRIP);
+
+        /* unit circle for instanced ellipse rendering (triangle fan, [-1,1]x[-1,1]) */
+        static constexpr int   ELLIPSE_CIRCLE_DETAIL = 36;                        // matches ELLIPSE_DETAIL_DEFAULT
+        static constexpr int   ELLIPSE_VERTEX_COUNT  = ELLIPSE_CIRCLE_DETAIL + 2; // center + ring + close
+        static constexpr float ELLIPSE_ANGLE_STEP    = 2.0f * static_cast<float>(M_PI) / ELLIPSE_CIRCLE_DETAIL;
+        float                  unit_circle_data[ELLIPSE_VERTEX_COUNT * 4];
+        // center vertex
+        unit_circle_data[0] = 0.0f;
+        unit_circle_data[1] = 0.0f;
+        unit_circle_data[2] = 0.5f;
+        unit_circle_data[3] = 0.5f;
+        // outer ring (index 1..ELLIPSE_CIRCLE_DETAIL, plus close at ELLIPSE_CIRCLE_DETAIL+1)
+        for (int i = 0; i <= ELLIPSE_CIRCLE_DETAIL; ++i) {
+            const float angle          = i * ELLIPSE_ANGLE_STEP;
+            const float cx             = std::cos(angle);
+            const float cy             = std::sin(angle);
+            const int   base           = (i + 1) * 4;
+            unit_circle_data[base + 0] = cx;
+            unit_circle_data[base + 1] = cy;
+            unit_circle_data[base + 2] = (cx + 1.0f) * 0.5f;
+            unit_circle_data[base + 3] = (cy + 1.0f) * 0.5f;
+        }
+        init_instanced_batch(ellipse_batch, unit_circle_data, ELLIPSE_VERTEX_COUNT, GL_TRIANGLE_FAN);
     }
 
     void UShapeRendererOpenGL_3::computeShapeCenter(UShape& s) const {

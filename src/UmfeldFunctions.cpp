@@ -80,8 +80,8 @@ EM_ASYNC_JS(int, _em_download_url, (const char* c_url, uint8_t** out_data, int* 
 #include "PGraphicsOpenGL_3.h"
 #ifndef DISABLE_PDF
 #include "PGraphicsPDF.h"
-#include "PGraphicsOBJ.h"
 #endif
+#include "PGraphicsOBJ.h"
 
 namespace umfeld {
 
@@ -1128,4 +1128,12 @@ namespace umfeld {
 
         return "";
     }
+
+    FrameStatistics get_frame_statistics() {
+        if (g == nullptr) {
+            return {};
+        }
+        return g->get_frame_statistics();
+    }
+
 } // namespace umfeld

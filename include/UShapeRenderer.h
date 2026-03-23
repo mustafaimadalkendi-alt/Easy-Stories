@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include <sstream>
+#include <string>
 #include <vector>
 #include <glm/glm.hpp>
 
@@ -46,11 +48,13 @@ namespace umfeld {
          * @param view_matrix
          * @param projection_matrix
          */
-        virtual void flush(const glm::mat4& view_matrix, const glm::mat4& projection_matrix) = 0;
-        virtual ~UShapeRenderer()                                                            = default;
-        virtual void init(PGraphics* g, const std::vector<PShader*>& shader_programs)        = 0; // NOTE init shaders + buffers
-        virtual void submit_shape(UShape& shape)                                             = 0;
-        virtual void set_shader_program(PShader* shader, ShaderProgramType shader_role)      = 0;
+        virtual void flush(const glm::mat4& view_matrix, const glm::mat4& projection_matrix)       = 0;
+        virtual ~UShapeRenderer()                                                                  = default;
+        virtual void            init(PGraphics* g, const std::vector<PShader*>& shader_programs)   = 0; // NOTE init shaders + buffers
+        virtual void            submit_shape(UShape& shape)                                        = 0;
+        virtual void            set_shader_program(PShader* shader, ShaderProgramType shader_role) = 0;
+        virtual void            begin_frame() {}
+        virtual FrameStatistics get_frame_statistics() const { return {}; }
 
     protected:
         PGraphics*            graphics{nullptr};

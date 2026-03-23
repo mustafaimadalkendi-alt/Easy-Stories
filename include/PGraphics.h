@@ -332,6 +332,7 @@ namespace umfeld {
         virtual void        update_full_internal(PImage* img) {}
         virtual void        set_shader_program(PShader* shader, ShaderProgramType shader_role);
         virtual BlendMode   get_blend_mode() const { return current_blend_mode; }
+        FrameStatistics     get_frame_statistics() const;
 
         template<typename T>
         void text(const T& value, const float x, const float y, const float z = 0.0f) {

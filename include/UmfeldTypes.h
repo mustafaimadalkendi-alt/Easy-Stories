@@ -155,4 +155,19 @@ namespace umfeld {
         glm::vec4 emissive  = glm::vec4(0.1f, 0.1f, 0.1f, 1.0f);
         float     shininess = 64.0f;
     };
+
+    struct FrameStatistics {
+        float    framerate{0.0f}; // flush calls per second
+        int      total_shapes{0};
+        int      opaque_shapes{0};
+        int      transparent_shapes{0};
+        int      instanced_shapes{0}; // instanced opaque rects + ellipses
+        int      light_shapes{0};
+        int      stroke_shapes{0}; // point + native line shapes
+        int      line_shapes{0};   // native line primitives
+        int      textured_shapes{0};
+        uint32_t draw_calls{0};
+
+        std::string to_string() const;
+    };
 } // namespace umfeld

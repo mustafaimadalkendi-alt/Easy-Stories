@@ -75,6 +75,9 @@ PGraphics::PGraphics(bool skip_init) : PImage(0, 0), debug_font(nullptr) {
 }
 
 void PGraphics::beginDraw() {
+    if (shape_renderer != nullptr) {
+        shape_renderer->begin_frame();
+    }
     reset_mvp_matrices();
 }
 
@@ -865,12 +868,57 @@ void PGraphics::ellipse(const float a, const float b, const float c, const float
     const float radiusX = width * 0.5f;
     const float radiusY = height * 0.5f;
 
+    // instanced fill path: opaque, default detail, no lights, no custom shader
+    const bool fill_is_opaque = shape_renderer != nullptr &&
+                                color_fill.active &&
+                                !lights_enabled &&
+                                current_custom_shader == nullptr &&
+                                !shape_force_transparent &&
+                                !(interpret_textured_shapes_as_transparent && current_texture != nullptr) &&
+                                color_fill.a >= 1.0f &&
+                                ellipse_detail == ELLIPSE_DETAIL_DEFAULT;
+
+    if (fill_is_opaque) {
+        UShape s;
+        s.instance_type             = InstanceType::ELLIPSE;
+        s.filled                    = true;
+        s.transparent               = false;
+        s.texture_id                = get_current_texture_id();
+        s.model_matrix              = model_matrix;
+        s.instance_record.transform = model_matrix *
+                                      glm::translate(glm::mat4(1.0f), glm::vec3(cx, cy, 0.0f)) *
+                                      glm::scale(glm::mat4(1.0f), glm::vec3(radiusX, radiusY, 1.0f));
+        s.instance_record.color   = as_vec4(color_fill);
+        s.instance_record.uv_rect = glm::vec4(0, 0, 1, 1); // full texture on ellipse
+        shape_renderer->submit_shape(s);
+
+        if (color_stroke.active) {
+            // stroke uses regular path with fill temporarily disabled
+            const bool save_fill = color_fill.active;
+            color_fill.active    = false;
+            std::vector<glm::vec3> points;
+            points.reserve(ellipse_detail + 1);
+            for (int i = 0; i <= ellipse_detail; ++i) {
+                points.emplace_back(cx + radiusX * ellipse_points_LUT[i].x,
+                                    cy + radiusY * ellipse_points_LUT[i].y,
+                                    0.0f);
+            }
+            beginShape(POLYGON);
+            points.pop_back();
+            for (const auto& p: points) {
+                vertex(p.x, p.y, p.z);
+            }
+            endShape(CLOSE);
+            color_fill.active = save_fill;
+        }
+        return;
+    }
+
+    // fallback path: transparent / non-default detail / lit / custom shader
     std::vector<glm::vec3> points;
     points.reserve(ellipse_detail + 1);
 
-    // TODO: recompute LUT if ellipse_detail changes
-    float i_f = 0.0f;
-    for (int i = 0; i <= ellipse_detail; ++i, i_f += 1.0f) {
+    for (int i = 0; i <= ellipse_detail; ++i) {
         points.emplace_back(cx + radiusX * ellipse_points_LUT[i].x,
                             cy + radiusY * ellipse_points_LUT[i].y,
                             0.0f);
@@ -1192,7 +1240,51 @@ void PGraphics::rect(const float x, const float y, const float width, const floa
             break;
     }
 
-    // define rectangle vertices (shared for fill and stroke)
+    // instanced fill path: opaque, no lights, no custom shader
+    const bool fill_is_opaque = shape_renderer != nullptr &&
+                                color_fill.active &&
+                                !lights_enabled &&
+                                current_custom_shader == nullptr &&
+                                !shape_force_transparent &&
+                                !(interpret_textured_shapes_as_transparent && current_texture != nullptr) &&
+                                color_fill.a >= 1.0f;
+
+    if (fill_is_opaque) {
+        UShape s;
+        s.instance_type             = InstanceType::RECT;
+        s.filled                    = true;
+        s.transparent               = false;
+        s.texture_id                = get_current_texture_id();
+        s.model_matrix              = model_matrix;
+        s.instance_record.transform = model_matrix *
+                                      glm::translate(glm::mat4(1.0f), glm::vec3(p1.x, p1.y, 0.0f)) *
+                                      glm::scale(glm::mat4(1.0f), glm::vec3(p2.x - p1.x, p2.y - p1.y, 1.0f));
+        s.instance_record.color   = as_vec4(color_fill);
+        s.instance_record.uv_rect = flip_y_texcoords ? glm::vec4(0, 1, 1, 0) : glm::vec4(0, 0, 1, 1);
+        shape_renderer->submit_shape(s);
+
+        if (color_stroke.active) {
+            // stroke still uses the regular path with fill temporarily disabled
+            const bool save_fill                                    = color_fill.active;
+            color_fill.active                                       = false;
+            static constexpr uint8_t                  NUM_VERTICES  = 4;
+            const std::array<glm::vec3, NUM_VERTICES> rect_vertices = {
+                glm::vec3{p1.x, p1.y, 0}, glm::vec3{p2.x, p1.y, 0},
+                glm::vec3{p2.x, p2.y, 0}, glm::vec3{p1.x, p2.y, 0}};
+            const std::array<glm::vec2, NUM_VERTICES> rect_tex_coords = {
+                glm::vec2{0, flip_y_texcoords ? 1 : 0}, glm::vec2{1, flip_y_texcoords ? 1 : 0},
+                glm::vec2{1, flip_y_texcoords ? 0 : 1}, glm::vec2{0, flip_y_texcoords ? 0 : 1}};
+            beginShape(QUADS);
+            for (size_t i = 0; i < rect_vertices.size(); ++i) {
+                vertex_vec(rect_vertices[i], rect_tex_coords[i]);
+            }
+            endShape();
+            color_fill.active = save_fill;
+        }
+        return;
+    }
+
+    // fallback path: transparent / lit / custom shader
     static constexpr uint8_t                  NUM_VERTICES  = 4;
     const std::array<glm::vec3, NUM_VERTICES> rect_vertices = {
         glm::vec3{p1.x, p1.y, 0},
@@ -1206,7 +1298,7 @@ void PGraphics::rect(const float x, const float y, const float width, const floa
         glm::vec2{0, flip_y_texcoords ? 0 : 1}};
 
     beginShape(QUADS);
-    for (int i = 0; i < rect_vertices.size(); ++i) {
+    for (size_t i = 0; i < rect_vertices.size(); ++i) {
         vertex_vec(rect_vertices[i], rect_tex_coords[i]);
     }
     endShape();
@@ -1940,4 +2032,8 @@ glm::vec2 PGraphics::project_to_screen(const glm::vec4& point_world) const {
     // transform from NDC [-1,1] to screen space [0, width/height]
     return glm::vec2((ndc.x + 1.0f) * 0.5f * width,
                      (1.0f - ndc.y) * 0.5f * height);
+}
+
+FrameStatistics PGraphics::get_frame_statistics() const {
+    return shape_renderer->get_frame_statistics();
 }

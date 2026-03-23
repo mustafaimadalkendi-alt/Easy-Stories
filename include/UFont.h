@@ -84,6 +84,11 @@ namespace umfeld {
         static void generate(std::vector<Vertex>& vertices, const std::string& text, const float startX, const float startY, glm::vec4 color) {
             float x = startX, y = startY;
             for (const char c: text) {
+                if (c == '\n') {
+                    x = startX;
+                    y += P_CHAR_HEIGHT;
+                    continue;
+                }
                 const int       index = static_cast<unsigned char>(c) - 32;
                 float           u     = static_cast<float>(index % ATLAS_COLS) * (1.0f / ATLAS_COLS);
                 float           v     = static_cast<float>(floor(index / ATLAS_COLS)) * (1.0f / ATLAS_ROWS);

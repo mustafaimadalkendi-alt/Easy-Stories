@@ -29,6 +29,7 @@
 #include <glm/glm.hpp>
 
 #include "UmfeldFunctionsAdditional.h"
+#include "UmfeldTypes.h"
 
 #ifndef M_PI
 #define M_PI 3.141592653589793238462643383279502884L
@@ -361,4 +362,5 @@ namespace umfeld {
     std::string sketchPath();
     std::string resolve_data_path(const std::string& path);
 
+    FrameStatistics get_frame_statistics();
 } // namespace umfeld

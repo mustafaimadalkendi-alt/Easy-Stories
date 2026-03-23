@@ -305,6 +305,8 @@ namespace umfeld {
         SHADER_PROGRAM_TEXTURE_LIGHTS,
         SHADER_PROGRAM_POINT, // TODO implement
         SHADER_PROGRAM_LINE,
+        SHADER_PROGRAM_INSTANCED_COLOR,
+        SHADER_PROGRAM_INSTANCED_TEXTURE,
         NUM_SHADER_PROGRAMS
     };
     enum SampleAcquisitionMode {
