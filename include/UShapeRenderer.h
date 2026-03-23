@@ -55,6 +55,7 @@ namespace umfeld {
         virtual void            set_shader_program(PShader* shader, ShaderProgramType shader_role) = 0;
         virtual void            begin_frame() {}
         virtual FrameStatistics get_frame_statistics() const { return {}; }
+        virtual bool            supports_instanced_rendering() const { return false; }
 
     protected:
         PGraphics*            graphics{nullptr};

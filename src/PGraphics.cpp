@@ -870,6 +870,7 @@ void PGraphics::ellipse(const float a, const float b, const float c, const float
 
     // instanced fill path: opaque, default detail, no lights, no custom shader
     const bool fill_is_opaque = shape_renderer != nullptr &&
+                                shape_renderer->supports_instanced_rendering() &&
                                 color_fill.active &&
                                 !lights_enabled &&
                                 current_custom_shader == nullptr &&
@@ -1242,6 +1243,7 @@ void PGraphics::rect(const float x, const float y, const float width, const floa
 
     // instanced fill path: opaque, no lights, no custom shader
     const bool fill_is_opaque = shape_renderer != nullptr &&
+                                shape_renderer->supports_instanced_rendering() &&
                                 color_fill.active &&
                                 !lights_enabled &&
                                 current_custom_shader == nullptr &&

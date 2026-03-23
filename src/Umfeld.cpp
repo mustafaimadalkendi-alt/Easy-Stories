@@ -18,7 +18,9 @@
  */
 
 #include <SDL3/SDL.h>
-#include <SDL3/SDL_main.h>
+#ifndef UMFELD_TESTING
+#include <SDL3/SDL_main.h>  // provides SDL's main() shim — excluded when building tests
+#endif
 
 #include <string>
 #include <thread>

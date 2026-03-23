@@ -52,6 +52,7 @@ namespace umfeld {
         void             set_shader_program(PShader* shader, ShaderProgramType shader_role) override;
         void             begin_frame() override;
         FrameStatistics  get_frame_statistics() const override { return last_frame_stats_; }
+        bool             supports_instanced_rendering() const override { return true; }
 
     private:
         static constexpr int      DEFAULT_NUM_TEXTURES = 16;

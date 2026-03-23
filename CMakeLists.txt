@@ -1128,8 +1128,11 @@ if (BUILD_TESTING)
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
     set(CMAKE_OSX_ARCHITECTURES "x86_64;arm64" CACHE STRING "Build architectures for Mac OS X")
 
+    target_compile_definitions(umfeld-lib PRIVATE UMFELD_TESTING)
+
     add_executable(umfeld-tests test/umfeld_test.cpp)
-    target_link_libraries(umfeld-tests umfeld-lib umfeld-lib-interface)
+    target_link_libraries(umfeld-tests umfeld-lib umfeld-lib-interface SDL3::SDL3 ${FFMPEG_LIBRARIES})
+    target_link_directories(umfeld-tests PRIVATE ${FFMPEG_LIBRARY_DIRS})
 
     add_test(NAME UmfeldTest COMMAND umfeld-tests)
 endif ()
