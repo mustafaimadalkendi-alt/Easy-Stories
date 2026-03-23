@@ -720,7 +720,7 @@ bool PGraphicsOpenGL_3::read_framebuffer_pbo(std::vector<unsigned char>& pixels,
         glBindBuffer(GL_PIXEL_PACK_BUFFER, save_pbo[read_idx]);
         const void* src = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, static_cast<GLsizeiptr>(buf_size),
                                            GL_MAP_READ_BIT | GL_MAP_UNSYNCHRONIZED_BIT);
-        if (src) { std::memcpy(pixels.data(), src, buf_size); glUnmapBuffer(GL_PIXEL_PACK_BUFFER); }
+        if (src) { memcpy(pixels.data(), src, buf_size); glUnmapBuffer(GL_PIXEL_PACK_BUFFER); }
         glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
     } else {
         // first call only: warm both slots synchronously so next frame has valid data
@@ -997,7 +997,7 @@ void PGraphicsOpenGL_3::upload_colorbuffer(uint32_t* pixels) {
             void* dst = glMapBufferRange(GL_PIXEL_UNPACK_BUFFER, 0, buf_size,
                                          GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_BUFFER_BIT);
             if (dst) {
-                std::memcpy(dst, pixels, buf_size);
+                memcpy(dst, pixels, buf_size);
                 glUnmapBuffer(GL_PIXEL_UNPACK_BUFFER);
             }
 
@@ -1179,7 +1179,7 @@ void PGraphicsOpenGL_3::OGL3_pbo_readback(uint32_t* dst, const int w, const int 
         glBindBuffer(GL_PIXEL_PACK_BUFFER, pack_pbo[read_idx]);
         const void* src = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, static_cast<GLsizeiptr>(buf_size),
                                            GL_MAP_READ_BIT | GL_MAP_UNSYNCHRONIZED_BIT);
-        if (src) { std::memcpy(dst, src, buf_size); glUnmapBuffer(GL_PIXEL_PACK_BUFFER); }
+        if (src) { memcpy(dst, src, buf_size); glUnmapBuffer(GL_PIXEL_PACK_BUFFER); }
         glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
     } else {
         // first call only: warm both PBO slots synchronously so next frame has valid data

@@ -309,7 +309,7 @@ namespace umfeld::subsystem {
                         if (bytes_read < 0) {
                             warning_in_function("could not acquire data from ", _device->audio_device->input_device_name, " input stream: ", SDL_GetError());
                         } else if (bytes_read < num_required_bytes) {
-                            std::memset(buffer + bytes_read / sizeof(float), 0, num_required_bytes - bytes_read);
+                            memset(buffer + bytes_read / sizeof(float), 0, num_required_bytes - bytes_read);
                         }
                     }
                 }

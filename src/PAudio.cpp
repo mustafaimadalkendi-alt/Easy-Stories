@@ -46,7 +46,7 @@ void umfeld::split_interleaved_stereo(float* left, float* right, const float* in
 
 void PAudio::copy_input_buffer_to_output_buffer() const {
     if (output_channels == input_channels) {
-        std::memcpy(output_buffer,                                 // destination
+        memcpy(output_buffer,                                 // destination
                     input_buffer,                                  // source
                     input_channels * buffer_size * sizeof(float)); // size
     } else {

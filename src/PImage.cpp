@@ -46,7 +46,7 @@ PImage::PImage(const PImage& other)
     const int len = static_cast<int>(width * height);
     if (other.pixels && len > 0) {
         pixels = new uint32_t[len];
-        std::memcpy(pixels, other.pixels, len * sizeof(uint32_t));
+        memcpy(pixels, other.pixels, len * sizeof(uint32_t));
     }
 }
 
@@ -68,7 +68,7 @@ PImage& PImage::operator=(const PImage& other) {
     pixels        = nullptr;
     if (other.pixels && len > 0) {
         pixels = new uint32_t[len];
-        std::memcpy(pixels, other.pixels, len * sizeof(uint32_t));
+        memcpy(pixels, other.pixels, len * sizeof(uint32_t));
     }
 
     auto_generate_mipmap  = other.auto_generate_mipmap;
@@ -520,7 +520,7 @@ PImage PImage::convert_SDL_Surface_to_PImage(SDL_Surface* surface) {
     }
 
     // Copy pixels
-    std::memcpy(image.pixels, convertedSurface->pixels, static_cast<size_t>(width) * static_cast<size_t>(height) * sizeof(uint32_t));
+    memcpy(image.pixels, convertedSurface->pixels, static_cast<size_t>(width) * static_cast<size_t>(height) * sizeof(uint32_t));
 
     SDL_DestroySurface(convertedSurface); // Clean up converted surface
 
@@ -550,7 +550,7 @@ SDL_Surface* PImage::copy_PImage_to_SDL_Surface(const PImage& image) {
     }
 
     // Copy pixel data into the surface
-    std::memcpy(surface->pixels, image.pixels, static_cast<size_t>(image.width) * static_cast<size_t>(image.height) * sizeof(uint32_t));
+    memcpy(surface->pixels, image.pixels, static_cast<size_t>(image.width) * static_cast<size_t>(image.height) * sizeof(uint32_t));
 
     return surface;
 }
