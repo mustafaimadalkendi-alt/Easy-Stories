@@ -80,6 +80,13 @@ namespace umfeld {
             }
             return texture_cache->add(img);
         }
+        void upload_texture(PImage* img, const uint32_t* pixel_data, int width, int height, int offset_x, int offset_y) override {
+            if (texture_cache == nullptr || img == nullptr) {
+                return;
+            }
+            texture_cache->update(img);
+        }
+
 
         void delete_texture(PImage* img) override {
             if (img == nullptr || img->texture_id == TEXTURE_NOT_GENERATED) {

@@ -17,6 +17,8 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <cstring>
+
 #include "Umfeld.h"
 #include "PAudio.h"
 
@@ -47,8 +49,8 @@ void umfeld::split_interleaved_stereo(float* left, float* right, const float* in
 void PAudio::copy_input_buffer_to_output_buffer() const {
     if (output_channels == input_channels) {
         memcpy(output_buffer,                                 // destination
-                    input_buffer,                                  // source
-                    input_channels * buffer_size * sizeof(float)); // size
+               input_buffer,                                  // source
+               input_channels * buffer_size * sizeof(float)); // size
     } else {
         for (int i = 0; i < buffer_size; ++i) {
             for (int ch = 0; ch < output_channels; ++ch) {
