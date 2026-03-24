@@ -140,13 +140,29 @@ namespace umfeld::subsystem {
         subsystem_flags |= SDL_INIT_VIDEO;
     }
 
+    static void handle_resize(const int new_w, const int new_h) {
+        umfeld::width  = new_w;
+        umfeld::height = new_h;
+        if (g != nullptr) {
+            g->width  = static_cast<float>(new_w);
+            g->height = static_cast<float>(new_h);
+        }
+        if (sdl_renderer != nullptr) {
+            if (retina_support && pixel_density > 1.0f) {
+                SDL_SetRenderLogicalPresentation(sdl_renderer, new_w, new_h, SDL_LOGICAL_PRESENTATION_STRETCH);
+            } else {
+                SDL_SetRenderScale(sdl_renderer, pixel_density, pixel_density);
+            }
+        }
+    }
+
     // ReSharper disable once CppParameterMayBeConstPtrOrRef
     [[maybe_unused]] static void event(SDL_Event* event) {
         if (event == nullptr) {
             return;
         }
         if (event->type == SDL_EVENT_WINDOW_RESIZED) {
-            warning("TODO implement resize in RENDERER_SDL_2D");
+            handle_resize(event->window.data1, event->window.data2);
         }
     }
 
@@ -156,7 +172,7 @@ namespace umfeld::subsystem {
             return;
         }
         if (event->type == SDL_EVENT_WINDOW_RESIZED) {
-            warning("TODO implement resize in RENDERER_SDL_2D");
+            handle_resize(event->window.data1, event->window.data2);
         }
     }
 

@@ -121,38 +121,6 @@ namespace umfeld {
 
             frame_total_shapes_count++;
             shapes.push_back(std::move(shape));
-
-            // TODO below is for debugging only
-            //
-            // if (shape.filled) {
-            //     const int  num_vertices = static_cast<int>(shape.vertices.size());
-            //     SDL_Vertex vertices[num_vertices];
-            //     for (size_t i = 0; i < shape.vertices.size(); ++i) {
-            //         vertices[i].position.x  = shape.vertices[i].position.x;
-            //         vertices[i].position.y  = shape.vertices[i].position.y;
-            //         vertices[i].color.r     = shape.vertices[i].color.r;
-            //         vertices[i].color.g     = shape.vertices[i].color.g;
-            //         vertices[i].color.b     = shape.vertices[i].color.b;
-            //         vertices[i].color.a     = shape.vertices[i].color.a;
-            //         vertices[i].tex_coord.x = shape.vertices[i].tex_coord.x;
-            //         vertices[i].tex_coord.y = shape.vertices[i].tex_coord.y;
-            //     }
-            //     SDL_RenderGeometry(renderer, nullptr, vertices, num_vertices, nullptr, 0);
-            // } else {
-            // const int  num_lines = shape.closed ? static_cast<int>(shape.vertices.size()) + 1 : static_cast<int>(shape.vertices.size());
-            // SDL_FPoint vertices[num_lines];
-            // for (size_t i = 0; i < shape.vertices.size(); ++i) {
-            //     vertices[i].x = shape.vertices[i].position.x;
-            //     vertices[i].y = shape.vertices[i].position.y;
-            // }
-            // if (shape.closed) {
-            //     vertices[num_lines - 1].x = shape.vertices.front().position.x;
-            //     vertices[num_lines - 1].y = shape.vertices.front().position.y;
-            // }
-            // const glm::vec4 c = shape.vertices.front().color;
-            // SDL_SetRenderDrawColorFloat(renderer, c.r, c.g, c.b, c.a);
-            // SDL_RenderLines(renderer, vertices, num_lines);
-            // }
         }
 
         void set_shader_program(PShader* shader, ShaderProgramType shader_role) override {}
@@ -198,158 +166,28 @@ namespace umfeld {
             }
         }
 
-        static void convert_stroke_shape_for_native(UShape& stroke_shape) {
-            // NOTE exact copy of the implementation in PGraphicsOpenGL3D.cpp
-
-            // NOTE convert all shapes here that have no native OpenGL mode to:
-            //      - LINES           -> GL_LINES
-            //      - LINE_STRIP      -> GL_LINE_STRIPS
-            //      - LINE_LOOP       -> GL_LINE_LOOP
-            //      convert the following shapes to conform with one of the 3 native modes ( RESTART is for future implementation of indexed mode ):
-            //      - LINES           -> GL_LINES
-            //      - LINE_STRIP      -> GL_LINE_STRIPS
-            //      - LINE_LOOP       -> GL_LINE_LOOP
-            //      - TRIANGLES       -> GL_LINE_LOOP + RESTART
-            //      - TRIANGLE_STRIP  -> GL_LINE_STRIPS + RESTART
-            //      - TRIANGLE_FAN    -> GL_LINE_LOOP + RESTART
-            //      - QUADS           -> GL_LINE_LOOP + RESTART
-            //      - QUAD_STRIP      -> GL_LINE_STRIPS + RESTART
-            //      - POLYGON(OPEN)   -> GL_LINE_STRIPS
-            //      - POLYGON(CLOSED) -> GL_LINE_LOOP
-
-            if (stroke_shape.mode == LINES ||
-                stroke_shape.mode == LINE_STRIP ||
-                stroke_shape.mode == LINE_LOOP) {
-                return;
-            }
-
-            const auto&  v = stroke_shape.vertices;
-            const size_t n = v.size();
-
-            // helper to append one line segment (two vertices).
-            std::vector<Vertex> out;
-            out.reserve(n * 2); // rough upper bound for typical cases
-            auto add_segment = [&](const size_t i, const size_t j) {
-                if (i < n && j < n) {
-                    out.push_back(v[i]);
-                    out.push_back(v[j]);
-                }
-            };
-
-            switch (stroke_shape.mode) {
-                case TRIANGLES: {
-                    const size_t m = (n / 3) * 3;
-                    for (size_t i = 0; i + 2 < m; i += 3) {
-                        const size_t a = i, b = i + 1, c = i + 2;
-                        add_segment(a, b);
-                        add_segment(b, c);
-                        add_segment(c, a);
-                    }
-                    stroke_shape.vertices = std::move(out);
-                    stroke_shape.mode     = LINES; // TODO better use `draw_as` property
-                    stroke_shape.closed   = false;
-                    stroke_shape.filled   = false;
-                    break;
-                }
-                case TRIANGLE_STRIP: {
-                    if (n >= 3) {
-                        for (size_t k = 2; k < n; ++k) {
-                            const size_t a = k - 2, b = k - 1, c = k;
-                            add_segment(a, b);
-                            add_segment(b, c);
-                            add_segment(c, a);
-                        }
-                    }
-                    stroke_shape.vertices = std::move(out);
-                    stroke_shape.mode     = LINES; // TODO better use `draw_as` property
-                    stroke_shape.closed   = false;
-                    stroke_shape.filled   = false;
-                    break;
-                }
-                case TRIANGLE_FAN: {
-                    if (n >= 3) {
-                        constexpr size_t center = 0;
-                        for (size_t i = 1; i + 1 < n; ++i) {
-                            const size_t a = center, b = i, c = i + 1;
-                            add_segment(a, b);
-                            add_segment(b, c);
-                            add_segment(c, a);
-                        }
-                    }
-                    stroke_shape.vertices = std::move(out);
-                    stroke_shape.mode     = LINES; // TODO better use `draw_as` property
-                    stroke_shape.closed   = false;
-                    stroke_shape.filled   = false;
-                    break;
-                }
-                case QUADS: {
-                    const size_t q = (n / 4) * 4;
-                    for (size_t i = 0; i + 3 < q; i += 4) {
-                        const size_t a = i, b = i + 1, c = i + 2, d = i + 3;
-                        add_segment(a, b);
-                        add_segment(b, c);
-                        add_segment(c, d);
-                        add_segment(d, a);
-                    }
-                    stroke_shape.vertices = std::move(out);
-                    stroke_shape.mode     = LINES; // TODO better use `draw_as` property
-                    stroke_shape.closed   = false;
-                    stroke_shape.filled   = false;
-                    break;
-                }
-                case QUAD_STRIP: {
-                    // Each quad is (i,i+1,i+2,i+3) for i += 2
-                    for (size_t i = 0; i + 3 < n; i += 2) {
-                        const size_t a = i, b = i + 1, c = i + 2, d = i + 3;
-                        add_segment(a, b);
-                        add_segment(b, d);
-                        add_segment(d, c);
-                        add_segment(c, a);
-                    }
-                    stroke_shape.vertices = std::move(out);
-                    stroke_shape.mode     = LINES; // TODO better use `draw_as` property
-                    stroke_shape.closed   = false;
-                    stroke_shape.filled   = false;
-                    break;
-                }
-                case POLYGON:
-                default: {
-                    // Map directly to native line topology based on `closed`.
-                    stroke_shape.mode   = stroke_shape.closed ? LINE_LOOP : LINE_STRIP; // TODO better use `draw_as` property
-                    stroke_shape.filled = false;
-                    // vertices stay as-is
-                    break;
-                }
-            }
-        }
-
         static void process_stroke_shape_for_native(std::vector<UShape>& processed_shape_batch, UShape& stroke_shape) {
-            // NOTE exact copy of the implementation in PGraphicsOpenGL3D.cpp
-
-            if (stroke_shape.mode == LINES ||
-                stroke_shape.mode == LINE_STRIP ||
-                stroke_shape.mode == LINE_LOOP) {
-            } else if (stroke_shape.mode == POINTS) {
-                // NOTE that POINTS are handled separately
-                warning_in_function_once("POINTS should not to be handled here ... this should never happen.");
-            } else {
-                switch (stroke_shape.mode) {
-                    case LINES:
-                    case LINE_STRIP:
-                    case LINE_LOOP:
-                        break;
-                    case TRIANGLES:
-                    case TRIANGLE_STRIP:
-                    case TRIANGLE_FAN:
-                    case QUADS:
-                    case QUAD_STRIP:
-                        convert_stroke_shape_for_native(stroke_shape); // NOTE this converts one of the above shapes to a *renderable* native shape
-                        break;
-                    case POLYGON:
-                    default:
-                        stroke_shape.mode = stroke_shape.closed ? LINE_LOOP : LINE_STRIP; // TODO better use `draw_as` property
-                        break;
-                }
+            switch (stroke_shape.mode) {
+                case LINES:
+                case LINE_STRIP:
+                case LINE_LOOP:
+                    // already a native renderable mode — no conversion needed
+                    break;
+                case POINTS:
+                    warning_in_function_once("POINTS should not be handled here ... this should never happen.");
+                    break;
+                case TRIANGLES:
+                case TRIANGLE_STRIP:
+                case TRIANGLE_FAN:
+                case QUADS:
+                case QUAD_STRIP:
+                    UShapeRenderer::convert_stroke_shape_for_native(stroke_shape);
+                    break;
+                case POLYGON:
+                default:
+                    stroke_shape.mode   = stroke_shape.closed ? LINE_LOOP : LINE_STRIP;
+                    stroke_shape.filled = false;
+                    break;
             }
             processed_shape_batch.push_back(std::move(stroke_shape));
         }
@@ -396,8 +234,26 @@ namespace umfeld {
                     texture = texture_cache->get(shape.texture_id);
                 }
                 SDL_RenderGeometry(renderer, texture, render_vertices.data(), static_cast<int>(num_vertices), nullptr, 0);
-            } else if (shape.mode == LINES ||
-                       shape.mode == LINE_STRIP ||
+            } else if (shape.mode == LINES) {
+                // LINES: isolated pairs v0→v1, v2→v3, … (NOT a connected strip)
+                // NOTE SDL has no per-vertex color for lines; each segment uses its first vertex's color
+                const size_t num_vertices = shape.vertices.size();
+                for (size_t i = 0; i + 1 < num_vertices; i += 2) {
+                    float x0, y0, x1, y1;
+                    if (apply_model_transformations) {
+                        const glm::vec4 p0 = shape.model_matrix * glm::vec4(shape.vertices[i].position.x, shape.vertices[i].position.y, 0.0f, 1.0f);
+                        const glm::vec4 p1 = shape.model_matrix * glm::vec4(shape.vertices[i + 1].position.x, shape.vertices[i + 1].position.y, 0.0f, 1.0f);
+                        x0 = p0.x; y0 = p0.y;
+                        x1 = p1.x; y1 = p1.y;
+                    } else {
+                        x0 = shape.vertices[i].position.x;     y0 = shape.vertices[i].position.y;
+                        x1 = shape.vertices[i + 1].position.x; y1 = shape.vertices[i + 1].position.y;
+                    }
+                    const glm::vec4 c = shape.vertices[i].color;
+                    SDL_SetRenderDrawColorFloat(renderer, c.r, c.g, c.b, c.a);
+                    SDL_RenderLine(renderer, x0, y0, x1, y1);
+                }
+            } else if (shape.mode == LINE_STRIP ||
                        shape.mode == LINE_LOOP) {
                 const size_t base_vertices = shape.vertices.size();
                 if (base_vertices == 0) { return; }
@@ -406,13 +262,19 @@ namespace umfeld {
                 // Use reusable buffer to avoid per-shape heap allocations
                 render_points.resize(num_vertices);
                 for (size_t i = 0; i < base_vertices; ++i) {
-                    render_points[i].x = shape.vertices[i].position.x;
-                    render_points[i].y = shape.vertices[i].position.y;
+                    if (apply_model_transformations) {
+                        const glm::vec4 pos = shape.model_matrix * glm::vec4(shape.vertices[i].position.x, shape.vertices[i].position.y, 0.0f, 1.0f);
+                        render_points[i].x = pos.x;
+                        render_points[i].y = pos.y;
+                    } else {
+                        render_points[i].x = shape.vertices[i].position.x;
+                        render_points[i].y = shape.vertices[i].position.y;
+                    }
                 }
                 if (shape.closed) {
-                    render_points[num_vertices - 1].x = shape.vertices.front().position.x;
-                    render_points[num_vertices - 1].y = shape.vertices.front().position.y;
+                    render_points[num_vertices - 1] = render_points[0];
                 }
+                // NOTE SDL_RenderLines uses a uniform color — per-vertex coloring is not supported
                 const glm::vec4 c = shape.vertices.front().color;
                 SDL_SetRenderDrawColorFloat(renderer, c.r, c.g, c.b, c.a);
                 SDL_RenderLines(renderer, render_points.data(), static_cast<int>(num_vertices));
@@ -423,9 +285,16 @@ namespace umfeld {
                 // Use reusable buffer to avoid per-shape heap allocations
                 render_points.resize(num_points);
                 for (size_t i = 0; i < num_points; ++i) {
-                    render_points[i].x = shape.vertices[i].position.x;
-                    render_points[i].y = shape.vertices[i].position.y;
+                    if (apply_model_transformations) {
+                        const glm::vec4 pos = shape.model_matrix * glm::vec4(shape.vertices[i].position.x, shape.vertices[i].position.y, 0.0f, 1.0f);
+                        render_points[i].x = pos.x;
+                        render_points[i].y = pos.y;
+                    } else {
+                        render_points[i].x = shape.vertices[i].position.x;
+                        render_points[i].y = shape.vertices[i].position.y;
+                    }
                 }
+                // NOTE SDL_RenderPoints uses a uniform color — per-vertex coloring is not supported
                 const glm::vec4 c = shape.vertices.front().color;
                 SDL_SetRenderDrawColorFloat(renderer, c.r, c.g, c.b, c.a);
                 SDL_RenderPoints(renderer, render_points.data(), static_cast<int>(num_points));
