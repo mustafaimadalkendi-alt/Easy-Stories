@@ -152,6 +152,15 @@ bool PShader::check_uniform_location(const std::string& name) const {
     return true;
 }
 
+void PShader::set_texture(const std::string& name, const uint32_t tex_id, const int unit) {
+    if (!program.id) { return; }
+    glActiveTexture(GL_TEXTURE0 + unit);
+    glBindTexture(GL_TEXTURE_2D, tex_id);
+    if (check_uniform_location(name)) {
+        glUniform1i(get_uniform_location(name), unit);
+    }
+}
+
 void PShader::set_uniform(const std::string& name, const int value) {
     if (!program.id) { return; }
     if (check_uniform_location(name)) {

@@ -371,6 +371,16 @@ void PGraphicsOpenGL_3::download_texture(PImage* img) {
     OGL3_read_pixels_from_texture(static_cast<GLuint>(img->texture_id), img->width, img->height, img->pixels);
 }
 
+uint32_t PGraphicsOpenGL_3::pixel_format_to_gl_internal(const PixelFormat fmt) {
+    if (CREATE_SRGB_FBO) { return GL_SRGB8_ALPHA8; }
+    switch (fmt) {
+        case PixelFormat::RGBA16F: return GL_RGBA16F;
+        case PixelFormat::RGBA32F: return GL_RGBA32F;
+        case PixelFormat::RGBA8:
+        default:                  return UMFELD_DEFAULT_INTERNAL_PIXEL_FORMAT;
+    }
+}
+
 void PGraphicsOpenGL_3::init(uint32_t* pixels, const int width, const int height) {
     const int msaa_samples = antialiasing; // TODO not cool to take this from Umfeld
 
@@ -380,7 +390,7 @@ void PGraphicsOpenGL_3::init(uint32_t* pixels, const int width, const int height
     framebuffer.height = height;
     framebuffer.msaa   = render_to_offscreen && msaa_samples > 1;
 
-    constexpr uint32_t internal_target_format = CREATE_SRGB_FBO ? GL_SRGB8_ALPHA8 : UMFELD_DEFAULT_INTERNAL_PIXEL_FORMAT;
+    const uint32_t internal_target_format = pixel_format_to_gl_internal(pixel_format);
 
     if (render_to_offscreen) {
         glGenFramebuffers(1, &framebuffer.id);
@@ -533,7 +543,7 @@ void PGraphicsOpenGL_3::resize(const int new_width, const int new_height, PGraph
     framebuffer.width  = new_width;
     framebuffer.height = new_height;
 
-    constexpr uint32_t internal_target_format = CREATE_SRGB_FBO ? GL_SRGB8_ALPHA8 : UMFELD_DEFAULT_INTERNAL_PIXEL_FORMAT;
+    const uint32_t internal_target_format = pixel_format_to_gl_internal(pixel_format);
 
     // Recreate color target(s)
     if (render_to_offscreen) {
@@ -1383,16 +1393,7 @@ void PGraphicsOpenGL_3::OGL3_draw_fullscreen_texture(const GLuint texture_id) co
         return;
     }
     shader_fullscreen_texture->use();
-    // Ensure texture unit 0 active & bound
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, texture_id);
-    // Set sampler (assuming PShader has generic uniform setter; else raw glUniform)
-    // TODO should use PShader methods
-    // shader_fullscreen_texture->set_uniform("u_texture_unit", 0);
-    const GLint loc = glGetUniformLocation(shader_fullscreen_texture->get_program_id(), "u_texture_unit");
-    if (loc >= 0) {
-        glUniform1i(loc, 0);
-    }
+    shader_fullscreen_texture->set_texture("u_texture_unit", texture_id, 0);
     // VAO must be bound in core profile
     static GLuint empty_VAO = 0;
     if (empty_VAO == 0) {
@@ -1400,6 +1401,18 @@ void PGraphicsOpenGL_3::OGL3_draw_fullscreen_texture(const GLuint texture_id) co
     }
     glBindVertexArray(empty_VAO);
     glDrawArrays(GL_TRIANGLES, 0, 3); // single fullscreen triangle
+    glBindVertexArray(0);
+}
+
+void PGraphicsOpenGL_3::pass(PShader* sh) {
+    if (sh == nullptr) { return; }
+    static GLuint empty_VAO = 0;
+    if (empty_VAO == 0) {
+        glGenVertexArrays(1, &empty_VAO);
+    }
+    sh->use();
+    glBindVertexArray(empty_VAO);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
     glBindVertexArray(0);
 }
 

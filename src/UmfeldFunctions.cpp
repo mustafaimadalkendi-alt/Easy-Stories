@@ -540,6 +540,14 @@ namespace umfeld {
         // }
     }
 
+    PGraphics* createGraphics(const int width, const int height, const PixelFormat format) {
+        if (subsystem_graphics == nullptr) { return nullptr; }
+        const auto graphics    = subsystem_graphics->create_native_graphics(true);
+        graphics->pixel_format = format;
+        graphics->init(nullptr, width, height);
+        return graphics;
+    }
+
     PGraphics* createGraphics(const int width, const int height, const int renderer, const std::string& filename) {
 #ifndef DISABLE_PDF
         if (renderer == PDF) {

@@ -38,6 +38,21 @@ namespace umfeld {
     class PShader;
     class UShapeRenderer;
 
+    /**
+     * @brief Pixel format for framebuffer / offscreen surface allocation.
+     *
+     * RGBA8   – default, 8 bits per channel, compatible with all backends.
+     * RGBA16F – 16-bit half-float per channel; required for HDR data (e.g.
+     *           SDF distances, radiance cascades).  Needs OpenGL 3.0+ / ES 3.0+.
+     * RGBA32F – 32-bit full-float per channel; maximum precision.
+     *           Needs OpenGL 3.0+ / ES 3.0+.
+     */
+    enum class PixelFormat {
+        RGBA8,
+        RGBA16F,
+        RGBA32F,
+    };
+
     class PGraphics : public virtual PImage {
     public:
         struct FrameBufferObject {
@@ -51,6 +66,7 @@ namespace umfeld {
         FrameBufferObject framebuffer{};
         bool              render_to_offscreen{true};
         float             depth_range = 10000.0f;
+        PixelFormat       pixel_format{PixelFormat::RGBA8};
 
         PGraphics();
         ~PGraphics() override;
@@ -80,6 +96,24 @@ namespace umfeld {
         }
 
         /* --- implementation specific methods --- */
+
+        /**
+         * @brief Execute a fullscreen shader pass rendering into this PGraphics.
+         *
+         * The shader must have all uniforms and textures set before calling.
+         * Renders a single fullscreen triangle (no vertex buffer needed).
+         * No-op on non-OpenGL backends.
+         *
+         * @code
+         *   dst->beginDraw();
+         *   sh->use();
+         *   sh->set_texture("uSrc", srcPG->framebuffer.texture_id, 0);
+         *   sh->set_uniform("uRes", glm::vec2(w, h));
+         *   dst->pass(sh);
+         *   dst->endDraw();
+         * @endcode
+         */
+        virtual void pass(PShader* /*shader*/) {}
 
         virtual bool read_framebuffer(std::vector<unsigned char>& pixels) { return false; }
         virtual bool read_framebuffer(std::vector<unsigned char>& pixels, bool use_logical_size) { return read_framebuffer(pixels); }

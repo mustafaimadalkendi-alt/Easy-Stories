@@ -66,6 +66,7 @@ namespace umfeld {
         }
 
         void hint(uint16_t property) override;
+        void pass(PShader* shader) override;
 
         /* --- standard drawing functions --- */
 
@@ -99,6 +100,7 @@ namespace umfeld {
         };
 
         static constexpr bool    CREATE_SRGB_FBO                        = false; // TODO sRGB is WIP
+        static uint32_t          pixel_format_to_gl_internal(PixelFormat fmt);
         static constexpr bool    RENDER_POINT_AS_CIRCLE                 = true;
         static constexpr bool    RENDER_PRIMITVES_AS_SHAPES             = true;
         static constexpr uint8_t NUM_FILL_VERTEX_ATTRIBUTES_XYZ_RGBA_UV = 9;
