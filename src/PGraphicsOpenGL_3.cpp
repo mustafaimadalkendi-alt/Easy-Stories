@@ -247,21 +247,31 @@ void PGraphicsOpenGL_3::render_framebuffer_to_screen(const bool use_blit) {
                           GL_COLOR_BUFFER_BIT, GL_LINEAR); // TODO maybe GL_NEAREST is enough
         glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
     } else {
-        warning("TODO only blitting supported atm … `render_framebuffer_to_screen` needs to implement this ... may re-use existing shader");
-        // glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        // glDisable(GL_DEPTH_TEST);
-        // glDisable(GL_BLEND);
-        //
-        // glUseProgram(shaderProgram);
-        // glBindVertexArray(screenVAO);
-        //
-        // bind_framebuffer_texture();
-        // glUniform1i(glGetUniformLocation(shaderProgram, "screenTexture"), 0);
-        //
-        // glDrawArrays(GL_TRIANGLES, 0, 6);
-        //
-        // glBindVertexArray(0);
-        // glUseProgram(0);
+        // resolve MSAA into a plain 2D texture if needed
+        GLuint src_tex = framebuffer.texture_id;
+        if (framebuffer.msaa) {
+            OGL3_ensure_resolve_fbo(framebuffer.width, framebuffer.height);
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer.id);
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, resolve_fbo);
+            glBlitFramebuffer(0, 0, framebuffer.width, framebuffer.height,
+                              0, 0, framebuffer.width, framebuffer.height,
+                              GL_COLOR_BUFFER_BIT, GL_NEAREST);
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+            src_tex = resolve_tex;
+        }
+
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+        GLboolean depth_was_enabled = glIsEnabled(GL_DEPTH_TEST);
+        GLboolean blend_was_enabled = glIsEnabled(GL_BLEND);
+        glDisable(GL_DEPTH_TEST);
+        glDisable(GL_BLEND);
+
+        OGL3_draw_fullscreen_texture(src_tex);
+
+        if (depth_was_enabled) { glEnable(GL_DEPTH_TEST); }
+        if (blend_was_enabled) { glEnable(GL_BLEND); }
     }
 }
 
