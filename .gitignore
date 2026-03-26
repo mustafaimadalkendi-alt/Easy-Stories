@@ -11,3 +11,4 @@ deployment.bak/
 stage
 install/
 audit/
+template-application/build*
