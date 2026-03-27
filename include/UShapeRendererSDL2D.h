@@ -34,6 +34,8 @@ namespace umfeld {
         std::vector<UShape> processed_shapes; // Reusable buffer to avoid per-frame allocations
         uint32_t            frame_total_shapes_count{0};
         bool                apply_model_transformations{true};
+        glm::mat4           current_view_matrix{1.0f};
+        glm::mat4           current_projection_matrix{1.0f};
 
         // Reusable render buffers to avoid per-shape heap allocations
         mutable std::vector<SDL_Vertex> render_vertices;
@@ -77,6 +79,9 @@ namespace umfeld {
         }
 
         void flush(const glm::mat4& view_matrix, const glm::mat4& projection_matrix) override {
+            current_view_matrix       = view_matrix;
+            current_projection_matrix = projection_matrix;
+
             if (shapes.empty() || graphics == nullptr) {
                 prepare_next_flush_frame();
                 return;
@@ -90,11 +95,9 @@ namespace umfeld {
                 processed_shapes.reserve(shapes.size());
             }
             process_shapes_submission_order(processed_shapes);
-            // flush_shapes_submission_order(processed_shapes, view_matrix, projection_matrix);
             for (auto& shape: processed_shapes) {
                 render_shape(shape);
             }
-            // }
 
             prepare_next_flush_frame();
         }
@@ -192,6 +195,27 @@ namespace umfeld {
             processed_shape_batch.push_back(std::move(stroke_shape));
         }
 
+        /**
+         * Transform a vertex position through the full MVP pipeline with perspective divide,
+         * mapping to SDL2D screen coordinates.
+         *
+         * The projection matrix stored in PGraphics already has Y flipped (projection[1][1] *= -1)
+         * so the NDC → screen mapping is:
+         *   screen_x = (ndc_x + 1) * 0.5 * width
+         *   screen_y = (1 - ndc_y) * 0.5 * height   ← note the Y inversion for screen space
+         */
+        void transform_vertex(const glm::mat4& mvp, const float vx, const float vy, const float vz, float& screen_x, float& screen_y) const {
+            const glm::vec4 clip = mvp * glm::vec4(vx, vy, vz, 1.0f);
+            if (clip.w != 0.0f) {
+                const float inv_w = 1.0f / clip.w;
+                screen_x          = (clip.x * inv_w * 0.5f + 0.5f) * graphics->width;
+                screen_y          = (1.0f - (clip.y * inv_w * 0.5f + 0.5f)) * graphics->height;
+            } else {
+                screen_x = vx;
+                screen_y = vy;
+            }
+        }
+
         void render_shape(const UShape& shape) const {
             // NOTE 'render_shape' handles:
             //      - transparency + depth testing (writing?)
@@ -203,6 +227,8 @@ namespace umfeld {
             // ReSharper disable once CppDFAUnreachableCode
             if (graphics == nullptr) { return; }
 
+            const glm::mat4 mvp = current_projection_matrix * current_view_matrix * shape.model_matrix;
+
             if (shape.mode == TRIANGLES) {
                 const size_t num_vertices = shape.vertices.size();
                 if (num_vertices == 0) { return; }
@@ -210,14 +236,13 @@ namespace umfeld {
                 // Use reusable buffer to avoid per-shape heap allocations
                 render_vertices.resize(num_vertices);
                 for (size_t i = 0; i < num_vertices; ++i) {
-                    // TODO maybe apply 3D transformations here as well
                     if (apply_model_transformations) {
-                        const glm::vec4 pos = shape.model_matrix * glm::vec4(
-                                                                       shape.vertices[i].position.x,
-                                                                       shape.vertices[i].position.y,
-                                                                       0.0f, 1.0f);
-                        render_vertices[i].position.x = pos.x;
-                        render_vertices[i].position.y = pos.y;
+                        transform_vertex(mvp,
+                                         shape.vertices[i].position.x,
+                                         shape.vertices[i].position.y,
+                                         shape.vertices[i].position.z,
+                                         render_vertices[i].position.x,
+                                         render_vertices[i].position.y);
                     } else {
                         render_vertices[i].position.x = shape.vertices[i].position.x;
                         render_vertices[i].position.y = shape.vertices[i].position.y;
@@ -241,10 +266,8 @@ namespace umfeld {
                 for (size_t i = 0; i + 1 < num_vertices; i += 2) {
                     float x0, y0, x1, y1;
                     if (apply_model_transformations) {
-                        const glm::vec4 p0 = shape.model_matrix * glm::vec4(shape.vertices[i].position.x, shape.vertices[i].position.y, 0.0f, 1.0f);
-                        const glm::vec4 p1 = shape.model_matrix * glm::vec4(shape.vertices[i + 1].position.x, shape.vertices[i + 1].position.y, 0.0f, 1.0f);
-                        x0 = p0.x; y0 = p0.y;
-                        x1 = p1.x; y1 = p1.y;
+                        transform_vertex(mvp, shape.vertices[i].position.x, shape.vertices[i].position.y, shape.vertices[i].position.z, x0, y0);
+                        transform_vertex(mvp, shape.vertices[i + 1].position.x, shape.vertices[i + 1].position.y, shape.vertices[i + 1].position.z, x1, y1);
                     } else {
                         x0 = shape.vertices[i].position.x;     y0 = shape.vertices[i].position.y;
                         x1 = shape.vertices[i + 1].position.x; y1 = shape.vertices[i + 1].position.y;
@@ -263,9 +286,8 @@ namespace umfeld {
                 render_points.resize(num_vertices);
                 for (size_t i = 0; i < base_vertices; ++i) {
                     if (apply_model_transformations) {
-                        const glm::vec4 pos = shape.model_matrix * glm::vec4(shape.vertices[i].position.x, shape.vertices[i].position.y, 0.0f, 1.0f);
-                        render_points[i].x = pos.x;
-                        render_points[i].y = pos.y;
+                        transform_vertex(mvp, shape.vertices[i].position.x, shape.vertices[i].position.y, shape.vertices[i].position.z,
+                                         render_points[i].x, render_points[i].y);
                     } else {
                         render_points[i].x = shape.vertices[i].position.x;
                         render_points[i].y = shape.vertices[i].position.y;
@@ -286,9 +308,8 @@ namespace umfeld {
                 render_points.resize(num_points);
                 for (size_t i = 0; i < num_points; ++i) {
                     if (apply_model_transformations) {
-                        const glm::vec4 pos = shape.model_matrix * glm::vec4(shape.vertices[i].position.x, shape.vertices[i].position.y, 0.0f, 1.0f);
-                        render_points[i].x = pos.x;
-                        render_points[i].y = pos.y;
+                        transform_vertex(mvp, shape.vertices[i].position.x, shape.vertices[i].position.y, shape.vertices[i].position.z,
+                                         render_points[i].x, render_points[i].y);
                     } else {
                         render_points[i].x = shape.vertices[i].position.x;
                         render_points[i].y = shape.vertices[i].position.y;
