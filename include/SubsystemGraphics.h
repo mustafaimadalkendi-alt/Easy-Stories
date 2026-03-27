@@ -64,6 +64,25 @@ namespace umfeld {
         //
         // } SDL_DisplayMode;
 
+        static int windowed_w = 0;
+        static int windowed_h = 0;
+
+        if (!fullscreen) {
+            // restore windowed mode using the saved pre-fullscreen size
+            const int restore_w = windowed_w > 0 ? windowed_w : static_cast<int>(umfeld::width);
+            const int restore_h = windowed_h > 0 ? windowed_h : static_cast<int>(umfeld::height);
+            console("switching to windowed: ", restore_w, "×", restore_h);
+            SDL_SetWindowFullscreen(window, false);
+            SDL_SetWindowSize(window, restore_w, restore_h);
+            umfeld::width  = restore_w;
+            umfeld::height = restore_h;
+            return;
+        }
+
+        // save current windowed size before entering fullscreen
+        windowed_w = static_cast<int>(umfeld::width);
+        windowed_h = static_cast<int>(umfeld::height);
+
         print_available_displays();
 
         const SDL_DisplayID display_id = display == DEFAULT ? SDL_GetPrimaryDisplay() : display;
@@ -87,16 +106,16 @@ namespace umfeld {
         }
 
         if (best_mode) {
-            console("switching mode: (", display_id, ") ", best_mode->w, "×", best_mode->h);
+            console("switching to fullscreen: (", display_id, ") ", best_mode->w, "×", best_mode->h);
             umfeld::width  = best_mode->w;
             umfeld::height = best_mode->h;
         } else {
-            console("switching mode: (", display_id, ") desktop mode (no matching mode found for ", target_w, "×", target_h, ")");
+            console("switching to fullscreen: (", display_id, ") desktop mode (no matching mode found for ", target_w, "×", target_h, ")");
             umfeld::width  = target_w;
             umfeld::height = target_h;
         }
         SDL_SetWindowFullscreenMode(window, best_mode); // nullptr = desktop mode
-        SDL_SetWindowFullscreen(window, fullscreen);
+        SDL_SetWindowFullscreen(window, true);
         SDL_free(modes);
     }
 
