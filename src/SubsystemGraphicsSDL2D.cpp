@@ -19,6 +19,7 @@
 
 #include "Umfeld.h"
 #include "PGraphicsSDL2D.h"
+#include "SubsystemGraphics.h"
 
 namespace umfeld::subsystem {
     // TODO Ref https://github.com/libsdl-org/SDL/blob/main/docs/hello.c
@@ -112,6 +113,8 @@ namespace umfeld::subsystem {
 
         console(format_label("renderer name"), SDL_GetRendererName(sdl_renderer));
         console(format_label("renderer property"), SDL_GetRendererProperties(sdl_renderer));
+
+        center_display(window);
 
         SDL_ShowWindow(window);
         return true;

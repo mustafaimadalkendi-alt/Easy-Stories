@@ -23,6 +23,7 @@
 
 #include "UmfeldSDLOpenGL.h" // TODO move to cpp implementation
 #include "Umfeld.h"
+#include "SubsystemGraphics.h"
 #include "PGraphicsOpenGL.h"
 
 namespace umfeld {
@@ -40,25 +41,6 @@ namespace umfeld {
     };
 
     void OGL_draw_pre();
-
-    static void center_display(SDL_Window* window) {
-        int mDisplayLocation;
-        if (display == DEFAULT) {
-            mDisplayLocation = SDL_WINDOWPOS_CENTERED;
-        } else {
-            int mNumDisplays = 0;
-            SDL_GetDisplays(&mNumDisplays);
-            if (display >= mNumDisplays) {
-                error("display index '", display, "' out of range. ",
-                      mNumDisplays, " display", mNumDisplays > 1 ? "s are" : " is",
-                      " available. using default display.");
-                mDisplayLocation = SDL_WINDOWPOS_CENTERED;
-            } else {
-                mDisplayLocation = SDL_WINDOWPOS_CENTERED_DISPLAY(display);
-            }
-        }
-        SDL_SetWindowPosition(window, mDisplayLocation, mDisplayLocation);
-    }
 
     inline bool OGL_init(SDL_Window*&              window,
                          SDL_GLContext&            gl_context,

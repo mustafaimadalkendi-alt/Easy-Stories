@@ -230,7 +230,11 @@ namespace umfeld {
 
     void size(int width, int height, Renderer renderer = RENDERER_DEFAULT);
     void cursor();
+    void cursor(const PImage* img, int x, int y);
     void noCursor();
+
+    void fullScreen(int width = 0, int height = 0, int display = DEFAULT);
+    void windowed();
 
     // ## Math
 
