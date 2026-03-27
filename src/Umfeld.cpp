@@ -19,7 +19,7 @@
 
 #include <SDL3/SDL.h>
 #ifndef UMFELD_TESTING
-#include <SDL3/SDL_main.h>  // provides SDL's main() shim — excluded when building tests
+#include <SDL3/SDL_main.h> // provides SDL's main() shim — excluded when building tests
 #endif
 
 #include <string>
@@ -422,12 +422,21 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
 #endif
                     umfeld::subsystem_graphics = umfeld_create_subsystem_graphics_openglves20();
                     break;
-                default:
                 case umfeld::RENDERER_OPENGL_3_3_CORE:
 #ifndef OPENGL_3_3_CORE
                     umfeld::error("RENDERER_OPENGL_3_3_CORE requires `OPENGL_3_3_CORE` to be defined e.g `-DOPENGL_3_3_CORE` in CLI or `set(UMFELD_OPENGL_VERSION \"OPENGL_3_3_CORE\")` in `CMakeLists.txt`");
 #endif
                     umfeld::subsystem_graphics = umfeld_create_subsystem_graphics_openglv33();
+                    break;
+                case umfeld::RENDERER_SDL_2D:
+                    if (umfeld::render_to_buffer) {
+                        umfeld::render_to_buffer = false;
+                        umfeld::warning("RENDERER_SDL_2D: rendering main graphics to buffer is not supported, disabling.");
+                    }
+                    umfeld::subsystem_graphics = umfeld_create_subsystem_graphics_sdl2d();
+                    break;
+                default:
+                    umfeld::warning("using custom renderer: ", umfeld::renderer);
             }
         }
         if (umfeld::subsystem_graphics == nullptr) {

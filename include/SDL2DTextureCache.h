@@ -21,6 +21,7 @@
 
 #include <SDL3/SDL.h>
 #include <unordered_map>
+#include <unordered_set>
 
 #include "PImage.h"
 
@@ -29,7 +30,8 @@ namespace umfeld {
         const SDL_PixelFormat                 SDL_PIXEL_FORMAT = SDL_PIXELFORMAT_ABGR8888; // correct: uint32_t 0xAABBGGRR = RGBA bytes in memory (little-endian)
         SDL_Renderer*                         renderer;
         int                                   texture_id_counter{1};
-        std::unordered_map<int, SDL_Texture*> cache; // O(1) lookup by texture_id
+        std::unordered_map<int, SDL_Texture*> cache;        // O(1) lookup by texture_id
+        std::unordered_set<int>               external_ids; // textures owned externally (not destroyed by cache)
 
         // memory management constants for constrained systems
 #ifdef SYSTEM_PSP
@@ -48,13 +50,14 @@ namespace umfeld {
         explicit SDL2DTextureCache(SDL_Renderer* renderer) : renderer(renderer) {}
 
         ~SDL2DTextureCache() {
-            // clean up all cached textures
+            // clean up all cached textures (skip externally-owned ones)
             for (auto& [id, texture]: cache) {
-                if (texture) {
+                if (texture && external_ids.find(id) == external_ids.end()) {
                     SDL_DestroyTexture(texture);
                 }
             }
             cache.clear();
+            external_ids.clear();
         }
 
         int add(PImage* image, const bool validate_cached = true) {
@@ -150,11 +153,34 @@ namespace umfeld {
         void remove(const int texture_id) {
             const auto it = cache.find(texture_id);
             if (it != cache.end()) {
-                if (it->second) {
+                if (it->second && external_ids.find(texture_id) == external_ids.end()) {
                     SDL_DestroyTexture(it->second);
                 }
                 cache.erase(it);
+                external_ids.erase(texture_id);
             }
+        }
+
+        /**
+         * Register an externally-owned SDL_Texture in the cache without taking ownership.
+         * The caller is responsible for destroying the texture; the cache will not destroy it.
+         * Returns the texture_id assigned (or existing id if already present).
+         */
+        int add_existing(PImage* image, SDL_Texture* sdl_texture) {
+            if (image == nullptr || sdl_texture == nullptr) {
+                return TEXTURE_NONE;
+            }
+            // already registered in this cache
+            if (image->texture_id != TEXTURE_NOT_GENERATED) {
+                if (cache.find(image->texture_id) != cache.end()) {
+                    return image->texture_id;
+                }
+            }
+            const int id      = texture_id_counter++;
+            image->texture_id = id;
+            cache[id]         = sdl_texture;
+            external_ids.insert(id);
+            return id;
         }
 
         void update(const PImage* image) const {

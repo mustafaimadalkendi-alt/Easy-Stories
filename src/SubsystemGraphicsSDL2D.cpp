@@ -177,8 +177,7 @@ namespace umfeld::subsystem {
     }
 
     static PGraphics* create_native_graphics(const bool render_to_offscreen) {
-        (void) render_to_offscreen;
-        return new PGraphicsSDL2D(sdl_renderer);
+        return new PGraphicsSDL2D(sdl_renderer, render_to_offscreen);
     }
 
     static void set_title(const std::string& title) {
