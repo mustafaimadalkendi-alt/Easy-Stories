@@ -37,6 +37,18 @@ if (DISABLE_SDL3)
 endif ()
 
 ##########################################################################################################
+### PLATFORM FIXES                                                                                      ###
+##########################################################################################################
+
+# suppress ranlib "has no symbols" warnings for empty object files (conditionally-compiled backends)
+if (APPLE)
+    set(CMAKE_C_ARCHIVE_CREATE   "<CMAKE_AR> Scr <TARGET> <LINK_FLAGS> <OBJECTS>")
+    set(CMAKE_CXX_ARCHIVE_CREATE "<CMAKE_AR> Scr <TARGET> <LINK_FLAGS> <OBJECTS>")
+    set(CMAKE_C_ARCHIVE_FINISH   "<CMAKE_RANLIB> -no_warning_for_no_symbols -c <TARGET>")
+    set(CMAKE_CXX_ARCHIVE_FINISH "<CMAKE_RANLIB> -no_warning_for_no_symbols -c <TARGET>")
+endif ()
+
+##########################################################################################################
 ### SHARED HELPER — used by both precompiled and vendored add_umfeld_libs()                            ###
 ##########################################################################################################
 
