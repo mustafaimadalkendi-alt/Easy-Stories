@@ -164,14 +164,20 @@ namespace umfeld {
     std::string nf(const float num, const int left, const int right) {
         std::ostringstream out;
         out << std::fixed << std::setprecision(right) << num;
-        std::string numStr = out.str(); // e.g. " 12.3" or "12.3"
+        std::string numStr = out.str();
 
-        // find the dot (should always succeed now)
-        const auto        dotPos      = numStr.find('.');
-        std::string       integerPart = numStr.substr(0, dotPos);
-        const std::string fractional  = numStr.substr(dotPos); // ".3"
+        const auto  dotPos = numStr.find('.');
+        std::string integerPart;
+        std::string fractional;
 
-        // pad the integer part with leading zeros
+        if (dotPos != std::string::npos) {
+            integerPart = numStr.substr(0, dotPos);
+            fractional  = numStr.substr(dotPos);
+        } else {
+            integerPart = numStr;
+            fractional  = "";
+        }
+
         if (static_cast<int>(integerPart.length()) < left) {
             integerPart.insert(0, left - integerPart.length(), '0');
         }

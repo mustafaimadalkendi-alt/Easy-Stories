@@ -167,6 +167,7 @@ namespace umfeld {
     void     strokeJoin(int join);
     void     strokeCap(int cap);
     void     vertex(float x, float y, float z = 0.0);
+    void     vertex(float x, float y, float u, float v);
     void     vertex(float x, float y, float z, float u, float v);
     void     textFont(PFont* font);
     void     textSize(float size);

@@ -165,6 +165,7 @@ namespace umfeld {
         virtual void endShape(bool closed = false);
         virtual void vertex(float x, float y, float z = 0.0f);
         virtual void vertex(float x, float y, float z, float u, float v);
+        virtual void vertex(const float x, const float y, const float u, const float v) { vertex(x, y, 0.0f, u, v); }
         virtual void vertex(const Vertex& v);
         void         submit_stroke_shape(bool closed, bool force_transparent = false);
         void         submit_fill_shape(bool closed, bool force_transparent = false);
@@ -362,7 +363,7 @@ namespace umfeld {
         virtual void        delete_texture(PImage* img) {}
         virtual void        upload_colorbuffer(uint32_t* pixels) {}
         virtual void        download_colorbuffer(uint32_t* pixels, bool immediate = false) {}
-        virtual void        download_colorbuffer(uint32_t* pixels, int logical_w, int logical_h, bool immediate = false) { download_colorbuffer(pixels, immediate); }
+        virtual void        download_colorbuffer(uint32_t* pixels, int logical_w, int logical_h, const bool immediate = false) { download_colorbuffer(pixels, immediate); }
         virtual void        update_full_internal(PImage* img) {}
         virtual void        set_shader_program(PShader* shader, ShaderProgramType shader_role);
         virtual BlendMode   get_blend_mode() const { return current_blend_mode; }
