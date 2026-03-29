@@ -30,6 +30,7 @@
 
 #include "UmfeldFunctionsAdditional.h"
 #include "UmfeldTypes.h"
+#include "PGraphics.h"
 
 #ifndef M_PI
 #define M_PI 3.141592653589793238462643383279502884L
@@ -152,6 +153,18 @@ namespace umfeld {
 
     PGraphics* createGraphics(int width, int height, int renderer = DEFAULT);
     PGraphics* createGraphics(int width, int height, int renderer, const std::string& filename);
+    /**
+     * @brief Create an offscreen PGraphics with an explicit pixel format.
+     *
+     * Use PixelFormat::RGBA16F or PixelFormat::RGBA32F for HDR/float data
+     * such as SDF distance fields or radiance cascades.  The default
+     * PixelFormat::RGBA8 is equivalent to the two-argument overload.
+     *
+     * @code
+     *   PGraphics* hdrFbo = createGraphics(1920, 1080, PixelFormat::RGBA16F);
+     * @endcode
+     */
+    PGraphics* createGraphics(int width, int height, PixelFormat format);
     void       hint(Hint property);
 
     // ## Image
@@ -217,7 +230,11 @@ namespace umfeld {
 
     void size(int width, int height, Renderer renderer = RENDERER_DEFAULT);
     void cursor();
+    void cursor(const PImage* img, int x, int y);
     void noCursor();
+
+    void fullScreen(int width = 0, int height = 0, int display = DEFAULT);
+    void windowed();
 
     // ## Math
 

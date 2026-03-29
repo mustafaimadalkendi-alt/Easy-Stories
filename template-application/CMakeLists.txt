@@ -9,15 +9,14 @@ set(UMFELD_PATH "${CMAKE_CURRENT_SOURCE_DIR}/..") # or use relative path to set 
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_SOURCE_FILE_EXTENSIONS ${CMAKE_CXX_SOURCE_FILE_EXTENSIONS};pde)
 
 # add sources
 
 include_directories(".")
-file(GLOB SOURCE_FILES "*.cpp")
+file(GLOB SOURCE_FILES "*.cpp" "*.pde")
 add_executable(${PROJECT_NAME} ${SOURCE_FILES})
 
-# add umfeld
-#set(UMFELD_OPENGL_VERSION "OPENGL_ES_3_0")       # set OpenGL version. currently available: "OPENGL_3_3_CORE" or "OPENGL_ES_3_0"
-#option(ENABLE_ANGLE "Enable ANGLE OpenGL ES emulation on macOS ( apple silicon )" ON)
+# add umfeld ( see 'umfeld/documentation/Umfeld-CMake-Options.md' for options )
 add_subdirectory(${UMFELD_PATH} ${CMAKE_BINARY_DIR}/umfeld-lib-${PROJECT_NAME})
 add_umfeld_libs()

@@ -83,6 +83,7 @@ EM_ASYNC_JS(int, _em_download_url, (const char* c_url, uint8_t** out_data, int* 
 #include "PGraphicsPDF.h"
 #endif
 #include "PGraphicsOBJ.h"
+#include "SubsystemGraphics.h"
 
 namespace umfeld {
 
@@ -163,14 +164,20 @@ namespace umfeld {
     std::string nf(const float num, const int left, const int right) {
         std::ostringstream out;
         out << std::fixed << std::setprecision(right) << num;
-        std::string numStr = out.str(); // e.g. " 12.3" or "12.3"
+        std::string numStr = out.str();
 
-        // find the dot (should always succeed now)
-        const auto        dotPos      = numStr.find('.');
-        std::string       integerPart = numStr.substr(0, dotPos);
-        const std::string fractional  = numStr.substr(dotPos); // ".3"
+        const auto  dotPos = numStr.find('.');
+        std::string integerPart;
+        std::string fractional;
 
-        // pad the integer part with leading zeros
+        if (dotPos != std::string::npos) {
+            integerPart = numStr.substr(0, dotPos);
+            fractional  = numStr.substr(dotPos);
+        } else {
+            integerPart = numStr;
+            fractional  = "";
+        }
+
         if (static_cast<int>(integerPart.length()) < left) {
             integerPart.insert(0, left - integerPart.length(), '0');
         }
@@ -538,6 +545,14 @@ namespace umfeld {
         //         return graphics;
         //     }
         // }
+    }
+
+    PGraphics* createGraphics(const int width, const int height, const PixelFormat format) {
+        if (subsystem_graphics == nullptr) { return nullptr; }
+        const auto graphics    = subsystem_graphics->create_native_graphics(true);
+        graphics->pixel_format = format;
+        graphics->init(nullptr, width, height);
+        return graphics;
     }
 
     PGraphics* createGraphics(const int width, const int height, const int renderer, const std::string& filename) {
@@ -918,19 +933,40 @@ namespace umfeld {
 
     void cursor() { SDL_ShowCursor(); }
 
-    // void cursor(PImage* img, int x, int y) {
-    //     SDL_Cursor * SDLCALL SDL_CreateColorCursor(SDL_Surface *surface,
-    //                                                       int hot_x,
-    //                                                       int hot_y);
-    //     SDL_CreateCursor(const Uint8 *data,
-    //                                                  const Uint8 *mask,
-    //                                                  int w, int h, int hot_x,
-    //                                                  int hot_y);
-    //     SDL_SetCursor(SDL_Cursor *cursor);
-    //     SDL_DestroyCursor();
-    // }
+    void cursor(const PImage* img, const int x, const int y) {
+        if (img == nullptr || img->pixels == nullptr) {
+            warning_in_function("image is null or has no pixel data");
+            return;
+        }
+        const int    w       = static_cast<int>(img->width);
+        const int    h       = static_cast<int>(img->height);
+        const int    pitch   = w * static_cast<int>(sizeof(uint32_t));
+        SDL_Surface* surface = SDL_CreateSurfaceFrom(w, h, SDL_PIXELFORMAT_ABGR8888, img->pixels, pitch);
+        if (surface == nullptr) {
+            warning_in_function("failed to create SDL_Surface: ", SDL_GetError());
+            return;
+        }
+        SDL_Cursor* new_cursor = SDL_CreateColorCursor(surface, x, y);
+        SDL_DestroySurface(surface);
+        if (new_cursor == nullptr) {
+            warning_in_function("failed to create cursor: ", SDL_GetError());
+            return;
+        }
+        static SDL_Cursor* custom_cursor = nullptr;
+        SDL_SetCursor(new_cursor);
+        SDL_DestroyCursor(custom_cursor);
+        custom_cursor = new_cursor;
+    }
 
     void noCursor() { SDL_HideCursor(); }
+
+    void fullScreen(const int width, const int height, const int display) {
+        set_fullscreen(get_window(), true, width, height, display);
+    }
+
+    void windowed() {
+        set_fullscreen(get_window(), false, 0, 0, DEFAULT);
+    }
 
     std::string resolve_data_path(const std::string& path) {
         const std::filesystem::path p(path);

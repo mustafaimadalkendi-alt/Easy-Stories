@@ -40,6 +40,15 @@ namespace umfeld {
         virtual void init_default_uniforms();
         virtual void update_uniforms(const glm::mat4& model_matrix, const glm::mat4& view_matrix, const glm::mat4& projection_matrix, int32_t texture_unit);
 
+        /**
+         * @brief Bind a texture to a sampler uniform.
+         *
+         * Activates texture unit @p unit, binds @p tex_id to GL_TEXTURE_2D on
+         * that unit, and sets the sampler uniform @p name to the unit index.
+         * The shader must already be in use (call use() first) or set_texture()
+         * will silently skip if no program is loaded.
+         */
+        void               set_texture(const std::string& name, uint32_t tex_id, int unit = 0);
         void               set_uniform(const std::string& name, int value);
         void               set_uniform(const std::string& name, int value_a, int value_b);
         void               set_uniform(const std::string& name, float value);

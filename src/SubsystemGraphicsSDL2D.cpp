@@ -19,6 +19,7 @@
 
 #include "Umfeld.h"
 #include "PGraphicsSDL2D.h"
+#include "SubsystemGraphics.h"
 
 namespace umfeld::subsystem {
     // TODO Ref https://github.com/libsdl-org/SDL/blob/main/docs/hello.c
@@ -113,6 +114,8 @@ namespace umfeld::subsystem {
         console(format_label("renderer name"), SDL_GetRendererName(sdl_renderer));
         console(format_label("renderer property"), SDL_GetRendererProperties(sdl_renderer));
 
+        center_display(window);
+
         SDL_ShowWindow(window);
         return true;
     }
@@ -140,13 +143,29 @@ namespace umfeld::subsystem {
         subsystem_flags |= SDL_INIT_VIDEO;
     }
 
+    static void handle_resize(const int new_w, const int new_h) {
+        umfeld::width  = new_w;
+        umfeld::height = new_h;
+        if (g != nullptr) {
+            g->width  = static_cast<float>(new_w);
+            g->height = static_cast<float>(new_h);
+        }
+        if (sdl_renderer != nullptr) {
+            if (retina_support && pixel_density > 1.0f) {
+                SDL_SetRenderLogicalPresentation(sdl_renderer, new_w, new_h, SDL_LOGICAL_PRESENTATION_STRETCH);
+            } else {
+                SDL_SetRenderScale(sdl_renderer, pixel_density, pixel_density);
+            }
+        }
+    }
+
     // ReSharper disable once CppParameterMayBeConstPtrOrRef
     [[maybe_unused]] static void event(SDL_Event* event) {
         if (event == nullptr) {
             return;
         }
         if (event->type == SDL_EVENT_WINDOW_RESIZED) {
-            warning("TODO implement resize in RENDERER_SDL_2D");
+            handle_resize(event->window.data1, event->window.data2);
         }
     }
 
@@ -156,13 +175,12 @@ namespace umfeld::subsystem {
             return;
         }
         if (event->type == SDL_EVENT_WINDOW_RESIZED) {
-            warning("TODO implement resize in RENDERER_SDL_2D");
+            handle_resize(event->window.data1, event->window.data2);
         }
     }
 
     static PGraphics* create_native_graphics(const bool render_to_offscreen) {
-        (void) render_to_offscreen;
-        return new PGraphicsSDL2D(sdl_renderer);
+        return new PGraphicsSDL2D(sdl_renderer, render_to_offscreen);
     }
 
     static void set_title(const std::string& title) {

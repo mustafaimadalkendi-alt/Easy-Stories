@@ -572,6 +572,11 @@ namespace umfeld {
         g->vertex(x, y, z);
     }
 
+    void vertex(const float x, const float y, const float u, const float v) {
+        if (g == nullptr) { return; }
+        g->vertex(x, y, u, v);
+    }
+
     void vertex(const float x, const float y, const float z, const float u, const float v) {
         if (g == nullptr) { return; }
         g->vertex(x, y, z, u, v);

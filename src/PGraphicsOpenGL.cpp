@@ -52,6 +52,21 @@ namespace umfeld {
             bind_fbo();
         }
         glViewport(0, 0, framebuffer.width, framebuffer.height);
+
+        // Reset GL state to a known baseline so user code in draw() always
+        // starts clean, regardless of what Umfeld's own drawing functions
+        // changed in the previous frame. Umfeld re-establishes its own state
+        // (e.g. blending) lazily when it actually needs to draw something.
+        glDisable(GL_BLEND);
+        glDisable(GL_DEPTH_TEST);
+        glDisable(GL_SCISSOR_TEST);
+        glDisable(GL_STENCIL_TEST);
+        glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+        glDepthMask(GL_TRUE);
+        glUseProgram(0);
+        glBindVertexArray(0);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, 0);
     }
 
     void PGraphicsOpenGL::endDraw() {
