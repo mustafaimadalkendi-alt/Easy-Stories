@@ -1,36 +1,47 @@
 #!/bin/bash
 
-cd "$(dirname "$0")" || exit 1
-UMFELD_APP_DIR="$(dirname "$0")"
 UMFELD_APP_NAME="template"
+UMFELD_CMD_SCRIPT_PATH=$(cd "$(dirname "${0}")" && pwd)
+UMFELD_CMD_SCRIPT_NAME=$(basename "${0}")
+UMFELD_APP_DIR="$UMFELD_CMD_SCRIPT_PATH/$UMFELD_CMD_SCRIPT_NAME"
+cd "$UMFELD_CMD_SCRIPT_PATH" || exit 1
+
+#cd "$(dirname "$0")" || exit 1
+#UMFELD_APP_DIR="$(dirname "$0")"
 
 # --- Colors ---
 RED=$(tput setaf 1)
 GREEN=$(tput setaf 2)
 YELLOW=$(tput setaf 3)
+PURPLE=$(tput setaf 5)
 NC=$(tput sgr0) # No Color
 
 # --- TUI Helpers ---
 tui_header() {
     clear
-    echo "${GREEN}=== Umfeld App Manager ===${NC}"
+    echo -n "${GREEN}"
+    echo "=================================="
+    echo "=== Umfeld Application Manager ==="
+    echo "=================================="
+    echo -n "${NC}"
     echo
 }
 
 tui_prompt() {
+    echo
     echo -n "${YELLOW}$1${NC} "
     read -r input
     echo "$input"
 }
 
 tui_print_menu() {
-    echo "  1) Configure"
-    echo "  2) Compile"
-    echo "  3) Run"
-    echo "  4) Clean"
-    echo "  5) Exit"
+    echo "  1) configure"
+    echo "  2) compile"
+    echo "  3) run"
+    echo "  4) clean"
+    echo "  5) exit"
     echo
-    echo -n "${YELLOW}Choose an option (1-5): ${NC}"
+    echo -n "${YELLOW}Choose an option (1–5): ${NC}"
 }
 
 # --- Check UMFELD_PATH ---
@@ -118,8 +129,9 @@ UMFELD_APP_BUILD_FOLDER="build-$UMFELD_APP_NAME"
 # --- Main Menu ---
 while true; do
     tui_header
-    echo -n "${YELLOW}"
+    echo -n "${NC}"
     echo "UMFELD_APP_NAME         : $UMFELD_APP_NAME"
+    echo -n "${PURPLE}"
     echo "UMFELD_APP_DIR          : $UMFELD_APP_DIR"
     echo "UMFELD_APP_BUILD_FOLDER : $UMFELD_APP_BUILD_FOLDER"
     echo "UMFELD_PATH             : $UMFELD_PATH"
@@ -146,6 +158,7 @@ while true; do
             echo "${GREEN}Running...${NC}"
             ./$UMFELD_APP_BUILD_FOLDER/$UMFELD_APP_NAME
             echo "  running project..."
+            tui_prompt "Press Enter to continue..."
             ;;
         4)
             tui_header
