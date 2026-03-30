@@ -962,16 +962,16 @@ void PGraphicsOpenGL_3::shininess(const float s) {
 }
 
 void PGraphicsOpenGL_3::setLightPosition(const int num, const float x, const float y, const float z, const bool directional) {
-    // TODO Transform position by current modelview matrix
-    //      For now, assuming world space coordinates
-    lightingState.lightPositions[num] = glm::vec4(x, y, z, directional ? 0.0f : 1.0f);
+    // Transform to view/eye space so the shader lighting equations are in a consistent space
+    const glm::vec4 worldPos(x, y, z, directional ? 0.0f : 1.0f);
+    lightingState.lightPositions[num] = view_matrix * worldPos;
 }
 
 void PGraphicsOpenGL_3::setLightNormal(const int num, const float dx, const float dy, const float dz) {
-    // NOTE normalize the direction vector
     glm::vec3 normal(dx, dy, dz);
     if (glm::length(normal) > 0.0f) {
-        normal = glm::normalize(normal);
+        // Transform direction by the view matrix (upper-left 3x3; no translation for directions)
+        normal = glm::normalize(glm::mat3(view_matrix) * normal);
     }
     lightingState.lightNormals[num] = normal;
 }

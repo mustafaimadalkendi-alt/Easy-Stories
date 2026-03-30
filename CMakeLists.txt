@@ -546,7 +546,7 @@ if (EMSCRIPTEN)
     set(DISABLE_NATIVE_FILE_DIALOGS ON CACHE BOOL "" FORCE)
     set(ENABLE_PORTAUDIO OFF CACHE BOOL "" FORCE)
     set(ENABLE_CAPTURE OFF CACHE BOOL "" FORCE)
-    set(DISABLE_FONT ON CACHE BOOL "" FORCE)
+    # freetype and harfbuzz are available as Emscripten ports; do NOT disable font
     # Force OpenGL ES 3.0 (WebGL 2.0)
     set(UMFELD_OPENGL_VERSION "OPENGL_ES_3_0" CACHE STRING "" FORCE)
 elseif (APPLE)
@@ -792,6 +792,14 @@ if (EMSCRIPTEN)
     target_link_options(umfeld-lib PUBLIC -sUSE_SDL=3 -Wno-experimental)
     target_compile_options(umfeld-lib-interface INTERFACE -sUSE_SDL=3 -Wno-experimental)
     target_link_options(umfeld-lib-interface INTERFACE -sUSE_SDL=3 -Wno-experimental)
+    if (NOT DISABLE_FONT)
+        message(STATUS "    EMSCRIPTEN: using freetype port (-sUSE_FREETYPE=1)")
+        message(STATUS "    EMSCRIPTEN: using harfbuzz port (-sUSE_HARFBUZZ=1)")
+        target_compile_options(umfeld-lib PUBLIC -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1)
+        target_link_options(umfeld-lib PUBLIC -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1)
+        target_compile_options(umfeld-lib-interface INTERFACE -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1)
+        target_link_options(umfeld-lib-interface INTERFACE -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1)
+    endif ()
 elseif (WIN32)
     target_link_libraries(umfeld-lib PUBLIC wsock32 ws2_32 winmm)
 elseif (APPLE)
@@ -872,7 +880,7 @@ if (NOT DISABLE_GLM)
 endif (NOT DISABLE_GLM)
 
 if (NOT DISABLE_GRAPHICS)
-    if (NOT DISABLE_FONT)
+    if (NOT DISABLE_FONT AND NOT EMSCRIPTEN)
         discover_library(       # TODO does freetype require OpenGL
                 umfeld-lib
                 Freetype
@@ -893,7 +901,7 @@ if (NOT DISABLE_GRAPHICS)
                 "harfbuzz/hb.h"
                 PRIVATE
         )
-    endif (NOT DISABLE_FONT)
+    endif (NOT DISABLE_FONT AND NOT EMSCRIPTEN)
 
     if (NOT DISABLE_OPENGL AND NOT EMSCRIPTEN)
         discover_library(
@@ -1106,6 +1114,9 @@ function(add_umfeld_libs)
                 -sMAX_WEBGL_VERSION=2
                 -sASYNCIFY
         )
+        if (NOT DISABLE_FONT)
+            target_link_options(${PROJECT_NAME} PRIVATE -sUSE_FREETYPE=1 -sUSE_HARFBUZZ=1)
+        endif ()
         # Generate .html output
         set_target_properties(${PROJECT_NAME} PROPERTIES SUFFIX ".html")
         # Use local shell.html if it exists in the application source directory
