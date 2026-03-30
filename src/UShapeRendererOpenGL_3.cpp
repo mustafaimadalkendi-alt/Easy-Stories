@@ -1893,15 +1893,21 @@ namespace umfeld {
             current_vertex_buffer.clear();
             current_vertex_buffer.resize(chunk_vertex_count);
 
-            size_t vertex_offset = 0;
+            constexpr uint32_t opengl_shape_mode = GL_TRIANGLES;
+            size_t             vertex_offset      = 0;
             for (size_t i = 0; i < chunkSize; ++i) {
                 const auto* s = shapes_to_render[offset + i];
 
-                // OPTIMIZE cache lighting state
+                // flush accumulated vertices before changing material uniforms so each
+                // shape's material is active for its own draw call
                 if (s->light_enabled) {
                     const bool lighting_changed = !frame_state_cache.last_lighting_state_valid ||
                                                   memcmp(&s->lighting, &frame_state_cache.last_lighting_state, sizeof(LightingState)) != 0;
                     if (lighting_changed) {
+                        if (vertex_offset > 0) {
+                            OGL3_draw_vertex_buffer(opengl_shape_mode, vertex_offset, current_vertex_buffer.data());
+                            vertex_offset = 0;
+                        }
                         if (s->texture_id == TEXTURE_NONE) {
                             set_light_uniforms(shader_color_lights.uniforms, s->lighting);
                         } else {
@@ -1924,11 +1930,10 @@ namespace umfeld {
                 }
                 vertex_offset += m;
             }
-            /* adapt buffer size if necessary */
-            constexpr uint32_t opengl_shape_mode = GL_TRIANGLES;
-            const uint32_t     vertex_count      = current_vertex_buffer.size();
-            const Vertex*      vertex_data       = current_vertex_buffer.data();
-            OGL3_draw_vertex_buffer(opengl_shape_mode, vertex_count, vertex_data);
+            // draw remaining accumulated vertices
+            if (vertex_offset > 0) {
+                OGL3_draw_vertex_buffer(opengl_shape_mode, vertex_offset, current_vertex_buffer.data());
+            }
         }
     }
 

@@ -306,10 +306,18 @@ namespace umfeld {
         virtual void     camera();
         virtual void     camera(float eyeX, float eyeY, float eyeZ, float centerX, float centerY, float centerZ, float upX, float upY, float upZ);
         virtual void     frustum(float left, float right, float bottom, float top, float near, float far);
+        virtual void     ortho();
         virtual void     ortho(float left, float right, float bottom, float top, float near, float far);
+        virtual void     perspective();
         virtual void     perspective(float fovy, float aspect, float near, float far);
         virtual void     printCamera();
         virtual void     printProjection();
+        virtual float    modelX(float x, float y, float z);
+        virtual float    modelY(float x, float y, float z);
+        virtual float    modelZ(float x, float y, float z);
+        virtual float    screenX(float x, float y, float z);
+        virtual float    screenY(float x, float y, float z);
+        virtual float    screenZ(float x, float y, float z);
         virtual void     lights() {}
         virtual void     noLights() {}
         virtual void     ambientLight(float r, float g, float b, float x, float y, float z) {}

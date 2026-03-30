@@ -12,3 +12,4 @@ stage
 install/
 audit/
 template-application/build*
+build*

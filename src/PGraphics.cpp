@@ -1490,8 +1490,7 @@ void PGraphics::reset_mvp_matrices() {
     resetMatrix();
     /* projection_matrix */
     in_camera_block = false;
-    perspective(DEFAULT_CAMERA_FOV_RADIANS, width / height, 0.1f, depth_range);
-    projection_matrix[1][1] *= -1.0f;
+    perspective(DEFAULT_CAMERA_FOV_RADIANS, width / height, 0.1f, depth_range); // Y-flip applied inside perspective()
     /* view_matrix */
     PGraphics::camera();
 
@@ -1650,16 +1649,22 @@ void PGraphics::camera() {
 }
 
 void PGraphics::frustum(const float left, const float right, const float bottom, const float top, const float near, const float far) {
-    const glm::mat4 proj = glm::frustum(left, right, bottom, top, near, far);
+    glm::mat4 proj  = glm::frustum(left, right, bottom, top, near, far);
+    proj[1][1]      *= -1.0f; // Y-flip: maintain Processing Y-down convention (Y=0 at top)
     if (in_camera_block) {
         temp_projection_matrix = proj;
     } else {
         update_projection_matrix(proj);
     }
+}
+
+void PGraphics::ortho() {
+    ortho(-width / 2.0f, width / 2.0f, -height / 2.0f, height / 2.0f, -height, height);
 }
 
 void PGraphics::ortho(const float left, const float right, const float bottom, const float top, const float near, const float far) {
-    const glm::mat4 proj = glm::ortho(left, right, bottom, top, near, far);
+    glm::mat4 proj  = glm::ortho(left, right, bottom, top, near, far);
+    proj[1][1]      *= -1.0f; // Y-flip: maintain Processing Y-down convention (Y=0 at top)
     if (in_camera_block) {
         temp_projection_matrix = proj;
     } else {
@@ -1667,13 +1672,54 @@ void PGraphics::ortho(const float left, const float right, const float bottom, c
     }
 }
 
+void PGraphics::perspective() {
+    constexpr float fovy    = glm::pi<float>() / 3.0f; // PI/3 = 60 degrees, matches Processing default
+    const float     aspect  = static_cast<float>(width) / static_cast<float>(height);
+    const float     cameraZ = (height / 2.0f) / tan(fovy / 2.0f);
+    perspective(fovy, aspect, cameraZ / 10.0f, cameraZ * 10.0f);
+}
+
 void PGraphics::perspective(const float fovy, const float aspect, const float near, const float far) {
-    const glm::mat4 proj = glm::perspective(fovy, aspect, near, far);
+    glm::mat4 proj  = glm::perspective(fovy, aspect, near, far);
+    proj[1][1]      *= -1.0f; // Y-flip: maintain Processing Y-down convention (Y=0 at top)
     if (in_camera_block) {
         temp_projection_matrix = proj;
     } else {
         update_projection_matrix(proj);
     }
+}
+
+float PGraphics::modelX(const float x, const float y, const float z) {
+    const glm::vec4 result = model_matrix * glm::vec4(x, y, z, 1.0f);
+    return result.x;
+}
+
+float PGraphics::modelY(const float x, const float y, const float z) {
+    const glm::vec4 result = model_matrix * glm::vec4(x, y, z, 1.0f);
+    return result.y;
+}
+
+float PGraphics::modelZ(const float x, const float y, const float z) {
+    const glm::vec4 result = model_matrix * glm::vec4(x, y, z, 1.0f);
+    return result.z;
+}
+
+float PGraphics::screenX(const float x, const float y, const float z) {
+    glm::vec3 p(x, y, z);
+    to_screen_space(p);
+    return p.x;
+}
+
+float PGraphics::screenY(const float x, const float y, const float z) {
+    glm::vec3 p(x, y, z);
+    to_screen_space(p);
+    return p.y;
+}
+
+float PGraphics::screenZ(const float x, const float y, const float z) {
+    glm::vec3 p(x, y, z);
+    to_screen_space(p);
+    return p.z;
 }
 
 void PGraphics::printCamera() {
