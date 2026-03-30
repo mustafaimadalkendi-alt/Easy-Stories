@@ -883,6 +883,57 @@ namespace umfeld {
         g->noLights();
     }
 
+    void ambientLight(const float r, const float g_val, const float b, const float x, const float y, const float z) {
+        if (g == nullptr) { return; }
+        g->ambientLight(r, g_val, b, x, y, z);
+    }
+
+    void directionalLight(const float r, const float g_val, const float b, const float nx, const float ny, const float nz) {
+        if (g == nullptr) { return; }
+        g->directionalLight(r, g_val, b, nx, ny, nz);
+    }
+
+    void pointLight(const float r, const float g_val, const float b, const float x, const float y, const float z) {
+        if (g == nullptr) { return; }
+        g->pointLight(r, g_val, b, x, y, z);
+    }
+
+    void spotLight(const float r, const float g_val, const float b, const float x, const float y, const float z,
+                   const float nx, const float ny, const float nz, const float angle, const float concentration) {
+        if (g == nullptr) { return; }
+        g->spotLight(r, g_val, b, x, y, z, nx, ny, nz, angle, concentration);
+    }
+
+    void lightFalloff(const float constant, const float linear, const float quadratic) {
+        if (g == nullptr) { return; }
+        g->lightFalloff(constant, linear, quadratic);
+    }
+
+    void lightSpecular(const float r, const float g_val, const float b) {
+        if (g == nullptr) { return; }
+        g->lightSpecular(r, g_val, b);
+    }
+
+    void ambient(const float r, const float g_val, const float b) {
+        if (g == nullptr) { return; }
+        g->ambient(r, g_val, b);
+    }
+
+    void specular(const float r, const float g_val, const float b) {
+        if (g == nullptr) { return; }
+        g->specular(r, g_val, b);
+    }
+
+    void emissive(const float r, const float g_val, const float b) {
+        if (g == nullptr) { return; }
+        g->emissive(r, g_val, b);
+    }
+
+    void shininess(const float s) {
+        if (g == nullptr) { return; }
+        g->shininess(s);
+    }
+
     int displayDensity() {
         if (g == nullptr) { return 0; }
         return g->displayDensity();
