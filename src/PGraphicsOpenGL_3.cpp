@@ -804,16 +804,17 @@ void PGraphicsOpenGL_3::noLights() {
 
 void PGraphicsOpenGL_3::lights() {
     lights_enabled = true;
-
-    ambient(0.5f, 0.5f, 0.5f);
-    specular(0.5f, 0.5f, 0.5f);
-    emissive(0.1f, 0.1f, 0.1f);
-    shininess(64.0f);
+    // Matches Processing defaults exactly:
+    //   ambientLight(128, 128, 128)
+    //   directionalLight(128, 128, 128, 0, 0, -1)
+    //   lightFalloff(1, 0, 0)
+    //   lightSpecular(0, 0, 0)
+    // NOTE: lights() intentionally does NOT set material properties
+    //       (ambient, specular, emissive, shininess). Those are user responsibilities.
     lightFalloff(1, 0, 0);
     lightSpecular(0, 0, 0);
-
     ambientLight(128 / 255.0f, 128 / 255.0f, 128 / 255.0f);
-    directionalLight(128 / 255.0f, 128 / 255.0f, 128 / 255.0f, 0, 0, 1); // TODO why is this (0, 0, 1) and not (0, 0, -1) as described in the documentation?
+    directionalLight(128 / 255.0f, 128 / 255.0f, 128 / 255.0f, 0, 0, -1);
 }
 
 void PGraphicsOpenGL_3::ambientLight(const float r, const float g, const float b, const float x, const float y, const float z) {

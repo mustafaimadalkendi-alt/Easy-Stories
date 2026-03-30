@@ -788,19 +788,15 @@ namespace umfeld {
         g->normal(x, y, z, w);
     }
 
-    // void beginCamera() {
-    //     if (g == nullptr) {
-    //         return;
-    //     }
-    //     g->beginCamera();
-    // }
-    //
-    // void endCamera() {
-    //     if (g == nullptr) {
-    //         return;
-    //     }
-    //     g->endCamera();
-    // }
+    void beginCamera() {
+        if (g == nullptr) { return; }
+        g->beginCamera();
+    }
+
+    void endCamera() {
+        if (g == nullptr) { return; }
+        g->endCamera();
+    }
 
     void camera(const float eyeX, const float eyeY, const float eyeZ, const float centerX, const float centerY, const float centerZ, const float upX, const float upY, const float upZ) {
         if (g == nullptr) { return; }
@@ -817,14 +813,24 @@ namespace umfeld {
         g->frustum(left, right, bottom, top, near, far);
     }
 
+    void ortho() {
+        if (g == nullptr) { return; }
+        g->ortho();
+    }
+
     void ortho(const float left, const float right, const float bottom, const float top, const float near, const float far) {
         if (g == nullptr) { return; }
         g->ortho(left, right, bottom, top, near, far);
     }
 
-    void perspective(const float fovYDegrees, const float aspect, const float near, const float far) {
+    void perspective() {
         if (g == nullptr) { return; }
-        g->perspective(fovYDegrees, aspect, near, far);
+        g->perspective();
+    }
+
+    void perspective(const float fovy, const float aspect, const float near, const float far) {
+        if (g == nullptr) { return; }
+        g->perspective(fovy, aspect, near, far);
     }
 
     void printCamera() {
@@ -835,6 +841,36 @@ namespace umfeld {
     void printProjection() {
         if (g == nullptr) { return; }
         g->printProjection();
+    }
+
+    float modelX(const float x, const float y, const float z) {
+        if (g == nullptr) { return 0.0f; }
+        return g->modelX(x, y, z);
+    }
+
+    float modelY(const float x, const float y, const float z) {
+        if (g == nullptr) { return 0.0f; }
+        return g->modelY(x, y, z);
+    }
+
+    float modelZ(const float x, const float y, const float z) {
+        if (g == nullptr) { return 0.0f; }
+        return g->modelZ(x, y, z);
+    }
+
+    float screenX(const float x, const float y, const float z) {
+        if (g == nullptr) { return 0.0f; }
+        return g->screenX(x, y, z);
+    }
+
+    float screenY(const float x, const float y, const float z) {
+        if (g == nullptr) { return 0.0f; }
+        return g->screenY(x, y, z);
+    }
+
+    float screenZ(const float x, const float y, const float z) {
+        if (g == nullptr) { return 0.0f; }
+        return g->screenZ(x, y, z);
     }
 
     void lights() {
