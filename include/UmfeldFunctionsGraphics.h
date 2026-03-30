@@ -219,6 +219,16 @@ namespace umfeld {
     void     printProjection();
     void     lights();
     void     noLights();
+    void     ambientLight(float r, float g, float b, float x = 0, float y = 0, float z = 0);
+    void     directionalLight(float r, float g, float b, float nx, float ny, float nz);
+    void     pointLight(float r, float g, float b, float x, float y, float z);
+    void     spotLight(float r, float g, float b, float x, float y, float z, float nx, float ny, float nz, float angle, float concentration);
+    void     lightFalloff(float constant, float linear, float quadratic);
+    void     lightSpecular(float r, float g, float b);
+    void     ambient(float r, float g, float b);
+    void     specular(float r, float g, float b);
+    void     emissive(float r, float g, float b);
+    void     shininess(float s);
     int      displayDensity();
 
     /* --- additional --- */
