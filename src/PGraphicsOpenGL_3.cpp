@@ -813,8 +813,8 @@ void PGraphicsOpenGL_3::lights() {
     //       (ambient, specular, emissive, shininess). Those are user responsibilities.
     lightFalloff(1, 0, 0);
     lightSpecular(0, 0, 0);
-    ambientLight(128 / 255.0f, 128 / 255.0f, 128 / 255.0f);
-    directionalLight(128 / 255.0f, 128 / 255.0f, 128 / 255.0f, 0, 0, -1);
+    ambientLight(128, 128, 128);
+    directionalLight(128, 128, 128, 0, 0, -1);
 }
 
 void PGraphicsOpenGL_3::ambientLight(const float r, const float g, const float b, const float x, const float y, const float z) {
@@ -823,12 +823,15 @@ void PGraphicsOpenGL_3::ambientLight(const float r, const float g, const float b
         return;
     }
 
+    glm::vec4 c;
+    interpret_color_mode(c, r, g, b, color_mode_state.range.a);
+
     lightingState.lightType[lightingState.lightCount] = LightingState::AMBIENT;
 
     setLightPosition(lightingState.lightCount, x, y, z, false);
     setLightNormal(lightingState.lightCount, 0, 0, 0);
 
-    setLightAmbient(lightingState.lightCount, r, g, b);
+    setLightAmbient(lightingState.lightCount, c.r, c.g, c.b);
     setNoLightDiffuse(lightingState.lightCount);
     setNoLightSpecular(lightingState.lightCount);
     setNoLightSpot(lightingState.lightCount);
@@ -845,13 +848,16 @@ void PGraphicsOpenGL_3::directionalLight(const float r, const float g, const flo
         return;
     }
 
+    glm::vec4 c;
+    interpret_color_mode(c, r, g, b, color_mode_state.range.a);
+
     lightingState.lightType[lightingState.lightCount] = LightingState::DIRECTIONAL;
 
     setLightPosition(lightingState.lightCount, 0, 0, 0, true); // directional = true
     setLightNormal(lightingState.lightCount, nx, ny, nz);
 
     setNoLightAmbient(lightingState.lightCount);
-    setLightDiffuse(lightingState.lightCount, r, g, b);
+    setLightDiffuse(lightingState.lightCount, c.r, c.g, c.b);
     setLightSpecular(lightingState.lightCount,
                      lightingState.currentLightSpecular.r,
                      lightingState.currentLightSpecular.g,
@@ -868,13 +874,16 @@ void PGraphicsOpenGL_3::pointLight(const float r, const float g, const float b, 
         return;
     }
 
+    glm::vec4 c;
+    interpret_color_mode(c, r, g, b, color_mode_state.range.a);
+
     lightingState.lightType[lightingState.lightCount] = LightingState::POINT;
 
     setLightPosition(lightingState.lightCount, x, y, z, false);
     setLightNormal(lightingState.lightCount, 0, 0, 0);
 
     setNoLightAmbient(lightingState.lightCount);
-    setLightDiffuse(lightingState.lightCount, r, g, b);
+    setLightDiffuse(lightingState.lightCount, c.r, c.g, c.b);
     setLightSpecular(lightingState.lightCount,
                      lightingState.currentLightSpecular.r,
                      lightingState.currentLightSpecular.g,
@@ -895,13 +904,16 @@ void PGraphicsOpenGL_3::spotLight(const float r, const float g, const float b, c
         return;
     }
 
+    glm::vec4 c;
+    interpret_color_mode(c, r, g, b, color_mode_state.range.a);
+
     lightingState.lightType[lightingState.lightCount] = LightingState::SPOT;
 
     setLightPosition(lightingState.lightCount, x, y, z, false);
     setLightNormal(lightingState.lightCount, nx, ny, nz);
 
     setNoLightAmbient(lightingState.lightCount);
-    setLightDiffuse(lightingState.lightCount, r, g, b);
+    setLightDiffuse(lightingState.lightCount, c.r, c.g, c.b);
     setLightSpecular(lightingState.lightCount,
                      lightingState.currentLightSpecular.r,
                      lightingState.currentLightSpecular.g,
@@ -922,19 +934,27 @@ void PGraphicsOpenGL_3::lightFalloff(const float constant, const float linear, c
 }
 
 void PGraphicsOpenGL_3::lightSpecular(const float r, const float g, const float b) {
-    lightingState.currentLightSpecular = glm::vec3(r, g, b);
+    glm::vec4 c;
+    interpret_color_mode(c, r, g, b, color_mode_state.range.a);
+    lightingState.currentLightSpecular = glm::vec3(c.r, c.g, c.b);
 }
 
 void PGraphicsOpenGL_3::ambient(const float r, const float g, const float b) {
-    lightingState.ambient = glm::vec4(r, g, b, 1.0f);
+    glm::vec4 c;
+    interpret_color_mode(c, r, g, b, color_mode_state.range.a);
+    lightingState.ambient = glm::vec4(c.r, c.g, c.b, 1.0f);
 }
 
 void PGraphicsOpenGL_3::specular(const float r, const float g, const float b) {
-    lightingState.specular = glm::vec4(r, g, b, 1.0f);
+    glm::vec4 c;
+    interpret_color_mode(c, r, g, b, color_mode_state.range.a);
+    lightingState.specular = glm::vec4(c.r, c.g, c.b, 1.0f);
 }
 
 void PGraphicsOpenGL_3::emissive(const float r, const float g, const float b) {
-    lightingState.emissive = glm::vec4(r, g, b, 1.0f);
+    glm::vec4 c;
+    interpret_color_mode(c, r, g, b, color_mode_state.range.a);
+    lightingState.emissive = glm::vec4(c.r, c.g, c.b, 1.0f);
 }
 
 void PGraphicsOpenGL_3::shininess(const float s) {
