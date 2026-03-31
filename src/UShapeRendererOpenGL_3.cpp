@@ -503,6 +503,11 @@ namespace umfeld {
     }
 
     void UShapeRendererOpenGL_3::init_buffers() {
+        // The projection matrix always has a Y-flip (proj[1][1] *= -1) to maintain
+        // Processing's Y-down coordinate convention. This reverses triangle winding,
+        // so we declare CW as front-facing to keep gl_FrontFacing correct.
+        glFrontFace(GL_CW);
+
         glGenVertexArrays(1, &default_vao);
         bind_default_vertex_array();
 
