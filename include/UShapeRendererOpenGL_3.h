@@ -45,7 +45,7 @@ namespace umfeld {
             CENTER_OF_MASS,
         };
 
-        ~UShapeRendererOpenGL_3() override = default;
+        ~UShapeRendererOpenGL_3() override;
         void            init(PGraphics* g, const std::vector<PShader*>& shader_programs) override;
         void            submit_shape(UShape& s) override;
         void            flush(const glm::mat4& view_matrix, const glm::mat4& projection_matrix) override;

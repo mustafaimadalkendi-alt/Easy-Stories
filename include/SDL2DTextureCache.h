@@ -20,8 +20,10 @@
 #pragma once
 
 #include <SDL3/SDL.h>
+#include <algorithm>
 #include <unordered_map>
 #include <unordered_set>
+#include <vector>
 
 #include "PImage.h"
 
@@ -30,8 +32,10 @@ namespace umfeld {
         const SDL_PixelFormat                 SDL_PIXEL_FORMAT = SDL_PIXELFORMAT_ABGR8888; // correct: uint32_t 0xAABBGGRR = RGBA bytes in memory (little-endian)
         SDL_Renderer*                         renderer;
         int                                   texture_id_counter{1};
-        std::unordered_map<int, SDL_Texture*> cache;        // O(1) lookup by texture_id
-        std::unordered_set<int>               external_ids; // textures owned externally (not destroyed by cache)
+        std::unordered_map<int, SDL_Texture*> cache;              // O(1) lookup by texture_id
+        std::unordered_set<int>               external_ids;       // textures owned externally (not destroyed by cache)
+        mutable std::unordered_map<int, uint32_t> last_access;       // LRU tracking: texture_id → last access tick
+        mutable uint32_t                          access_counter{0}; // monotonically increasing tick
 
         // memory management constants for constrained systems
 #ifdef SYSTEM_PSP
@@ -58,6 +62,7 @@ namespace umfeld {
             }
             cache.clear();
             external_ids.clear();
+            last_access.clear();
         }
 
         int add(PImage* image, const bool validate_cached = true) {
@@ -77,22 +82,31 @@ namespace umfeld {
 
             // Safety check: prevent cache from growing unbounded on constrained systems
             if (cache.size() >= MAX_CACHED_TEXTURES) {
-                // Cache is full
-                // For now, clear the cache to allow new textures to be added.
-                // This is a simple eviction strategy. A more sophisticated one would use LRU.
-                warning_in_function_once("texture cache full (", MAX_CACHED_TEXTURES, "), clearing cache");
-                for (auto& [id, tex]: cache) {
-                    if (tex) {
-                        SDL_DestroyTexture(tex);
+                // LRU eviction: remove the oldest 25% of entries instead of clearing all
+                const size_t evict_count = std::max<size_t>(1, MAX_CACHED_TEXTURES / 4);
+                // Collect (last_access_tick, texture_id) pairs for all non-external entries
+                std::vector<std::pair<uint32_t, int>> candidates;
+                candidates.reserve(cache.size());
+                for (const auto& [id, tex]: cache) {
+                    if (external_ids.find(id) == external_ids.end()) {
+                        const auto it = last_access.find(id);
+                        candidates.emplace_back(it != last_access.end() ? it->second : 0, id);
                     }
                 }
-                cache.clear();
-                // When cache is cleared, all previously generated texture IDs become invalid.
-                // We MUST reset the counter to ensure we don't eventually overflow it,
-                // and because PImage objects only know they need to re-add if their id is not in cache (if validate_cached=true)
-                // or if we reset their id.
-                texture_id_counter = 1;
-
+                // Sort ascending by last access (oldest first)
+                std::sort(candidates.begin(), candidates.end());
+                // Evict the oldest entries
+                const size_t to_evict = std::min(evict_count, candidates.size());
+                warning_in_function_once("texture cache full (", MAX_CACHED_TEXTURES, "), evicting ", to_evict, " oldest entries");
+                for (size_t ei = 0; ei < to_evict; ++ei) {
+                    const int evict_id = candidates[ei].second;
+                    auto      it       = cache.find(evict_id);
+                    if (it != cache.end()) {
+                        if (it->second) { SDL_DestroyTexture(it->second); }
+                        cache.erase(it);
+                    }
+                    last_access.erase(evict_id);
+                }
 #ifdef SYSTEM_PSP
                 // Aggressively hint to the OS that we cleared memory if possible
                 // (No direct way in SDL, but clearing cache is good)
@@ -135,9 +149,10 @@ namespace umfeld {
             // create new texture
             SDL_Texture* texture = create_SDL_Texture_from_PImage(*image);
             if (texture) {
-                const int id      = texture_id_counter++;
-                image->texture_id = id;
-                cache[id]         = texture;
+                const int id         = texture_id_counter++;
+                image->texture_id    = id;
+                cache[id]            = texture;
+                last_access[id]      = access_counter++;
                 return id;
             }
 
@@ -145,9 +160,12 @@ namespace umfeld {
         }
 
         SDL_Texture* get(const int texture_id) const {
-            // TODO a little worried about performance here
             const auto it = cache.find(texture_id);
-            return (it != cache.end()) ? it->second : nullptr;
+            if (it != cache.end()) {
+                last_access[texture_id] = access_counter++; // update LRU tick on access
+                return it->second;
+            }
+            return nullptr;
         }
 
         void remove(const int texture_id) {
@@ -158,6 +176,7 @@ namespace umfeld {
                 }
                 cache.erase(it);
                 external_ids.erase(texture_id);
+                last_access.erase(texture_id);
             }
         }
 
@@ -176,9 +195,10 @@ namespace umfeld {
                     return image->texture_id;
                 }
             }
-            const int id      = texture_id_counter++;
-            image->texture_id = id;
-            cache[id]         = sdl_texture;
+            const int id         = texture_id_counter++;
+            image->texture_id    = id;
+            cache[id]            = sdl_texture;
+            last_access[id]      = access_counter++;
             external_ids.insert(id);
             return id;
         }

@@ -323,7 +323,18 @@ void PFont::draw(PGraphics* g, const std::string& text, const float x, const flo
     const float ascent     = font->ascent;
     const float descent    = font->descent;
 
-    const std::vector<std::string> lines = split_lines(text); // see helper below
+    // Rebuild split lines and quads only when text or size changes
+    if (text != cached_draw_text || text_size != cached_draw_size) {
+        cached_draw_text = text;
+        cached_draw_size = text_size;
+        cached_lines     = split_lines(text);
+        cached_line_quads.resize(cached_lines.size());
+        for (std::size_t i = 0; i < cached_lines.size(); ++i) {
+            cached_line_quads[i].clear();
+            generate_text_quads(*font, cached_lines[i], cached_line_quads[i]);
+        }
+    }
+    const std::vector<std::string>& lines = cached_lines;
 
     float y_offset = -ascent;
 
@@ -364,12 +375,12 @@ void PFont::draw(PGraphics* g, const std::string& text, const float x, const flo
                 break;
         }
 
-        generate_text_quads(*font, line, text_quads);
+        const std::vector<TexturedQuad>& quads_for_line = cached_line_quads[i];
         // TODO maybe deactivate stroke shape here to avoid outline artifacts
         g->pushMatrix();
         g->translate(x_offset, i * text_leading, 0); // baseline offset for current line
         g->beginShape(TRIANGLES);
-        for (const auto& q: text_quads) {
+        for (const auto& q: quads_for_line) {
             g->vertex(q.x0, q.y0, 0, q.u0, q.v0);
             g->vertex(q.x1, q.y1, 0, q.u1, q.v1);
             g->vertex(q.x2, q.y2, 0, q.u2, q.v2);
@@ -405,17 +416,8 @@ void PFont::generate_text_quads(const FontData&            font,
     const hb_glyph_info_t*     glyph_info = hb_buffer_get_glyph_infos(font.buffer, &glyph_count);
     const hb_glyph_position_t* glyph_pos  = hb_buffer_get_glyph_positions(font.buffer, &glyph_count);
 
-    // Dynamically decide whether to preallocate
-    if (text.length() > 100) { // Only preallocate if the text is long
-        size_t estimated_quads = 0;
-        for (unsigned int i = 0; i < glyph_count; i++) {
-            uint32_t glyph_id = glyph_info[i].codepoint;
-            if (glyph_id != ' ' && font.glyphs.find(glyph_id) != font.glyphs.end()) {
-                estimated_quads++; // Only count valid glyphs (not spaces)
-            }
-        }
-        quads.reserve(estimated_quads);
-    }
+    // Preallocate for all text lengths to avoid repeated reallocation in draw loops
+    quads.reserve(glyph_count);
 
     float      x = 0.0f;
     const auto y = static_cast<float>(font.ascent); // Baseline position

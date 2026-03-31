@@ -106,6 +106,8 @@ namespace umfeld {
         static constexpr uint8_t NUM_FILL_VERTEX_ATTRIBUTES_XYZ_RGBA_UV = 9;
         static constexpr uint8_t NUM_STROKE_VERTEX_ATTRIBUTES_XYZ_RGBA  = 7;
         PShader*                 shader_fullscreen_texture{nullptr};
+        GLuint                   fbo_depth_buffer{0};      // non-MSAA renderbuffer (owned, deleted in destructor)
+        GLuint                   fbo_msaa_depth_buffer{0}; // MSAA renderbuffer (owned, deleted in destructor)
         int32_t                  previously_bound_read_FBO = 0;
         int32_t                  previously_bound_draw_FBO = 0;
         int32_t                  previous_viewport[4]{};

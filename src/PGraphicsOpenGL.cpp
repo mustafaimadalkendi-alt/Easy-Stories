@@ -32,17 +32,19 @@ namespace umfeld {
     void PGraphicsOpenGL::background_f(const float a, const float b, const float c, const float d) {
         PGraphics::background_f(a, b, c, d);
 
-        GLboolean previous_depth_mask;
-        glGetBooleanv(GL_DEPTH_WRITEMASK, &previous_depth_mask);
+        // Use cached depth mask state — avoids an expensive glGetBooleanv GPU→CPU sync per frame
+        const bool previous_depth_mask = depth_mask_enabled;
         if (!previous_depth_mask) {
             glDepthMask(GL_TRUE);
+            depth_mask_enabled = true;
         }
 
         glClearColor(a, b, c, d);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         if (!previous_depth_mask) {
-            glDepthMask(previous_depth_mask);
+            glDepthMask(GL_FALSE);
+            depth_mask_enabled = false;
         }
     }
 
@@ -63,6 +65,7 @@ namespace umfeld {
         glDisable(GL_STENCIL_TEST);
         glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
         glDepthMask(GL_TRUE);
+        depth_mask_enabled = true;
         glUseProgram(0);
         glBindVertexArray(0);
         glActiveTexture(GL_TEXTURE0);

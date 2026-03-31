@@ -38,6 +38,53 @@
 #include "VertexBuffer.h"
 
 namespace umfeld {
+    UShapeRendererOpenGL_3::~UShapeRendererOpenGL_3() {
+        // Delete owned batch shaders
+        for (PShader* shader: default_shader_programs) {
+            delete shader;
+        }
+        default_shader_programs.clear();
+        // Delete main VBO, UBO, VAO
+        if (vbo) {
+            glDeleteBuffers(1, &vbo);
+            vbo = 0;
+        }
+        if (ubo) {
+            glDeleteBuffers(1, &ubo);
+            ubo = 0;
+        }
+        if (default_vao) {
+            glDeleteVertexArrays(1, &default_vao);
+            default_vao = 0;
+        }
+        // Delete instanced rect batch GL resources
+        if (rect_batch.geom_vao) {
+            glDeleteVertexArrays(1, &rect_batch.geom_vao);
+            rect_batch.geom_vao = 0;
+        }
+        if (rect_batch.geom_vbo) {
+            glDeleteBuffers(1, &rect_batch.geom_vbo);
+            rect_batch.geom_vbo = 0;
+        }
+        if (rect_batch.instance_vbo) {
+            glDeleteBuffers(1, &rect_batch.instance_vbo);
+            rect_batch.instance_vbo = 0;
+        }
+        // Delete instanced ellipse batch GL resources
+        if (ellipse_batch.geom_vao) {
+            glDeleteVertexArrays(1, &ellipse_batch.geom_vao);
+            ellipse_batch.geom_vao = 0;
+        }
+        if (ellipse_batch.geom_vbo) {
+            glDeleteBuffers(1, &ellipse_batch.geom_vbo);
+            ellipse_batch.geom_vbo = 0;
+        }
+        if (ellipse_batch.instance_vbo) {
+            glDeleteBuffers(1, &ellipse_batch.instance_vbo);
+            ellipse_batch.instance_vbo = 0;
+        }
+    }
+
     void UShapeRendererOpenGL_3::init(PGraphics* g, const std::vector<PShader*>& shader_programs) {
         graphics                = g;
         default_shader_programs = shader_programs;
