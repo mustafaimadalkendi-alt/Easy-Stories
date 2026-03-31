@@ -35,11 +35,11 @@ namespace umfeld {
 
         // memory management constants for constrained systems
 #ifdef SYSTEM_PSP
-        static constexpr size_t MAX_CACHED_TEXTURES = 64;    // Reduced for PSP
+        static constexpr size_t MAX_CACHED_TEXTURES = 64; // Reduced for PSP
 #else
-        static constexpr size_t MAX_CACHED_TEXTURES = 256;   // Limit texture cache size
+        static constexpr size_t MAX_CACHED_TEXTURES = 256; // Limit texture cache size
 #endif
-        static constexpr int    MAX_TEXTURE_ID      = 65535; // Prevent ID overflow
+        static constexpr int MAX_TEXTURE_ID = 65535; // Prevent ID overflow
 
         // check if value is power of two
         static bool is_power_of_two(const int value) {

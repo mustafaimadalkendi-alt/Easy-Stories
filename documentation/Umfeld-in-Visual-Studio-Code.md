@@ -7,7 +7,7 @@ to run an *Umfeld* application as a *CMake* project in Visual Studio Code ( VS C
 - install *Umfeld* ( see [Umfeld / Documentation / Installing Umfeld](https://codeberg.org/Umfeld/umfeld/blob/main/documentation/DOCUMENTATION.md) )
 - install [Visual Studio Code](https://code.visualstudio.com)
 - install *C/C++ Extension Pack* for VS Code: go to the extensions panel and search for `C/C++ Extension Pack` ( Microsoft ), then install it.
-    
+
 ## open your project folder
 
 open the root folder of your cmake project ( the one containing the `CMakeLists.txt` ) in VS Code ( e.g `./umfeld-examples/Basics/minimal` ).

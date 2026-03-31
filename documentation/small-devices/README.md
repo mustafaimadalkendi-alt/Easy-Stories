@@ -13,7 +13,7 @@ if you want to build *Umfeld* applications for Raspberry Pi OS ( e.g Raspberry P
 
 ### ROCKNIX
 
-ROCKNIX linux supports 
+ROCKNIX linux supports
 
 1. *burn* custom *Umfeld* ROCKNIX image on SD Card ( see *OS Images + SDKs Links* )
 2. setup *cross compilation* SDK on host machine ( with or without docker )
@@ -46,7 +46,7 @@ cmake -B build \
 cmake --build build --parallel
 ```
 
-for a more extensive explanation see [Cross-Compiling-Umfeld-Applications-on-macOS](Cross-Compiling-Umfeld-Applications-on-macOS.md). 
+for a more extensive explanation see [Cross-Compiling-Umfeld-Applications-on-macOS](Cross-Compiling-Umfeld-Applications-on-macOS.md).
 
 for building in a Docker container see [Cross-Compiling-Umfeld-Applications-with-Docker-Image](Cross-Compiling-Umfeld-Applications-with-Docker-Image.md).
 
@@ -55,7 +55,7 @@ for building in a Docker container see [Cross-Compiling-Umfeld-Applications-with
 the following OS Disk Images and SDKs are available:
 
 | IMAGE                                             | SHORT LINK                             |
-| ------------------------------------------------- | -------------------------------------- |
+|---------------------------------------------------|----------------------------------------|
 | Umfeld RPI OS                                     | https://d3-is.de/umfeld-rpi            |
 | Umfeld RPI OS Lite                                | https://d3-is.de/umfeld-rpi-lite       |
 | Umfeld RPI OS SDK                                 | http://dm-hb.de/umfeld-rpios-sdk       |
@@ -66,22 +66,22 @@ the following OS Disk Images and SDKs are available:
 
 ## Small Device Specifications
 
-| Device                          | SoC         | Display    | WiFi    | Image                                        |
-| ------------------------------- | ----------- | ---------- | ------- | -------------------------------------------- |
-| Raspberry Pi 4 Model B          | BCM2711     | variable   | YES     | https://d3-is.de/umfeld-rpi [^1]             |
-| Raspberry Pi 400                | BCM2711     | variable   | YES     | https://d3-is.de/umfeld-rpi [^1]             |
-| RPI CM4 ( clockwork: uConsole ) | BCM2711     | 1280×720px | YES     | https://d3-is.de/umfeld-rpi [^1]             |
-| Raspberry Pi Zero               | BCM2835     | variable   | NO [^5] | https://d3-is.de/umfeld-rpi [^1]             |
-| Raspberry Pi 1 Mod. B           | BCM2835     | variable   | NO [^5] | ( on request )                               |
-| Anbernic R40XXV                 | H700        | 640×480px  | YES     | https://d3-is.de/umfeld-ROCKNIX-H700   [^2]  |
-| Anbernic RG351P                 | RK3326 [^3] | 480×320px  | NO [^5] | https://d3-is.de/umfeld-ROCKNIX-RK3326       |
-| R40XXS                          | RK3326 [^3] | 1024×768px | YES     | https://d3-is.de/umfeld-ROCKNIX-RK3326 [^4]  |
-| R36S                            | RK3326 [^3] | 640×480px  | NO [^5] | https://d3-is.de/umfeld-ROCKNIX-RK3326 [^4]  |
-| R36XX                           | RK3326 [^3] | 640×480px  | YES     | https://d3-is.de/umfeld-ROCKNIX-RK3326 [^4]  |
-| R36H                            | RK3326 [^3] | 640×480px  | NO [^5] | https://d3-is.de/umfeld-ROCKNIX-RK3326 [^4]  |
+| Device                          | SoC         | Display    | WiFi    | Image                                       |
+|---------------------------------|-------------|------------|---------|---------------------------------------------|
+| Raspberry Pi 4 Model B          | BCM2711     | variable   | YES     | https://d3-is.de/umfeld-rpi [^1]            |
+| Raspberry Pi 400                | BCM2711     | variable   | YES     | https://d3-is.de/umfeld-rpi [^1]            |
+| RPI CM4 ( clockwork: uConsole ) | BCM2711     | 1280×720px | YES     | https://d3-is.de/umfeld-rpi [^1]            |
+| Raspberry Pi Zero               | BCM2835     | variable   | NO [^5] | https://d3-is.de/umfeld-rpi [^1]            |
+| Raspberry Pi 1 Mod. B           | BCM2835     | variable   | NO [^5] | ( on request )                              |
+| Anbernic R40XXV                 | H700        | 640×480px  | YES     | https://d3-is.de/umfeld-ROCKNIX-H700   [^2] |
+| Anbernic RG351P                 | RK3326 [^3] | 480×320px  | NO [^5] | https://d3-is.de/umfeld-ROCKNIX-RK3326      |
+| R40XXS                          | RK3326 [^3] | 1024×768px | YES     | https://d3-is.de/umfeld-ROCKNIX-RK3326 [^4] |
+| R36S                            | RK3326 [^3] | 640×480px  | NO [^5] | https://d3-is.de/umfeld-ROCKNIX-RK3326 [^4] |
+| R36XX                           | RK3326 [^3] | 640×480px  | YES     | https://d3-is.de/umfeld-ROCKNIX-RK3326 [^4] |
+| R36H                            | RK3326 [^3] | 640×480px  | NO [^5] | https://d3-is.de/umfeld-ROCKNIX-RK3326 [^4] |
 
-[^1]: for *Raspberry Pi* devices, a [*lite*](https://d3-is.de/umfeld-rpi-lite) version is available without a *Desktop GUI*.
-[^2]: requires modification after copying to SD Card but BEFORE first boot. see [Anbernic H700 installation guide](https://rocknix.org/configure/h700-installation/)
+[^1]: for *Raspberry Pi* devices, a [*lite*](https://d3-is.de/umfeld-rpi-lite) version is available without a *Desktop GUI*.
+[^2]: requires modification after copying to SD Card but BEFORE first boot. see [Anbernic H700 installation guide](https://rocknix.org/configure/h700-installation/)
 [^3]: RK3326 devices also supports ArkOS ( image with pre-installed *Umfeld* available on request )
-[^4]: may require modification after copying to SD Card but BEFORE first boot. see [Game Console R35S/R36S / New displays (R36s of year 2024)](https://rocknix.org/devices/unbranded/game-console-r35s-r36s/#new-displays-r36s-of-year-2024)
+[^4]: may require modification after copying to SD Card but BEFORE first boot. see [Game Console R35S/R36S / New displays (R36s of year 2024)](https://rocknix.org/devices/unbranded/game-console-r35s-r36s/#new-displays-r36s-of-year-2024)
 [^5]: no built in WiFi, but can be facilitated via USB dongle.

@@ -29,7 +29,9 @@ namespace umfeld {
     class VertexBuffer;
     class PShader;
 
-    enum class InstanceType : uint8_t { NONE, RECT, ELLIPSE };
+    enum class InstanceType : uint8_t { NONE,
+                                        RECT,
+                                        ELLIPSE };
 
     /**
      * per-instance data for instanced primitive rendering (rect, ellipse).
@@ -37,9 +39,9 @@ namespace umfeld {
      * total size: 96 bytes (mat4=64 + vec4=16 + vec4=16).
      */
     struct InstanceRecord {
-        glm::mat4 transform{1.0f};           // pre-multiplied model+shape transform (columns at offsets 0,16,32,48)
-        glm::vec4 color{1.0f};               // rgba color (offset 64)
-        glm::vec4 uv_rect{0, 0, 1, 1};      // (u0, v0, u1, v1) texture crop (offset 80)
+        glm::mat4 transform{1.0f};     // pre-multiplied model+shape transform (columns at offsets 0,16,32,48)
+        glm::vec4 color{1.0f};         // rgba color (offset 64)
+        glm::vec4 uv_rect{0, 0, 1, 1}; // (u0, v0, u1, v1) texture crop (offset 80)
     };
 
     struct UShape {

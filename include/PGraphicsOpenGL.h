@@ -90,7 +90,7 @@ namespace umfeld {
         void        upload_texture(PImage* img, const uint32_t* pixel_data, int width, int height, int offset_x, int offset_y) override = 0;
         void        download_texture(PImage* img) override                                                                              = 0;
         void        delete_texture(PImage* img) override;
-        std::string name() override                                                                                                     = 0;
+        std::string name() override = 0;
 
         /* --- extended functionality --- */
 

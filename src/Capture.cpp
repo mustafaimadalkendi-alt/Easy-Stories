@@ -520,7 +520,7 @@ namespace umfeld {
 #endif
 
         if (!inputFormat) {
-            umfeld::error( "Input channels not found");
+            umfeld::error("Input channels not found");
             return devices;
         }
 

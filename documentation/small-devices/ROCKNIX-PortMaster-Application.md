@@ -1,6 +1,6 @@
 # Umfeld / Small Devices / ROCKNIX PortMaster Application
 
-this article describes how to create and install an example *Umfeld* application for PortMaster. 
+this article describes how to create and install an example *Umfeld* application for PortMaster.
 
 example application structure ( for `aarch64`, after build ):
 

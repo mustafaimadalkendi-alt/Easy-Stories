@@ -60,14 +60,35 @@ PGraphicsOpenGL_3::PGraphicsOpenGL_3(const bool render_to_offscreen) : PImage(0,
 }
 
 PGraphicsOpenGL_3::~PGraphicsOpenGL_3() {
-    if (resolve_fbo)      { glDeleteFramebuffers(1, &resolve_fbo);      resolve_fbo      = 0; }
-    if (resolve_tex)      { glDeleteTextures(1, &resolve_tex);           resolve_tex      = 0; }
-    if (logical_fbo)      { glDeleteFramebuffers(1, &logical_fbo);      logical_fbo      = 0; }
-    if (logical_tex)      { glDeleteTextures(1, &logical_tex);           logical_tex      = 0; }
-    if (texture_read_fbo) { glDeleteFramebuffers(1, &texture_read_fbo); texture_read_fbo = 0; }
+    if (resolve_fbo) {
+        glDeleteFramebuffers(1, &resolve_fbo);
+        resolve_fbo = 0;
+    }
+    if (resolve_tex) {
+        glDeleteTextures(1, &resolve_tex);
+        resolve_tex = 0;
+    }
+    if (logical_fbo) {
+        glDeleteFramebuffers(1, &logical_fbo);
+        logical_fbo = 0;
+    }
+    if (logical_tex) {
+        glDeleteTextures(1, &logical_tex);
+        logical_tex = 0;
+    }
+    if (texture_read_fbo) {
+        glDeleteFramebuffers(1, &texture_read_fbo);
+        texture_read_fbo = 0;
+    }
     OGL3_destroy_pbos();
-    if (save_pbo[0])      { glDeleteBuffers(PBO_COUNT, save_pbo);        save_pbo[0] = save_pbo[1] = 0; }
-    if (msaa_upload_tex)  { glDeleteTextures(1, &msaa_upload_tex);       msaa_upload_tex  = 0; }
+    if (save_pbo[0]) {
+        glDeleteBuffers(PBO_COUNT, save_pbo);
+        save_pbo[0] = save_pbo[1] = 0;
+    }
+    if (msaa_upload_tex) {
+        glDeleteTextures(1, &msaa_upload_tex);
+        msaa_upload_tex = 0;
+    }
 }
 
 void PGraphicsOpenGL_3::OGL3_add_line_quad(const Vertex& p0, const Vertex& p1, float thickness, std::vector<Vertex>& out) {
@@ -377,7 +398,7 @@ uint32_t PGraphicsOpenGL_3::pixel_format_to_gl_internal(const PixelFormat fmt) {
         case PixelFormat::RGBA16F: return GL_RGBA16F;
         case PixelFormat::RGBA32F: return GL_RGBA32F;
         case PixelFormat::RGBA8:
-        default:                  return UMFELD_DEFAULT_INTERNAL_PIXEL_FORMAT;
+        default: return UMFELD_DEFAULT_INTERNAL_PIXEL_FORMAT;
     }
 }
 
@@ -692,9 +713,9 @@ void PGraphicsOpenGL_3::resetShader() {
 }
 
 bool PGraphicsOpenGL_3::read_framebuffer(std::vector<unsigned char>& pixels, const bool use_logical_size) {
-    const int d         = displayDensity();
-    const int out_w     = (use_logical_size && d > 1) ? static_cast<int>(width)  : framebuffer.width;
-    const int out_h     = (use_logical_size && d > 1) ? static_cast<int>(height) : framebuffer.height;
+    const int d     = displayDensity();
+    const int out_w = (use_logical_size && d > 1) ? static_cast<int>(width) : framebuffer.width;
+    const int out_h = (use_logical_size && d > 1) ? static_cast<int>(height) : framebuffer.height;
     pixels.resize(static_cast<size_t>(out_w) * out_h * DEFAULT_BYTES_PER_PIXELS);
     OGL3_prepare_read_fbo(out_w, out_h);
     OGL3_read_pixels(out_w, out_h, pixels.data());
@@ -714,7 +735,7 @@ bool PGraphicsOpenGL_3::read_framebuffer_pbo(std::vector<unsigned char>& pixels,
     // 1-frame latency: saved image is always one frame behind — imperceptible for recording.
 
     const int d     = displayDensity();
-    const int out_w = (use_logical_size && d > 1) ? static_cast<int>(width)  : framebuffer.width;
+    const int out_w = (use_logical_size && d > 1) ? static_cast<int>(width) : framebuffer.width;
     const int out_h = (use_logical_size && d > 1) ? static_cast<int>(height) : framebuffer.height;
 
     OGL3_ensure_save_pbos(out_w, out_h);
@@ -731,7 +752,7 @@ bool PGraphicsOpenGL_3::read_framebuffer_pbo(std::vector<unsigned char>& pixels,
 
     if (render_to_offscreen) { glBindFramebuffer(GL_FRAMEBUFFER, framebuffer.id); }
 
-    const size_t buf_size   = static_cast<size_t>(out_w) * out_h * DEFAULT_BYTES_PER_PIXELS;
+    const size_t buf_size    = static_cast<size_t>(out_w) * out_h * DEFAULT_BYTES_PER_PIXELS;
     const bool   was_pending = save_pbo_pending;
     pixels.resize(buf_size);
 
@@ -740,7 +761,10 @@ bool PGraphicsOpenGL_3::read_framebuffer_pbo(std::vector<unsigned char>& pixels,
         glBindBuffer(GL_PIXEL_PACK_BUFFER, save_pbo[read_idx]);
         const void* src = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, static_cast<GLsizeiptr>(buf_size),
                                            GL_MAP_READ_BIT | GL_MAP_UNSYNCHRONIZED_BIT);
-        if (src) { memcpy(pixels.data(), src, buf_size); glUnmapBuffer(GL_PIXEL_PACK_BUFFER); }
+        if (src) {
+            memcpy(pixels.data(), src, buf_size);
+            glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
+        }
         glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
     } else {
         // first call only: warm both slots synchronously so next frame has valid data
@@ -1126,13 +1150,19 @@ void PGraphicsOpenGL_3::OGL3_read_pixels(const int width, const int height, void
 }
 
 void PGraphicsOpenGL_3::download_colorbuffer(uint32_t* pixels, const bool immediate) {
-    if (pixels == nullptr) { error_in_function("pixels pointer is null."); return; }
+    if (pixels == nullptr) {
+        error_in_function("pixels pointer is null.");
+        return;
+    }
     OGL3_prepare_read_fbo(framebuffer.width, framebuffer.height);
     OGL3_pbo_readback(pixels, framebuffer.width, framebuffer.height, immediate);
 }
 
 void PGraphicsOpenGL_3::download_colorbuffer(uint32_t* pixels, const int logical_w, const int logical_h, const bool immediate) {
-    if (pixels == nullptr) { error_in_function("pixels pointer is null."); return; }
+    if (pixels == nullptr) {
+        error_in_function("pixels pointer is null.");
+        return;
+    }
     // if no downscale needed, use the physical path
     if (logical_w == framebuffer.width && logical_h == framebuffer.height) {
         download_colorbuffer(pixels, immediate);
@@ -1220,7 +1250,10 @@ void PGraphicsOpenGL_3::OGL3_pbo_readback(uint32_t* dst, const int w, const int 
         glBindBuffer(GL_PIXEL_PACK_BUFFER, pack_pbo[read_idx]);
         const void* src = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, static_cast<GLsizeiptr>(buf_size),
                                            GL_MAP_READ_BIT | GL_MAP_UNSYNCHRONIZED_BIT);
-        if (src) { memcpy(dst, src, buf_size); glUnmapBuffer(GL_PIXEL_PACK_BUFFER); }
+        if (src) {
+            memcpy(dst, src, buf_size);
+            glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
+        }
         glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
     } else {
         // first call only: warm both PBO slots synchronously so next frame has valid data
@@ -1286,8 +1319,14 @@ void PGraphicsOpenGL_3::OGL3_ensure_resolve_fbo(const int width, const int heigh
 void PGraphicsOpenGL_3::OGL3_ensure_logical_fbo(const int logical_w, const int logical_h) {
     if (logical_fbo != 0 && logical_fbo_w == logical_w && logical_fbo_h == logical_h) { return; }
 
-    if (logical_fbo) { glDeleteFramebuffers(1, &logical_fbo); logical_fbo = 0; }
-    if (logical_tex) { glDeleteTextures(1, &logical_tex);     logical_tex = 0; }
+    if (logical_fbo) {
+        glDeleteFramebuffers(1, &logical_fbo);
+        logical_fbo = 0;
+    }
+    if (logical_tex) {
+        glDeleteTextures(1, &logical_tex);
+        logical_tex = 0;
+    }
 
     glGenTextures(1, &logical_tex);
     glBindTexture(GL_TEXTURE_2D, logical_tex);
@@ -1334,7 +1373,10 @@ void PGraphicsOpenGL_3::OGL3_ensure_pack_pbos(const int width, const int height)
 void PGraphicsOpenGL_3::OGL3_ensure_save_pbos(const int width, const int height) {
     if (save_pbo[0] != 0 && save_pbo_w == width && save_pbo_h == height) { return; }
 
-    if (save_pbo[0]) { glDeleteBuffers(PBO_COUNT, save_pbo); save_pbo[0] = save_pbo[1] = 0; }
+    if (save_pbo[0]) {
+        glDeleteBuffers(PBO_COUNT, save_pbo);
+        save_pbo[0] = save_pbo[1] = 0;
+    }
     save_pbo_pending = false;
     save_pbo_index   = 0;
 

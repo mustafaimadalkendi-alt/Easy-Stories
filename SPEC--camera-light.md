@@ -10,37 +10,37 @@
 
 ### 1.1 Current Implementation Status
 
-| Function | Status | Notes |
-|---|---|---|
-| `camera()` | ✅ Implemented | matches Processing default |
-| `camera(eye, center, up)` | ✅ Implemented | |
-| `beginCamera()` | ⚠️ Broken | base impl exists; global wrapper **commented out** |
-| `endCamera()` | ⚠️ Broken | base impl exists; global wrapper **commented out** |
-| `perspective(fovy, aspect, near, far)` | ⚠️ Bug | param named `fovYDegrees` but GLM takes **radians**; no zero-arg overload |
-| `ortho(l,r,b,t,near,far)` | ✅ Implemented | no zero-arg overload |
-| `frustum(l,r,b,t,near,far)` | ✅ Implemented | |
-| `printCamera()` | ✅ Implemented | |
-| `printProjection()` | ✅ Implemented | |
-| `lights()` | ⚠️ Bug | directional light direction wrong: `(0,0,1)` should be `(0,0,-1)`; also sets material properties that Processing does not |
-| `noLights()` | ✅ Implemented | |
-| `ambientLight(r,g,b)` | ✅ Implemented | |
-| `ambientLight(r,g,b,x,y,z)` | ✅ Implemented | |
-| `directionalLight(r,g,b,nx,ny,nz)` | ✅ Implemented | |
-| `pointLight(r,g,b,x,y,z)` | ✅ Implemented | |
-| `spotLight(r,g,b,x,y,z,nx,ny,nz,angle,conc)` | ✅ Implemented | |
-| `lightFalloff(const,lin,quad)` | ✅ Implemented | |
-| `lightSpecular(r,g,b)` | ✅ Implemented | |
-| `normal(x,y,z)` | ⚠️ Missing | only 4-arg overload `normal(x,y,z,w)` exists; no 3-arg convenience |
-| `ambient(r,g,b)` | ✅ Implemented | |
-| `emissive(r,g,b)` | ✅ Implemented | |
-| `specular(r,g,b)` | ✅ Implemented | |
-| `shininess(s)` | ✅ Implemented | |
-| `modelX(x,y,z)` | ❌ Missing | no public API; internal `to_world_space()` exists |
-| `modelY(x,y,z)` | ❌ Missing | |
-| `modelZ(x,y,z)` | ❌ Missing | |
-| `screenX(x,y,z)` | ❌ Missing | no public API; internal `to_screen_space()` exists |
-| `screenY(x,y,z)` | ❌ Missing | |
-| `screenZ(x,y,z)` | ❌ Missing | |
+| Function                                     | Status        | Notes                                                                                                                     |
+|----------------------------------------------|---------------|---------------------------------------------------------------------------------------------------------------------------|
+| `camera()`                                   | ✅ Implemented | matches Processing default                                                                                                |
+| `camera(eye, center, up)`                    | ✅ Implemented |                                                                                                                           |
+| `beginCamera()`                              | ⚠️ Broken     | base impl exists; global wrapper **commented out**                                                                        |
+| `endCamera()`                                | ⚠️ Broken     | base impl exists; global wrapper **commented out**                                                                        |
+| `perspective(fovy, aspect, near, far)`       | ⚠️ Bug        | param named `fovYDegrees` but GLM takes **radians**; no zero-arg overload                                                 |
+| `ortho(l,r,b,t,near,far)`                    | ✅ Implemented | no zero-arg overload                                                                                                      |
+| `frustum(l,r,b,t,near,far)`                  | ✅ Implemented |                                                                                                                           |
+| `printCamera()`                              | ✅ Implemented |                                                                                                                           |
+| `printProjection()`                          | ✅ Implemented |                                                                                                                           |
+| `lights()`                                   | ⚠️ Bug        | directional light direction wrong: `(0,0,1)` should be `(0,0,-1)`; also sets material properties that Processing does not |
+| `noLights()`                                 | ✅ Implemented |                                                                                                                           |
+| `ambientLight(r,g,b)`                        | ✅ Implemented |                                                                                                                           |
+| `ambientLight(r,g,b,x,y,z)`                  | ✅ Implemented |                                                                                                                           |
+| `directionalLight(r,g,b,nx,ny,nz)`           | ✅ Implemented |                                                                                                                           |
+| `pointLight(r,g,b,x,y,z)`                    | ✅ Implemented |                                                                                                                           |
+| `spotLight(r,g,b,x,y,z,nx,ny,nz,angle,conc)` | ✅ Implemented |                                                                                                                           |
+| `lightFalloff(const,lin,quad)`               | ✅ Implemented |                                                                                                                           |
+| `lightSpecular(r,g,b)`                       | ✅ Implemented |                                                                                                                           |
+| `normal(x,y,z)`                              | ⚠️ Missing    | only 4-arg overload `normal(x,y,z,w)` exists; no 3-arg convenience                                                        |
+| `ambient(r,g,b)`                             | ✅ Implemented |                                                                                                                           |
+| `emissive(r,g,b)`                            | ✅ Implemented |                                                                                                                           |
+| `specular(r,g,b)`                            | ✅ Implemented |                                                                                                                           |
+| `shininess(s)`                               | ✅ Implemented |                                                                                                                           |
+| `modelX(x,y,z)`                              | ❌ Missing     | no public API; internal `to_world_space()` exists                                                                         |
+| `modelY(x,y,z)`                              | ❌ Missing     |                                                                                                                           |
+| `modelZ(x,y,z)`                              | ❌ Missing     |                                                                                                                           |
+| `screenX(x,y,z)`                             | ❌ Missing     | no public API; internal `to_screen_space()` exists                                                                        |
+| `screenY(x,y,z)`                             | ❌ Missing     |                                                                                                                           |
+| `screenZ(x,y,z)`                             | ❌ Missing     |                                                                                                                           |
 
 ---
 
@@ -83,18 +83,22 @@
 ### FEAT-1: `perspective()` with no arguments
 
 **Processing default:**
+
 ```
 cameraZ  = (height/2.0) / tan(PI*60.0/360.0)
 perspective(PI/3.0, width/height, cameraZ/10.0, cameraZ*10.0)
 ```
+
 **Add to:** `PGraphics` base class + wrappers.
 
 ### FEAT-2: `ortho()` with no arguments
 
 **Processing default:**
+
 ```
 ortho(-width/2, width/2, -height/2, height/2)
 ```
+
 Near/far defaults: Processing source uses `[-height, height]` (or camera-based values); for Umfeld use `-height` to `height`.
 **Add to:** `PGraphics` base class + wrappers.
 
@@ -103,6 +107,7 @@ Near/far defaults: Processing source uses `[-height, height]` (or camera-based v
 **Purpose:** Returns the position of a point after all current model transforms (translate, rotate, scale) have been applied. Useful for anchoring 2D overlays to 3D object positions.
 
 **Implementation:**
+
 ```cpp
 float PGraphics::modelX(float x, float y, float z) {
     glm::vec4 result = model_matrix * glm::vec4(x, y, z, 1.0f);
@@ -118,6 +123,7 @@ float PGraphics::modelX(float x, float y, float z) {
 **Purpose:** Projects a 3D world-space point through the MVP transform and returns its 2D screen coordinates. Used for HUD elements, labels, and picking.
 
 **Implementation:** Delegate to existing internal `to_screen_space()`:
+
 ```cpp
 float PGraphics::screenX(float x, float y, float z) {
     glm::vec3 p(x, y, z);
@@ -133,11 +139,11 @@ float PGraphics::screenX(float x, float y, float z) {
 
 ## 4. Known Deferred Issues (not in scope of this branch)
 
-| Issue | Location | Note |
-|---|---|---|
-| Light positions not transformed by modelview matrix | `PGraphicsOpenGL_3.cpp:944` | TODO comment exists; complex because lights must be re-submitted each frame |
-| `PGraphicsOpenGL_ES_2_0` lighting parity | `PGraphicsOpenGL_ES_2_0.cpp` | Partial stubs; full ES2.0 lighting audit deferred |
-| `ambient()` / `specular()` single-value and packed-int overloads | multiple | Processing allows `ambient(rgb)`, `ambient(gray)` — only RGB float variant implemented |
+| Issue                                                            | Location                     | Note                                                                                   |
+|------------------------------------------------------------------|------------------------------|----------------------------------------------------------------------------------------|
+| Light positions not transformed by modelview matrix              | `PGraphicsOpenGL_3.cpp:944`  | TODO comment exists; complex because lights must be re-submitted each frame            |
+| `PGraphicsOpenGL_ES_2_0` lighting parity                         | `PGraphicsOpenGL_ES_2_0.cpp` | Partial stubs; full ES2.0 lighting audit deferred                                      |
+| `ambient()` / `specular()` single-value and packed-int overloads | multiple                     | Processing allows `ambient(rgb)`, `ambient(gray)` — only RGB float variant implemented |
 
 ---
 
@@ -147,21 +153,21 @@ Following the convention in `umfeld-examples/`, create one focused example per f
 
 ### Examples to add in `umfeld-examples/Advanced/`
 
-| Example | Demonstrates |
-|---|---|
-| `camera-begin-end/` | `beginCamera()` + `endCamera()` + manual transforms |
-| `camera-perspective/` | `perspective()` with and without arguments; FOV slider |
-| `camera-ortho/` | `ortho()` with and without arguments |
-| `coordinates-model/` | `modelX/Y/Z()` — track a 3D point as it rotates |
+| Example               | Demonstrates                                            |
+|-----------------------|---------------------------------------------------------|
+| `camera-begin-end/`   | `beginCamera()` + `endCamera()` + manual transforms     |
+| `camera-perspective/` | `perspective()` with and without arguments; FOV slider  |
+| `camera-ortho/`       | `ortho()` with and without arguments                    |
+| `coordinates-model/`  | `modelX/Y/Z()` — track a 3D point as it rotates         |
 | `coordinates-screen/` | `screenX/Y/Z()` — draw 2D label anchored to a 3D object |
 
 ### Examples to add in `umfeld-examples/Basics/lights/`
 
-| Example | Demonstrates |
-|---|---|
-| `Normal/` | `normal()` with custom geometry via `beginShape/endShape` |
-| `LightFalloff/` | `lightFalloff()` with a point light |
-| `LightSpecular/` | `lightSpecular()` + `shininess()` |
+| Example               | Demonstrates                                                        |
+|-----------------------|---------------------------------------------------------------------|
+| `Normal/`             | `normal()` with custom geometry via `beginShape/endShape`           |
+| `LightFalloff/`       | `lightFalloff()` with a point light                                 |
+| `LightSpecular/`      | `lightSpecular()` + `shininess()`                                   |
 | `MaterialProperties/` | `ambient()`, `emissive()`, `specular()`, `shininess()` all together |
 
 ---

@@ -46,13 +46,13 @@ namespace umfeld {
         };
 
         ~UShapeRendererOpenGL_3() override = default;
-        void init(PGraphics* g, const std::vector<PShader*>& shader_programs) override;
-        void submit_shape(UShape& s) override;
-        void flush(const glm::mat4& view_matrix, const glm::mat4& projection_matrix) override;
-        void             set_shader_program(PShader* shader, ShaderProgramType shader_role) override;
-        void             begin_frame() override;
-        FrameStatistics  get_frame_statistics() const override { return last_frame_stats_; }
-        bool             supports_instanced_rendering() const override { return true; }
+        void            init(PGraphics* g, const std::vector<PShader*>& shader_programs) override;
+        void            submit_shape(UShape& s) override;
+        void            flush(const glm::mat4& view_matrix, const glm::mat4& projection_matrix) override;
+        void            set_shader_program(PShader* shader, ShaderProgramType shader_role) override;
+        void            begin_frame() override;
+        FrameStatistics get_frame_statistics() const override { return last_frame_stats_; }
+        bool            supports_instanced_rendering() const override { return true; }
 
     private:
         static constexpr int      DEFAULT_NUM_TEXTURES = 16;
@@ -144,8 +144,8 @@ namespace umfeld {
         int                                      frame_line_shapes_count{0};        // NOTE set in 'submit_shape'
         uint32_t                                 frame_draw_calls_accumulated{0};   // NOTE accumulated across flushes per frame
         // TODO move properties above to FrameState
-        FrameStatistics                          last_frame_stats_{};
-        std::chrono::steady_clock::time_point    last_frame_time_{std::chrono::steady_clock::now()};
+        FrameStatistics                       last_frame_stats_{};
+        std::chrono::steady_clock::time_point last_frame_time_{std::chrono::steady_clock::now()};
 
         void                 init_shaders(const std::vector<PShader*>& shader_programms);
         void                 init_buffers();

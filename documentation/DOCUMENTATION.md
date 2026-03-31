@@ -226,7 +226,7 @@ git clone --recurse-submodules https://codeberg.org/Umfeld/umfeld-libraries.git 
 
 ## Building *Umfeld* Example Applications
 
-see [Developing-Applications](Developing-Applications.md) 
+see [Developing-Applications](Developing-Applications.md)
 
 ## Known Differences
 

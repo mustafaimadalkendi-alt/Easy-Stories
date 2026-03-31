@@ -49,8 +49,8 @@ std::vector<DeviceCapability> getDeviceCapabilities() {
 
         AVCaptureDeviceDiscoverySession* discoverySession =
             [AVCaptureDeviceDiscoverySession discoverySessionWithDeviceTypes:deviceTypes
-                                                                  mediaType:AVMediaTypeVideo
-                                                                   position:AVCaptureDevicePositionUnspecified];
+                                                                   mediaType:AVMediaTypeVideo
+                                                                    position:AVCaptureDevicePositionUnspecified];
 
         NSArray<AVCaptureDevice*>* devices = discoverySession.devices;
 

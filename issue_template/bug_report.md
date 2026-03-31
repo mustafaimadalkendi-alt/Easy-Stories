@@ -30,31 +30,31 @@ Thank you for helping improve **Umfeld**! Please complete the checklist and prov
 <details>
 <summary><strong>Not sure where to find this info?</strong> (click to expand)</summary>
 
-- **OS**:  
-  - **macOS**: Run `sw_vers`  
-  - **Linux**: Run `lsb_release -a` or `cat /etc/os-release`  
-  - **Windows (MSYS2 UCRT64)**: Run `uname -o && uname -m && gcc --version`
+- **OS**:
+    - **macOS**: Run `sw_vers`
+    - **Linux**: Run `lsb_release -a` or `cat /etc/os-release`
+    - **Windows (MSYS2 UCRT64)**: Run `uname -o && uname -m && gcc --version`
 
 - **Renderer backend**:  
   Check your code or console/log output.  
   CMake script output something like `-- OPEN_GL       : OPENGL_3_3_CORE`
 
-- **SDL version (SDL3)**:  
-  - If you built SDL3 from source: check `CMakeCache.txt` or the cloned commit  
-  - If installed via package manager:  
-    - macOS: `brew info sdl3`  
-    - Linux: `apt show libsdl3` or `pacman -Qi sdl3`  
-    - Windows (MSYS2 UCRT64): `pacman -Qi mingw-w64-ucrt-x86_64-SDL3`
+- **SDL version (SDL3)**:
+    - If you built SDL3 from source: check `CMakeCache.txt` or the cloned commit
+    - If installed via package manager:
+        - macOS: `brew info sdl3`
+        - Linux: `apt show libsdl3` or `pacman -Qi sdl3`
+        - Windows (MSYS2 UCRT64): `pacman -Qi mingw-w64-ucrt-x86_64-SDL3`
 
-- **Compiler**:  
-  - macOS: `clang --version`  
-  - Linux: `gcc --version` or `clang --version`  
-  - Windows (MSYS2 UCRT64): `gcc --version` or `clang --version`
+- **Compiler**:
+    - macOS: `clang --version`
+    - Linux: `gcc --version` or `clang --version`
+    - Windows (MSYS2 UCRT64): `gcc --version` or `clang --version`
 
-- **Umfeld version / commit**:  
-  - Umfeld version is defined in `include/UmfeldVersion.h`  
-  - If you cloned the repo: `git rev-parse --short HEAD`  
-  - If using a zip or release: check the GitHub tag or folder name
+- **Umfeld version / commit**:
+    - Umfeld version is defined in `include/UmfeldVersion.h`
+    - If you cloned the repo: `git rev-parse --short HEAD`
+    - If using a zip or release: check the GitHub tag or folder name
 
 </details>
 

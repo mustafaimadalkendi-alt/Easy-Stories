@@ -33,7 +33,7 @@ class AudioFileReader {
 private:
     class Reader {
     public:
-        virtual ~Reader() = default;
+        virtual ~Reader()                                    = default;
         virtual bool open(const std::string& filepath)       = 0;
         virtual bool open(const char* data, size_t size)     = 0;
         virtual void close()                                 = 0;

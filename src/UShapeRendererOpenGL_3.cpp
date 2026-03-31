@@ -277,18 +277,18 @@ namespace umfeld {
          * so that mid-frame flush() calls don't corrupt the statistics. */
         const auto  now     = std::chrono::steady_clock::now();
         const float elapsed = std::chrono::duration<float>(now - last_frame_time_).count();
-        last_frame_time_  = now;
-        last_frame_stats_ = {
-            .framerate          = elapsed > 0.0f ? 1.0f / elapsed : 0.0f,
-            .total_shapes       = frame_total_shapes_count,
-            .opaque_shapes      = frame_opaque_shapes_count,
-            .transparent_shapes = frame_transparent_shapes_count,
-            .instanced_shapes   = frame_instanced_shapes_count,
-            .light_shapes       = frame_light_shapes_count,
-            .stroke_shapes      = frame_point_shapes_count + frame_line_shapes_count,
-            .line_shapes        = frame_line_shapes_count,
-            .textured_shapes    = frame_textured_shapes_count,
-            .draw_calls         = frame_draw_calls_accumulated,
+        last_frame_time_    = now;
+        last_frame_stats_   = {
+              .framerate          = elapsed > 0.0f ? 1.0f / elapsed : 0.0f,
+              .total_shapes       = frame_total_shapes_count,
+              .opaque_shapes      = frame_opaque_shapes_count,
+              .transparent_shapes = frame_transparent_shapes_count,
+              .instanced_shapes   = frame_instanced_shapes_count,
+              .light_shapes       = frame_light_shapes_count,
+              .stroke_shapes      = frame_point_shapes_count + frame_line_shapes_count,
+              .line_shapes        = frame_line_shapes_count,
+              .textured_shapes    = frame_textured_shapes_count,
+              .draw_calls         = frame_draw_calls_accumulated,
         };
         frame_total_shapes_count       = 0;
         frame_flat_shapes_count        = 0;
@@ -1899,7 +1899,7 @@ namespace umfeld {
             current_vertex_buffer.resize(chunk_vertex_count);
 
             constexpr uint32_t opengl_shape_mode = GL_TRIANGLES;
-            size_t             vertex_offset      = 0;
+            size_t             vertex_offset     = 0;
             for (size_t i = 0; i < chunkSize; ++i) {
                 const auto* s = shapes_to_render[offset + i];
 

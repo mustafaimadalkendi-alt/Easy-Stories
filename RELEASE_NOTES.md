@@ -38,7 +38,7 @@ with this release not we are switching *past tense* to *present tense* ( <- stil
 - added hint to fix gamepad on some handhelds with `hint(ENABLE_HANDHELD_GAMEPAD_FIX)`
 - audio subsystems handle *weird* sample rates and audioblock sizes more gracefully
 - OpenGL ES renderer can now also handle window resize
-- @library added Ableton Link support 
+- @library added Ableton Link support
 - linux systems can now pin a thread to a specific core with `pin_thread_to_core(int core_id)` which might improve e.g audio performance
 - `Sampler` can `replay()` a sample ( rewind + play ) and set a buffer from `std::vector`
 - greatly improved build system to exclude almost all external libraries ( helpful for thin system e.g PlayStation Portable (PSP) )
@@ -51,7 +51,7 @@ with this release not we are switching *past tense* to *present tense* ( <- stil
 - OpenGL headers are now exposed
 - added option to controll subsystem initialization order with `umfeld::initialize_client_side_subsystems_deferred`
 - added an alternative capture implementation based on SDL `SDLCapture` ( `Capture` is based on FFmpeg )
-- fixed and improved color conversion functions 
+- fixed and improved color conversion functions
 - improved pixel operations ( download from GPU is still VERY slow )
 - `loadShader` is more robust now
 - add bayer dither shader `ShaderSourceBayerDither` ( with example )
@@ -60,7 +60,7 @@ with this release not we are switching *past tense* to *present tense* ( <- stil
 ## Umfeld v2.6.4 (2025-11-27)
 
 - installer script now accepts arguments for release versions and branches ( `--latest`, `--tag` or `--branch` )
-- installer script on website now installs latest *release* ( not current latest *commit* ) 
+- installer script on website now installs latest *release* ( not current latest *commit* )
 - `OSC` now uses callback idiom `void oscEvent(const OscMessage& message) { ... }`
 - fixed `GL_FRAMEBUFFER_SRGB` error in OpenGL ES
 - fixed a LOT OF typos ( thank you [@FermeLeLundi](https://codeberg.org/FermeLeLundi) )
@@ -96,7 +96,7 @@ with this release not we are switching *past tense* to *present tense* ( <- stil
     ```
 - `colorMode()` is now fully implemented
 - default color mode is now `colorMode(RGB, 255.0, 255.0, 255.0, 255.0)` ( used to be `colorMode(RGB, 1.0, 1.0, 1.0, 1.0)` ) ( ⚠️ breaking change ⚠️ )
-- `color()` function can now also be used outside of `setup()` and `draw()` and uses default color mode ( i.e `colorMode(RGB, 255.0, 255.0, 255.0, 255.0)` ) 
+- `color()` function can now also be used outside of `setup()` and `draw()` and uses default color mode ( i.e `colorMode(RGB, 255.0, 255.0, 255.0, 255.0)` )
 - `setup` and event functions ( e.g `mousePressed` ) can now handle draw commands
 - fixed issue where `setup()` was omitted when graphics were disabled
 - different string types can now be compared with `equals(a, b)`
@@ -128,7 +128,7 @@ with this release not we are switching *past tense* to *present tense* ( <- stil
     - renderer is now MUCH faster than before ( faster than Processing in some cases )
     - has two different strategies: render shapes by *order of submission* and by *depth-order*
     - can handle transparency properly ( depth sorting )
-    - optimized rendering for shapes without or with similar textures 
+    - optimized rendering for shapes without or with similar textures
 - `size()` can now handle `P2D` and `P3D` options
 - added optional profiler ( see [tracy](https://github.com/wolfpld/tracy) )
 - `umfeld-arduino` has matured a LOT. it works now with `arduino-cli` and *Arduino IDE* and surprisingly, it even works on Windows (UCRT64)
@@ -146,7 +146,7 @@ with this release not we are switching *past tense* to *present tense* ( <- stil
 - improved random functions; mode can be set with `set_random_mode()`
 - added additional console and warning function that only emit a message once: `console_once()` and `warning_in_function_once()`
 - default window name is now deduced from CMake script
-- made package and library finding in CMake script more robust 
+- made package and library finding in CMake script more robust
 - improved terminal ( CLI ) renderer
 - fixed threaded audio
 

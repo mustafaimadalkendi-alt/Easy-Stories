@@ -62,7 +62,7 @@ public:
 
     explicit OscPayloadFragment(ValueType value) : value(std::move(value)) {}
 
-    OscPayloadFragment(const OscPayloadFragment&) = default;
+    OscPayloadFragment(const OscPayloadFragment&)     = default;
     OscPayloadFragment(OscPayloadFragment&&) noexcept = default;
     // OscPayloadFragment& operator=(const OscPayloadFragment&) = default;
     // OscPayloadFragment& operator=(OscPayloadFragment&&) noexcept = default;

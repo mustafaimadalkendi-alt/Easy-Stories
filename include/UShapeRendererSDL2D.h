@@ -51,7 +51,7 @@ namespace umfeld {
         static constexpr size_t MAX_VERTICES_PER_SHAPE  = 4096; // Limit vertex count per shape
         static constexpr size_t BUFFER_SHRINK_THRESHOLD = 4096; // Shrink if capacity exceeds this when underutilized
 #endif
-        static constexpr size_t INITIAL_BUFFER_SIZE     = 64;   // Reasonable initial allocation
+        static constexpr size_t INITIAL_BUFFER_SIZE = 64; // Reasonable initial allocation
 
     public:
         explicit UShapeRendererSDL2D(SDL_Renderer* renderer, SDL2DTextureCache* texture_cache) : renderer(renderer), texture_cache(texture_cache) {}
@@ -269,8 +269,10 @@ namespace umfeld {
                         transform_vertex(mvp, shape.vertices[i].position.x, shape.vertices[i].position.y, shape.vertices[i].position.z, x0, y0);
                         transform_vertex(mvp, shape.vertices[i + 1].position.x, shape.vertices[i + 1].position.y, shape.vertices[i + 1].position.z, x1, y1);
                     } else {
-                        x0 = shape.vertices[i].position.x;     y0 = shape.vertices[i].position.y;
-                        x1 = shape.vertices[i + 1].position.x; y1 = shape.vertices[i + 1].position.y;
+                        x0 = shape.vertices[i].position.x;
+                        y0 = shape.vertices[i].position.y;
+                        x1 = shape.vertices[i + 1].position.x;
+                        y1 = shape.vertices[i + 1].position.y;
                     }
                     const glm::vec4 c = shape.vertices[i].color;
                     SDL_SetRenderDrawColorFloat(renderer, c.r, c.g, c.b, c.a);

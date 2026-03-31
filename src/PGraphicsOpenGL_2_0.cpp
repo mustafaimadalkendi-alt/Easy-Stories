@@ -391,7 +391,7 @@ float PGraphicsOpenGL_2_0::textWidth(const std::string& text) {
 
 void PGraphicsOpenGL_2_0::pixelDensity(const int density) {
     static bool emitted_warning = false;
-    pixel_density = density;
+    pixel_density               = density;
 }
 
 void PGraphicsOpenGL_2_0::text(const char* value, const float x, const float y, const float z) {

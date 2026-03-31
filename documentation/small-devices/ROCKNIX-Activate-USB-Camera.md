@@ -77,10 +77,6 @@ cat $ROCKNIX_BUILD/build/linux-$LINUX_VERSION/.config | grep CONFIG_USB_VIDEO_CL
 # should print: 
 ```
 
-
-
-
-
 -------------------------------------------------------------------------------
 -------------------------------------------------------------------------------
 CLEAN UP BELOW THIS POINT
@@ -199,7 +195,6 @@ index 3a0d49779c..4e021d5916 100644
  # CONFIG_USB_G_NCM is not set
  # CONFIG_USB_GADGETFS is not set
 ```
-
 
 ## questions
 

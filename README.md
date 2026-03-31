@@ -62,7 +62,7 @@ this script will try to detect and where necessary install *Homebrew*, *Processi
 
 ## Why *Umfeld*?
 
-*Umfeld* aims to supply a framework that allows writing applications that more or less look and feel like [Processing.org](https://processing.org) sketches ( or in developer terms, *Umfeld* provides a Processing.org-style [API](https://en.wikipedia.org/wiki/API) for C++ ). *Umfeld* might partly replicate but not fully emulate the original [Processing.org](https://processing.org) environment. features will be added as they are *needed*. 
+*Umfeld* aims to supply a framework that allows writing applications that more or less look and feel like [Processing.org](https://processing.org) sketches ( or in developer terms, *Umfeld* provides a Processing.org-style [API](https://en.wikipedia.org/wiki/API) for C++ ). *Umfeld* might partly replicate but not fully emulate the original [Processing.org](https://processing.org) environment. features will be added as they are *needed*.
 
 *Umfeld* may also function as an opinionated statement on what is good, valuable and worth preserving about the [Processing.org](https://processing.org) *idiom* while at the same time disconnecting from one specific group, application, device or project … maybe a bit like markdown in that sense. not in an angry but in a diverse, caring, and resilient manner.
 

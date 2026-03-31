@@ -14,7 +14,7 @@ $PATH_TO_APPLICATION
 
 > [!NOTE]
 > set environment variables accordingly. for example
-> 
+>
 > ```sh
 > export HANDHELD_IP=192.168.178.169
 > export PATH_TO_APPLICATION=/roms/ports/umfeld-application

@@ -146,7 +146,7 @@ readability-uniqueptr-delete-release,
 readability-unused-parameter'
 
 CheckOptions:
-  - key:             bugprone-narrowing-conversions.WarnOnFloatingPointToIntegerConversion
-    value:           'true'
-  - key:             cppcoreguidelines-narrowing-conversions.WarnOnFloatingPointToIntegerConversion
-    value:           'true'
+  - key: bugprone-narrowing-conversions.WarnOnFloatingPointToIntegerConversion
+    value: 'true'
+  - key: cppcoreguidelines-narrowing-conversions.WarnOnFloatingPointToIntegerConversion
+    value: 'true'

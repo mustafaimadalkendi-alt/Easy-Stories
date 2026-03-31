@@ -7,7 +7,7 @@
 *Umfeld* supports several different OpenGL versions:
 
 | VERSION         | C/C++ CONSTANT             | CMAKE             | DESCRIPTION                                               |
-| --------------- | -------------------------- | ----------------- | --------------------------------------------------------- |
+|-----------------|----------------------------|-------------------|-----------------------------------------------------------|
 | OpenGL core 3.3 | `RENDERER_OPENGL_3_3_CORE` | `OPENGL_3_3_CORE` | desktop platforms (macOS, Linux, Windows).                |
 | OpenGL ES 2.0   | `RENDERER_OPENGL_2_0`      | `OPENGL_2_0`      | older embedded systems or where only ES 2.0 is supported. |
 | OpenGL ES 3.0   | `RENDERER_OPENGL_ES_3_0`   | `OPENGL_ES_3_0`   | iOS and WebGL 2.0 compatibility.                          |

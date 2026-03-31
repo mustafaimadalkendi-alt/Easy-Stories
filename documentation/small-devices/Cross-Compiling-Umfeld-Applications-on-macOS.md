@@ -1,6 +1,6 @@
 # Umfeld / Small Devices / Cross Compiling Umfeld Applications on macOS
 
-this article describes how to use a *Software Development Kit* (SDK) to setup toolchain and sysroot in order to cross compile *Umfeld* applications for *small devices* on a host machine. in this article the host is a i.e macOS system. 
+this article describes how to use a *Software Development Kit* (SDK) to setup toolchain and sysroot in order to cross compile *Umfeld* applications for *small devices* on a host machine. in this article the host is a i.e macOS system.
 
 however, the process is VERY similar on most Linux distributions and would *only* require replacing the cross compiler toolkit in the toolchain.
 
@@ -84,7 +84,7 @@ export HANDHELD_IP=192.168.178.15 # device IP can be found in Settings > Network
 scp ./build/umfeld-application root@$HANDHELD_IP:/roms/ports/ # location + executable name may vary
 ```
 
-and run it locally via SSH e.g: 
+and run it locally via SSH e.g:
 
 ```sh
 export HANDHELD_IP=192.168.178.15 # device IP can be found in Settings > Network

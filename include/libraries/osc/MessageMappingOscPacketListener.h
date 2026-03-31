@@ -58,8 +58,9 @@ namespace osc {
         virtual void ProcessMessage(const osc::ReceivedMessage& m,
                                     const IpEndpointName&       remoteEndpoint) {
             typename function_map_type::iterator i = functions_.find(m.AddressPattern());
-            if (i != functions_.end())
+            if (i != functions_.end()) {
                 (dynamic_cast<T*>(this)->*(i->second))(m, remoteEndpoint);
+            }
         }
 
     private:

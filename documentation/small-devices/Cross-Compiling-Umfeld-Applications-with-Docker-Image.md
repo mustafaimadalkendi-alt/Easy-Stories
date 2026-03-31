@@ -57,7 +57,7 @@ set(UMFELD_OPENGL_VERSION "OPENGL_ES_3_0")
 
 ### PortMaster
 
-when working with PortMaster, the *exectuable* is what usually replaces the `portexecutable.aarch64` file in the PortMaster package. 
+when working with PortMaster, the *exectuable* is what usually replaces the `portexecutable.aarch64` file in the PortMaster package.
 
 the *exectuable* can be replaced simply by copying it to the *small device*. e.g with `scp`:
 

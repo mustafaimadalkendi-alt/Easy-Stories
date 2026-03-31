@@ -9,7 +9,7 @@ this article describes the process of setting up a ROCKNIX development environme
 3. update modified distribution
 4. create ROCKNIX image
 5. install ROCKNIX image
-6. extract ROCKNIX sysroot 
+6. extract ROCKNIX sysroot
 
 ## build ROCKNIX distribution
 
@@ -67,7 +67,7 @@ wget https://www.libsdl.org/release/SDL3-$SDL_PKG_VERSION.tar.gz
 export SHA_256_SUM=$(sha256sum SDL3-$SDL_PKG_VERSION.tar.gz | awk '{print $1}') # also needed in `package.mk`
 echo $SHA_256_SUM > SDL3-$SDL_PKG_VERSION.tar.gz.sha256
 ```
-    
+
 #### 3. create package folder
 
 ```sh

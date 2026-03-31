@@ -1,6 +1,6 @@
 # Umfeld on Raspberry Pi (RPI)
 
-*Umfeld* runs on Raspberry Pi devices with support for both *OpenGL ES 3.0* and *OpenGL 2.0* rendering backends. 
+*Umfeld* runs on Raspberry Pi devices with support for both *OpenGL ES 3.0* and *OpenGL 2.0* rendering backends.
 
 On the Raspberry Pi OS desktop, it uses X11 for window management, but it can also run directly from the command line without a graphical user interface using the *KMSDRM* system ( requires *OpenGL ES 3.0* ). This setup allows *Umfeld* to launch fullscreen graphics applications more efficiently—perfect for installations, performance setups, or headless operation over SSH.
 
@@ -14,8 +14,8 @@ You can install the image using tools such as the [Raspberry Pi Imager](https://
 
 **Default login:**
 
-- Hostname: `umfeld.local`  
-- Username: `umfeld`  
+- Hostname: `umfeld.local`
+- Username: `umfeld`
 - Password: `umfeld123`
 
 both images are based on Raspberry Pi OS (64-bit) *Debian Bookworm* ( v12, release date: 2025-05-13, Image size: 1152MB for desktop version and 423MB for lite version ). they have been tested on the **Raspberry Pi 4 Model B** and **Raspberry Pi 400**.
