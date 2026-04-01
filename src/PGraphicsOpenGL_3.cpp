@@ -374,6 +374,14 @@ void PGraphicsOpenGL_3::upload_texture(PImage*         img,
     const int tmp_bound_texture = get_current_texture_id();
     OGL_bind_texture(img->texture_id);
 
+#ifndef UMFELD_OPENGL_ES_2_0
+    if (offset_x > 0 || offset_y > 0 || width < static_cast<int>(img->width) || height < static_cast<int>(img->height)) {
+        glPixelStorei(GL_UNPACK_ROW_LENGTH,  static_cast<GLint>(img->width));
+        glPixelStorei(GL_UNPACK_SKIP_ROWS,   offset_y);
+        glPixelStorei(GL_UNPACK_SKIP_PIXELS, offset_x);
+    }
+#endif
+
     glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
     glTexSubImage2D(GL_TEXTURE_2D,
                     0, offset_x, offset_y,
@@ -381,6 +389,12 @@ void PGraphicsOpenGL_3::upload_texture(PImage*         img,
                     UMFELD_DEFAULT_EXTERNAL_PIXEL_FORMAT,
                     UMFELD_DEFAULT_TEXTURE_PIXEL_TYPE,
                     pixel_data);
+
+#ifndef UMFELD_OPENGL_ES_2_0
+    glPixelStorei(GL_UNPACK_ROW_LENGTH,  0); // restore defaults
+    glPixelStorei(GL_UNPACK_SKIP_ROWS,   0);
+    glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+#endif
 
     if (img->get_auto_generate_mipmap()) {
         glGenerateMipmap(GL_TEXTURE_2D); // NOTE this works on macOS … but might not work on all platforms
@@ -402,9 +416,7 @@ void PGraphicsOpenGL_3::download_texture(PImage* img) {
         error_in_function("texture has not been initialized yet");
         return;
     }
-    // NOTE unified path: attach texture to a temp FBO and use glReadPixels.
-    //      works on both OpenGL 3.3 Core and OpenGL ES 3.0 (glGetTexImage is not available on ES).
-    OGL3_read_pixels_from_texture(static_cast<GLuint>(img->texture_id), img->width, img->height, img->pixels);
+    OGL3_pbo_download_texture(static_cast<GLuint>(img->texture_id), img->width, img->height, img->pixels, /*immediate=*/false);
 }
 
 uint32_t PGraphicsOpenGL_3::pixel_format_to_gl_internal(const PixelFormat fmt) {
@@ -776,23 +788,34 @@ bool PGraphicsOpenGL_3::read_framebuffer_pbo(std::vector<unsigned char>& pixels,
     const bool   was_pending = save_pbo_pending;
     pixels.resize(buf_size);
 
+    const int row_bytes_save = out_w * DEFAULT_BYTES_PER_PIXELS;
     if (save_pbo_pending) {
         // steady state: map the read-side PBO (DMA completed last frame)
         glBindBuffer(GL_PIXEL_PACK_BUFFER, save_pbo[read_idx]);
         const void* src = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, static_cast<GLsizeiptr>(buf_size),
                                            GL_MAP_READ_BIT | GL_MAP_UNSYNCHRONIZED_BIT);
         if (src) {
-            memcpy(pixels.data(), src, buf_size);
+            for (int row = 0; row < out_h; ++row) {
+                memcpy(pixels.data() + (out_h - 1 - row) * row_bytes_save,
+                       static_cast<const uint8_t*>(src) + row * row_bytes_save,
+                       row_bytes_save);
+            }
             glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
         }
         glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
     } else {
-        // first call only: warm both slots synchronously so next frame has valid data
+        // first call only: synchronous read, apply flip, seed both PBO slots
+        std::vector<uint32_t> tmp(static_cast<size_t>(out_w) * out_h);
         glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
-        OGL3_read_pixels(out_w, out_h, pixels.data());
+        OGL3_read_pixels(out_w, out_h, tmp.data());
+        for (int row = 0; row < out_h; ++row) {
+            memcpy(pixels.data() + (out_h - 1 - row) * row_bytes_save,
+                   reinterpret_cast<const uint8_t*>(tmp.data()) + row * row_bytes_save,
+                   row_bytes_save);
+        }
         for (int i = 0; i < PBO_COUNT; ++i) {
             glBindBuffer(GL_PIXEL_PACK_BUFFER, save_pbo[i]);
-            glBufferSubData(GL_PIXEL_PACK_BUFFER, 0, static_cast<GLsizeiptr>(buf_size), pixels.data());
+            glBufferSubData(GL_PIXEL_PACK_BUFFER, 0, static_cast<GLsizeiptr>(buf_size), tmp.data());
         }
         glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
     }
@@ -1073,16 +1096,18 @@ void PGraphicsOpenGL_3::upload_colorbuffer(uint32_t* pixels) {
 
             const GLsizeiptr buf_size = static_cast<GLsizeiptr>(framebuffer.width) * framebuffer.height * DEFAULT_BYTES_PER_PIXELS;
 
-            // flip into the PBO so we avoid an extra CPU copy
-            OGL3_flip_pixel_buffer(pixels);
-
             glBindBuffer(GL_PIXEL_UNPACK_BUFFER, unpack_pbo);
             // orphan the buffer to avoid pipeline stalls, then upload
             glBufferData(GL_PIXEL_UNPACK_BUFFER, buf_size, nullptr, GL_STREAM_DRAW);
             void* dst = glMapBufferRange(GL_PIXEL_UNPACK_BUFFER, 0, buf_size,
                                          GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_BUFFER_BIT);
             if (dst) {
-                memcpy(dst, pixels, buf_size);
+                const int row_bytes = framebuffer.width * DEFAULT_BYTES_PER_PIXELS;
+                for (int row = 0; row < framebuffer.height; ++row) {
+                    memcpy(static_cast<uint8_t*>(dst) + row * row_bytes,
+                           pixels + (framebuffer.height - 1 - row) * framebuffer.width,
+                           row_bytes);
+                }
                 glUnmapBuffer(GL_PIXEL_UNPACK_BUFFER);
             }
 
@@ -1096,9 +1121,7 @@ void PGraphicsOpenGL_3::upload_colorbuffer(uint32_t* pixels) {
                             nullptr); // nullptr → reads from the bound unpack PBO
             glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
             pop_texture_id();
-
-            // flip back so caller's buffer is unchanged
-            OGL3_flip_pixel_buffer(pixels);
+            // NOTE: no flip calls — pixels[] is never mutated
 
         } else {
             // --- MSAA: draw pixels into the MSAA FBO via a cached intermediate texture ---
@@ -1246,9 +1269,15 @@ void PGraphicsOpenGL_3::OGL3_pbo_readback(uint32_t* dst, const int w, const int 
     // immediate=false: double-buffered async PBO — 1-frame latency, near-zero stall
 
     if (immediate) {
-        OGL3_read_pixels(w, h, dst);
+        std::vector<uint32_t> tmp(static_cast<size_t>(w) * h);
+        OGL3_read_pixels(w, h, tmp.data());
         if (render_to_offscreen) { glBindFramebuffer(GL_FRAMEBUFFER, framebuffer.id); }
-        OGL3_flip_pixel_buffer_size(dst, w, h);
+        const int row_bytes = w * DEFAULT_BYTES_PER_PIXELS;
+        for (int row = 0; row < h; ++row) {
+            memcpy(reinterpret_cast<uint8_t*>(dst) + (h - 1 - row) * row_bytes,
+                   reinterpret_cast<const uint8_t*>(tmp.data()) + row * row_bytes,
+                   row_bytes);
+        }
         return;
     }
 
@@ -1266,31 +1295,40 @@ void PGraphicsOpenGL_3::OGL3_pbo_readback(uint32_t* dst, const int w, const int 
 
     // map the read-side PBO (written last frame — DMA guaranteed complete after 1 frame)
     const size_t buf_size = static_cast<size_t>(w) * h * DEFAULT_BYTES_PER_PIXELS;
+    const int    row_bytes = w * DEFAULT_BYTES_PER_PIXELS;
     if (pack_pbo_pending) {
         glBindBuffer(GL_PIXEL_PACK_BUFFER, pack_pbo[read_idx]);
         const void* src = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, static_cast<GLsizeiptr>(buf_size),
                                            GL_MAP_READ_BIT | GL_MAP_UNSYNCHRONIZED_BIT);
         if (src) {
-            memcpy(dst, src, buf_size);
+            for (int row = 0; row < h; ++row) {
+                memcpy(reinterpret_cast<uint8_t*>(dst) + (h - 1 - row) * row_bytes,
+                       static_cast<const uint8_t*>(src) + row * row_bytes,
+                       row_bytes);
+            }
             glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
         }
         glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
     } else {
-        // first call only: warm both PBO slots synchronously so next frame has valid data
+        // first call only: synchronous read, apply flip, seed both PBO slots
+        std::vector<uint32_t> tmp(static_cast<size_t>(w) * h);
         glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
-        OGL3_read_pixels(w, h, dst);
+        OGL3_read_pixels(w, h, tmp.data());
+        for (int row = 0; row < h; ++row) {
+            memcpy(reinterpret_cast<uint8_t*>(dst) + (h - 1 - row) * row_bytes,
+                   reinterpret_cast<const uint8_t*>(tmp.data()) + row * row_bytes,
+                   row_bytes);
+        }
         for (int i = 0; i < PBO_COUNT; ++i) {
             glBindBuffer(GL_PIXEL_PACK_BUFFER, pack_pbo[i]);
-            glBufferSubData(GL_PIXEL_PACK_BUFFER, 0, static_cast<GLsizeiptr>(buf_size), dst);
+            glBufferSubData(GL_PIXEL_PACK_BUFFER, 0, static_cast<GLsizeiptr>(buf_size), tmp.data());
         }
         glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
-        OGL3_flip_pixel_buffer_size(dst, w, h); // pre-flip to compensate for the flip below
     }
 
     pack_pbo_pending = true;
     pack_pbo_index   = read_idx;
-
-    OGL3_flip_pixel_buffer_size(dst, w, h);
+    // NOTE: final OGL3_flip_pixel_buffer_size is removed — flip is absorbed into the copy above
 }
 
 void PGraphicsOpenGL_3::OGL3_resolve_msaa_and_read(const int width, const int height, void* dst) {
@@ -1390,6 +1428,104 @@ void PGraphicsOpenGL_3::OGL3_ensure_pack_pbos(const int width, const int height)
     pack_pbo_h = height;
 }
 
+void PGraphicsOpenGL_3::OGL3_ensure_tex_pack_pbos(const int width, const int height) {
+    if (tex_pack_pbo[0] != 0 && tex_pack_pbo_w == width && tex_pack_pbo_h == height) { return; }
+
+    if (tex_pack_pbo[0]) {
+        glDeleteBuffers(PBO_COUNT, tex_pack_pbo);
+        tex_pack_pbo[0] = tex_pack_pbo[1] = 0;
+    }
+    tex_pack_pbo_pending = false;
+    tex_pack_pbo_index   = 0;
+
+    const GLsizeiptr size = static_cast<GLsizeiptr>(width) * height * DEFAULT_BYTES_PER_PIXELS;
+    glGenBuffers(PBO_COUNT, tex_pack_pbo);
+    for (int i = 0; i < PBO_COUNT; ++i) {
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, tex_pack_pbo[i]);
+        glBufferData(GL_PIXEL_PACK_BUFFER, size, nullptr, GL_STREAM_READ);
+    }
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+
+    tex_pack_pbo_w = width;
+    tex_pack_pbo_h = height;
+}
+
+void PGraphicsOpenGL_3::OGL3_pbo_download_texture(const GLuint texture_id,
+                                                   const int    w,
+                                                   const int    h,
+                                                   void*        dst,
+                                                   const bool   immediate) {
+    // Attach the texture to the persistent texture_read_fbo for readback.
+    if (texture_read_fbo == 0) { glGenFramebuffers(1, &texture_read_fbo); }
+    glBindFramebuffer(GL_FRAMEBUFFER, texture_read_fbo);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture_id, 0);
+
+    if (immediate) {
+        // Synchronous path — current-frame accurate, GPU stall
+        std::vector<uint32_t> tmp(static_cast<size_t>(w) * h);
+        OGL3_read_pixels(w, h, tmp.data());
+        glBindFramebuffer(GL_FRAMEBUFFER, render_to_offscreen ? static_cast<GLuint>(framebuffer.id) : 0);
+        const int row_bytes = w * DEFAULT_BYTES_PER_PIXELS;
+        for (int row = 0; row < h; ++row) {
+            memcpy(static_cast<uint8_t*>(dst) + (h - 1 - row) * row_bytes,
+                   reinterpret_cast<const uint8_t*>(tmp.data()) + row * row_bytes,
+                   row_bytes);
+        }
+        return;
+    }
+
+    OGL3_ensure_tex_pack_pbos(w, h);
+    const int write_idx = tex_pack_pbo_index;
+    const int read_idx  = 1 - write_idx;
+
+    // Issue async DMA into the write-side PBO — returns immediately
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, tex_pack_pbo[write_idx]);
+    glPixelStorei(GL_PACK_ALIGNMENT, 4);
+    glReadPixels(0, 0, w, h, UMFELD_DEFAULT_EXTERNAL_PIXEL_FORMAT, UMFELD_DEFAULT_TEXTURE_PIXEL_TYPE, nullptr);
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+
+    glBindFramebuffer(GL_FRAMEBUFFER, render_to_offscreen ? static_cast<GLuint>(framebuffer.id) : 0);
+
+    const size_t buf_size = static_cast<size_t>(w) * h * DEFAULT_BYTES_PER_PIXELS;
+    const int    row_bytes = w * DEFAULT_BYTES_PER_PIXELS;
+
+    if (tex_pack_pbo_pending) {
+        // Steady state: map the read-side PBO (written last frame — DMA complete)
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, tex_pack_pbo[read_idx]);
+        const void* src = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, static_cast<GLsizeiptr>(buf_size),
+                                           GL_MAP_READ_BIT | GL_MAP_UNSYNCHRONIZED_BIT);
+        if (src) {
+            for (int row = 0; row < h; ++row) {
+                memcpy(static_cast<uint8_t*>(dst) + (h - 1 - row) * row_bytes,
+                       static_cast<const uint8_t*>(src) + row * row_bytes,
+                       row_bytes);
+            }
+            glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
+        }
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+    } else {
+        // First call only: warm both PBO slots synchronously
+        std::vector<uint32_t> tmp(static_cast<size_t>(w) * h);
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+        OGL3_read_pixels(w, h, tmp.data());
+        // Flip into dst
+        for (int row = 0; row < h; ++row) {
+            memcpy(static_cast<uint8_t*>(dst) + (h - 1 - row) * row_bytes,
+                   reinterpret_cast<const uint8_t*>(tmp.data()) + row * row_bytes,
+                   row_bytes);
+        }
+        // Seed both PBO slots with the raw (unflipped) data for future DMA comparisons
+        for (int i = 0; i < PBO_COUNT; ++i) {
+            glBindBuffer(GL_PIXEL_PACK_BUFFER, tex_pack_pbo[i]);
+            glBufferSubData(GL_PIXEL_PACK_BUFFER, 0, static_cast<GLsizeiptr>(buf_size), tmp.data());
+        }
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+    }
+
+    tex_pack_pbo_pending = true;
+    tex_pack_pbo_index   = read_idx;
+}
+
 void PGraphicsOpenGL_3::OGL3_ensure_save_pbos(const int width, const int height) {
     if (save_pbo[0] != 0 && save_pbo_w == width && save_pbo_h == height) { return; }
 
@@ -1439,7 +1575,12 @@ void PGraphicsOpenGL_3::OGL3_destroy_pbos() {
         glDeleteBuffers(1, &unpack_pbo);
         unpack_pbo = 0;
     }
-    pack_pbo_pending = false;
+    if (tex_pack_pbo[0]) {
+        glDeleteBuffers(PBO_COUNT, tex_pack_pbo);
+        tex_pack_pbo[0] = tex_pack_pbo[1] = 0;
+    }
+    pack_pbo_pending     = false;
+    tex_pack_pbo_pending = false;
 }
 
 void PGraphicsOpenGL_3::OGL3_read_pixels_from_texture(const GLuint texture_id, const int width, const int height, void* dst) {

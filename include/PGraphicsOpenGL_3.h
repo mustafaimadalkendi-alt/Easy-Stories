@@ -148,6 +148,13 @@ namespace umfeld {
         int      unpack_pbo_w{0};
         int      unpack_pbo_h{0};
 
+        // double-buffered pack PBOs for async download_texture (PImage::loadPixels path)
+        uint32_t tex_pack_pbo[PBO_COUNT]{0, 0};
+        int      tex_pack_pbo_index{0};
+        int      tex_pack_pbo_w{0};
+        int      tex_pack_pbo_h{0};
+        bool     tex_pack_pbo_pending{false};
+
         // cached intermediate texture for MSAA upload_colorbuffer path
         uint32_t msaa_upload_tex{0};
         int      msaa_upload_w{0};
@@ -186,6 +193,8 @@ namespace umfeld {
         void OGL3_ensure_pack_pbos(int width, int height);
         void OGL3_ensure_save_pbos(int width, int height);
         void OGL3_ensure_unpack_pbo(int width, int height);
+        void OGL3_ensure_tex_pack_pbos(int width, int height);
+        void OGL3_pbo_download_texture(GLuint texture_id, int w, int h, void* dst, bool immediate);
         void OGL3_ensure_resolve_fbo(int width, int height);
         void OGL3_ensure_logical_fbo(int logical_w, int logical_h);
         void OGL3_destroy_pbos();

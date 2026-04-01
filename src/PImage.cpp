@@ -404,7 +404,7 @@ void PImage::update(PGraphics* graphics, const uint32_t* pixel_data) {
 }
 
 void PImage::updatePixels(PGraphics* graphics) {
-    update(graphics, pixels, static_cast<int>(this->width), static_cast<int>(this->height), 0, 0);
+    update_full_internal(graphics);
 }
 
 void PImage::updatePixels() {
@@ -413,23 +413,11 @@ void PImage::updatePixels() {
 }
 
 void PImage::updatePixels(PGraphics* graphics, const int x, const int y, const int w, const int h) {
-    if (!pixels) {
-        error("pixel array not initialized");
-        return;
-    }
-
-    if (x < 0 || y < 0 || x + w > static_cast<int>(this->width) || y + h > static_cast<int>(this->height)) {
-        return;
-    }
-
-    const int length  = w * h;
-    auto*     mPixels = new uint32_t[length];
-    for (int i = 0; i < length; ++i) {
-        const int src_index = (y + i / w) * static_cast<int>(this->width) + (x + i % w);
-        mPixels[i]          = pixels[src_index];
-    }
-    update(graphics, mPixels, w, h, x, y);
-    delete[] mPixels;
+    if (!pixels) { error("pixel array not initialized"); return; }
+    if (x < 0 || y < 0 || x + w > static_cast<int>(this->width) || y + h > static_cast<int>(this->height)) { return; }
+    graphics->upload_texture(this, pixels, w, h, x, y);
+    // NOTE: pixels[] already contains the full image; upload_texture uses GL_UNPACK_ROW_LENGTH
+    //       to read the subregion at (x, y) with stride this->width (see upload_texture impl).
 }
 
 void PImage::loadPixels(PGraphics* graphics) {
