@@ -267,10 +267,10 @@ namespace umfeld {
             // popMatrix();
 
             // compute bounding box of outlines
-            float minx = std::numeric_limits<float>::infinity();
-            float miny = std::numeric_limits<float>::infinity();
-            float maxx = -std::numeric_limits<float>::infinity();
-            float maxy = -std::numeric_limits<float>::infinity();
+            float minx = std::numeric_limits<float>::max();
+            float miny = std::numeric_limits<float>::max();
+            float maxx = -std::numeric_limits<float>::max();
+            float maxy = -std::numeric_limits<float>::max();
             for (const auto& contour: outlines) {
                 for (const auto& p: contour) {
                     minx = std::min(minx, p.x);

@@ -25,7 +25,14 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
+#ifdef __clang__
+#  pragma clang diagnostic push
+#  pragma clang diagnostic ignored "-Wnan-infinity-disabled"
+#endif
 #include "earcut.hpp"
+#ifdef __clang__
+#  pragma clang diagnostic pop
+#endif
 #include "polypartition.h"
 #include "clipper2/clipper.h"
 
