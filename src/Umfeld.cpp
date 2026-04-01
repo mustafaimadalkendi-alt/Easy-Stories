@@ -22,6 +22,10 @@
 #include <SDL3/SDL_main.h> // provides SDL's main() shim — excluded when building tests
 #endif
 
+#ifdef ENABLE_TRACY
+#include <tracy/client/TracyProfiler.hpp>
+#endif
+
 #include <string>
 #include <thread>
 #include <atomic>
@@ -351,6 +355,10 @@ void handle_setup_draw_and_post() {
     }
 }
 SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
+#if defined(ENABLE_TRACY) && defined(TRACY_DELAYED_INIT) && defined(TRACY_MANUAL_LIFETIME)
+    tracy::StartupProfiler();
+#endif
+
     /*
      * 0. setup callbacks
      * 1. prepare umfeld application ( e.g args, settings )
@@ -968,4 +976,8 @@ void SDL_AppQuit(void* appstate, SDL_AppResult result) {
     umfeld::run_shutdown_callback();
 
     SDL_Quit();
+    
+#if defined(ENABLE_TRACY) && defined(TRACY_DELAYED_INIT) && defined(TRACY_MANUAL_LIFETIME)
+    tracy::ShutdownProfiler();
+#endif
 }
