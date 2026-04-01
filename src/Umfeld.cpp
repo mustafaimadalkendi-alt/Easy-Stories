@@ -126,10 +126,10 @@ namespace umfeld {
         }
     }
 
-    void getLocation(const int& x, const int& y) {
+    void getLocation(int& x, int& y) {
         if (subsystem_graphics) {
-            if (subsystem_graphics->set_window_position) {
-                subsystem_graphics->set_window_position(x, y);
+            if (subsystem_graphics->get_window_position) {
+                subsystem_graphics->get_window_position(x, y);
             }
         }
     }
@@ -653,7 +653,22 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
     }
 
     // TODO make this configurable
-    SDL_SetAppMetadata("Umfeld Application", "1.0", "org.umfeld.application");
+#ifdef UMFELD_APP_VERSION
+    const auto app_version = UMFELD_APP_VERSION;
+#else
+    const auto app_version = "1.0";
+#endif
+#ifdef UMFELD_APP_NAME
+    const auto app_name = UMFELD_APP_NAME;
+#else
+    const auto app_name = "Umfeld Application";
+#endif
+#ifdef UMFELD_APP_IDENTIFIER
+    const auto app_identifier = UMFELD_APP_IDENTIFIER;
+#else
+    const auto app_identifier = "org.umfeld.application";
+#endif
+    SDL_SetAppMetadata(app_name, app_version, app_identifier);
 
     for (const umfeld::Subsystem* subsystem: umfeld::subsystems) {
         if (subsystem != nullptr && subsystem->init != nullptr) {
@@ -711,6 +726,17 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
             const auto count   = static_cast<size_t>(umfeld::g->width * umfeld::g->height);
             umfeld::g->pixels  = new uint32_t[count_d];
             umfeld::pixels     = new uint32_t[count];
+            // check allocation success
+            if (umfeld::g->pixels == nullptr) {
+                umfeld::error("failed to allocate pixel buffer for physical size ( display density > 1 ).");
+                delete[] umfeld::pixels;
+                umfeld::pixels = nullptr;
+            }
+            if (umfeld::pixels == nullptr) {
+                umfeld::error("failed to allocate pixel buffer for logical size ( display density > 1 ).");
+                delete[] umfeld::g->pixels;
+                umfeld::g->pixels = nullptr;
+            }
         } else {
             // NOTE create single pixel buffer and share it
             const auto count  = static_cast<size_t>(umfeld::g->width * umfeld::g->height);
@@ -977,7 +1003,7 @@ void SDL_AppQuit(void* appstate, SDL_AppResult result) {
     umfeld::run_shutdown_callback();
 
     SDL_Quit();
-    
+
 #if defined(ENABLE_TRACY) && defined(TRACY_DELAYED_INIT) && defined(TRACY_MANUAL_LIFETIME)
     tracy::ShutdownProfiler();
 #endif

@@ -99,7 +99,7 @@ namespace umfeld {
     uint32_t                 get_audio_buffer_size();
     bool                     is_initialized();
     std::string              getTitle();
-    void                     getLocation(const int& x, const int& y);
+    void                     getLocation(int& x, int& y);
     void                     setWindowSize(int width, int height); // TODO does not work ATM
     void                     getWindowSize(int& width, int& height);
     void                     set_frame_rate(float fps);

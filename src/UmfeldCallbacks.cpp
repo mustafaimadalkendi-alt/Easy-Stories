@@ -92,9 +92,9 @@ void umfeld::run_shutdown_callback() { callback_shutdown_fn(); }
 void umfeld::set_audioEventPAudio_callback(FnPAudio* f) { callback_audioEventPAudio_fn = f ? f : callback_audioEventPAudio_default; }
 void umfeld::run_audioEventPAudio_callback(const PAudio& device) { callback_audioEventPAudio_fn(device); }
 
-void umfeld::set_audioEventFloatRef_2_callback(FnFloatRef_2* f) { callback_audioEventFloatRef_2_fn = f ? f : callback_audioEventFloatRef_2_fn; }
+void umfeld::set_audioEventFloatRef_2_callback(FnFloatRef_2* f) { callback_audioEventFloatRef_2_fn = f ? f : callback_audioEventFloatRef_2_default; }
 void umfeld::run_audioEventFloatRef_2_callback(float& left, float& right) { callback_audioEventFloatRef_2_fn(left, right); }
-void umfeld::set_audioEventFloatRef_4_callback(FnFloatRef_4* f) { callback_audioEventFloatRef_4_fn = f ? f : callback_audioEventFloatRef_4_fn; }
+void umfeld::set_audioEventFloatRef_4_callback(FnFloatRef_4* f) { callback_audioEventFloatRef_4_fn = f ? f : callback_audioEventFloatRef_4_default; }
 void umfeld::run_audioEventFloatRef_4_callback(const float& input_left, const float& input_right, float& output_left, float& output_right) { callback_audioEventFloatRef_4_fn(input_left, input_right, output_left, output_right); }
 
 void umfeld::set_keyPressed_callback(FnVoid* f) { callback_keyPressed_fn = f ? f : callback_keyPressed_default; }

@@ -114,7 +114,6 @@
 // template for profiling blocks:
 #define PROFILE_PG_OGL33
 #if defined(PROFILE_PG_OGL33)
-#include "UmfeldDefines.h"
 #define PROFILE_PG_OGL33_SCOPE         TRACE_SCOPE
 #define PROFILE_PG_OGL33_SCOPE_N(name) TRACE_SCOPE_N(name)
 #else
