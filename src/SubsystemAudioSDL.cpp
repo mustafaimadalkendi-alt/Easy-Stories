@@ -693,7 +693,7 @@ namespace umfeld::subsystem {
         _device->audio_device = device;
         device->input_buffer  = new float[device->input_channels * device->buffer_size]{};
         device->output_buffer = new float[device->output_channels * device->buffer_size]{};
-        device->unique_id     = audio_unique_device_id++;
+        device->unique_id     = umfeld::config.next_audio_device_id();
         _audio_devices.push_back(_device);
     }
 

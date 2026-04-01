@@ -60,7 +60,7 @@ namespace umfeld::subsystem {
         console(fl("graphics size"), width, " x ", height, " px");
         console(fl("pixel_density"), pixel_density);
 
-        if (retina_support && pixel_density > 1.0f) {
+        if (umfeld::config.retina_support() && pixel_density > 1.0f) {
             // Set up logical presentation for proper high DPI handling.
             // This makes the renderer work in logical coordinates (width x height)
             // while SDL handles the scaling to the actual framebuffer size.
@@ -151,7 +151,7 @@ namespace umfeld::subsystem {
             g->height = static_cast<float>(new_h);
         }
         if (sdl_renderer != nullptr) {
-            if (retina_support && pixel_density > 1.0f) {
+            if (umfeld::config.retina_support() && pixel_density > 1.0f) {
                 SDL_SetRenderLogicalPresentation(sdl_renderer, new_w, new_h, SDL_LOGICAL_PRESENTATION_STRETCH);
             } else {
                 SDL_SetRenderScale(sdl_renderer, pixel_density, pixel_density);

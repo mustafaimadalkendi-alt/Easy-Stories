@@ -352,7 +352,7 @@ namespace umfeld {
             warning("`size()` must be called before or within `settings()`.");
             return;
         }
-        umfeld::enable_graphics = true;
+        config.enable_graphics(true);
         umfeld::width           = static_cast<float>(width);
         umfeld::height          = static_cast<float>(height);
         umfeld::renderer        = renderer;
@@ -1034,7 +1034,7 @@ namespace umfeld {
         if (ends_with(filename, ".png")) {
             stbi_write_png(filename.c_str(), _width, _height, DEFAULT_BYTES_PER_PIXELS, image->pixels, _width * DEFAULT_BYTES_PER_PIXELS);
         } else if (ends_with(filename, ".jpg")) {
-            stbi_write_jpg(filename.c_str(), _width, _height, DEFAULT_BYTES_PER_PIXELS, image->pixels, save_image_jpeg_quality);
+            stbi_write_jpg(filename.c_str(), _width, _height, DEFAULT_BYTES_PER_PIXELS, image->pixels, config.save_image_jpeg_quality());
         } else if (ends_with(filename, ".bmp")) {
             stbi_write_bmp(filename.c_str(), _width, _height, DEFAULT_BYTES_PER_PIXELS, image->pixels);
         } else if (ends_with(filename, ".tga")) {
@@ -1086,11 +1086,11 @@ namespace umfeld {
                    output_width * DEFAULT_BYTES_PER_PIXELS);
         }
 
-        stbi_write_png_compression_level = save_frame_png_compression;
+        stbi_write_png_compression_level = config.save_frame_png_compression();
         if (ends_with(filename, ".png")) {
             stbi_write_png(filename.c_str(), output_width, output_height, DEFAULT_BYTES_PER_PIXELS, flipped.data(), output_width * DEFAULT_BYTES_PER_PIXELS);
         } else if (ends_with(filename, ".jpg")) {
-            stbi_write_jpg(filename.c_str(), output_width, output_height, DEFAULT_BYTES_PER_PIXELS, flipped.data(), save_image_jpeg_quality);
+            stbi_write_jpg(filename.c_str(), output_width, output_height, DEFAULT_BYTES_PER_PIXELS, flipped.data(), config.save_image_jpeg_quality());
         } else if (ends_with(filename, ".bmp")) {
             stbi_write_bmp(filename.c_str(), output_width, output_height, DEFAULT_BYTES_PER_PIXELS, flipped.data());
         } else if (ends_with(filename, ".tga")) {

@@ -228,11 +228,11 @@ namespace umfeld {
          */
         flags |= SDL_WINDOW_HIDDEN; // NOTE always hide window
         flags |= SDL_WINDOW_INPUT_FOCUS | SDL_WINDOW_MOUSE_FOCUS;
-        flags |= fullscreen ? SDL_WINDOW_FULLSCREEN : 0;
-        flags |= borderless ? SDL_WINDOW_BORDERLESS : 0;
-        flags |= resizable ? SDL_WINDOW_RESIZABLE : 0;
-        flags |= retina_support ? SDL_WINDOW_HIGH_PIXEL_DENSITY : 0;
-        flags |= always_on_top ? SDL_WINDOW_ALWAYS_ON_TOP : 0;
+        flags |= config.fullscreen() ? SDL_WINDOW_FULLSCREEN : 0;
+        flags |= config.borderless() ? SDL_WINDOW_BORDERLESS : 0;
+        flags |= config.resizable() ? SDL_WINDOW_RESIZABLE : 0;
+        flags |= config.retina_support() ? SDL_WINDOW_HIGH_PIXEL_DENSITY : 0;
+        flags |= config.always_on_top() ? SDL_WINDOW_ALWAYS_ON_TOP : 0;
         return flags;
     }
 } // namespace umfeld
@@ -350,7 +350,7 @@ void handle_setup_draw_and_post() {
     umfeld::lastFrameTime = std::chrono::high_resolution_clock::now();
 
     /* start update thread */
-    if (umfeld::run_update_in_thread) {
+    if (umfeld::config.run_update_in_thread()) {
         start_update_thread();
     }
 }
@@ -406,9 +406,10 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
     umfeld::console(umfeld::separator(false));
     handle_arguments(argc, argv);
     umfeld::run_settings_callback();
+    umfeld::config.lock();
 
     /* create/check graphics subsystem */
-    if (umfeld::enable_graphics) {
+    if (umfeld::config.enable_graphics()) {
         if (umfeld::renderer > umfeld::RENDERER_DEFAULT || umfeld::renderer > umfeld::P3D || umfeld::renderer > umfeld::P2D) {
             umfeld::console("setting renderer from parameter `size()` ( or `umfeld::renderer` ).");
             switch (umfeld::renderer) {
@@ -437,8 +438,8 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
                     umfeld::subsystem_graphics = umfeld_create_subsystem_graphics_openglv33();
                     break;
                 case umfeld::RENDERER_SDL_2D:
-                    if (umfeld::render_to_buffer) {
-                        umfeld::render_to_buffer = false;
+                    if (umfeld::config.render_to_buffer()) {
+                        umfeld::config.force_render_to_buffer(false);
                         umfeld::warning("RENDERER_SDL_2D: rendering main graphics to buffer is not supported, disabling.");
                     }
                     umfeld::subsystem_graphics = umfeld_create_subsystem_graphics_sdl2d();
@@ -487,7 +488,7 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
     }
 
     /* create/check audio subsystem */
-    if (umfeld::enable_audio) {
+    if (umfeld::config.enable_audio()) {
         if (umfeld::subsystem_audio == nullptr) {
             if (umfeld::create_subsystem_audio != nullptr) {
                 umfeld::console("creating audio subsystem via callback.");
@@ -518,7 +519,7 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
     }
 
     /* create/check libraries subsystem */
-    if (umfeld::enable_libraries) {
+    if (umfeld::config.enable_libraries()) {
         if (umfeld::subsystem_libraries == nullptr) {
             umfeld::subsystem_libraries                = umfeld_create_subsystem_libraries();
             umfeld::handle_subsystem_libraries_cleanup = true;
@@ -532,7 +533,7 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
     }
 
     /* create/check events subsystem */
-    if (umfeld::enable_events) {
+    if (umfeld::config.enable_events()) {
         if (umfeld::subsystem_hid_events == nullptr) {
             umfeld::subsystem_hid_events                = umfeld_create_subsystem_hid();
             umfeld::handle_subsystem_hid_events_cleanup = true;
@@ -662,10 +663,10 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
         }
     }
 
-    if (umfeld::enable_graphics) {
+    if (umfeld::config.enable_graphics()) {
         if (umfeld::subsystem_graphics != nullptr) {
             if (umfeld::subsystem_graphics->create_native_graphics != nullptr) {
-                umfeld::g = umfeld::subsystem_graphics->create_native_graphics(umfeld::render_to_buffer);
+                umfeld::g = umfeld::subsystem_graphics->create_native_graphics(umfeld::config.render_to_buffer());
             }
             /* NOTE interpret renderer as profiles */
             if (umfeld::renderer == umfeld::P2D) {
@@ -677,7 +678,7 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
         }
     }
 
-    if (umfeld::enable_audio) {
+    if (umfeld::config.enable_audio()) {
         if (umfeld::subsystem_audio != nullptr) {
             if (umfeld::subsystem_audio->create_audio != nullptr) {
                 umfeld::audio_device = umfeld::subsystem_audio->create_audio(&umfeld::audio_unit_info);
@@ -698,7 +699,7 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
     }
 
     // NOTE feed back subsystem values to the global variables. values are updated before `setup()` is called
-    if (umfeld::g != nullptr && umfeld::enable_graphics) {
+    if (umfeld::g != nullptr && umfeld::config.enable_graphics()) {
         // NOTE update global variable
         umfeld::width  = umfeld::g->width;
         umfeld::height = umfeld::g->height;
@@ -738,7 +739,7 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
 }
 
 static void handle_event_window_resize() {
-    if (umfeld::g != nullptr && umfeld::enable_graphics) {
+    if (umfeld::g != nullptr && umfeld::config.enable_graphics()) {
         int new_width  = -1;
         int new_height = -1;
         umfeld::getWindowSize(new_width, new_height);
@@ -873,7 +874,7 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
             }
         }
 
-        if (umfeld::run_update_in_thread) {
+        if (umfeld::config.run_update_in_thread()) {
             request_update_thread();
         } else {
             umfeld::run_update_callback();
@@ -919,7 +920,7 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
 
 void SDL_AppQuit(void* appstate, SDL_AppResult result) {
     /* stop update thread */
-    if (umfeld::run_update_in_thread) {
+    if (umfeld::config.run_update_in_thread()) {
         stop_update_thread();
     }
 

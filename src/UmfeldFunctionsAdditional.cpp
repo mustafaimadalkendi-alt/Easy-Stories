@@ -412,7 +412,7 @@ namespace umfeld {
             warning("`audio()` must be called before or within `settings()`.");
             return;
         }
-        enable_audio                     = true;
+        config.enable_audio(true);
         audio_unit_info.input_device_id  = input_device_id;
         audio_unit_info.input_channels   = static_cast<int8_t>(input_channels);
         audio_unit_info.output_device_id = output_device_id;
@@ -433,7 +433,7 @@ namespace umfeld {
             warning("`audio()` must be called before or within `settings()`.");
             return;
         }
-        enable_audio                       = true;
+        config.enable_audio(true);
         audio_unit_info.input_device_id    = AUDIO_DEVICE_FIND_BY_NAME;
         audio_unit_info.input_device_name  = input_device_name;
         audio_unit_info.input_channels     = static_cast<int8_t>(input_channels);
@@ -450,7 +450,7 @@ namespace umfeld {
             warning("`audio()` must be called before or within `settings()`.");
             return;
         }
-        enable_audio    = true;
+        config.enable_audio(true);
         audio_unit_info = info;
     }
 
