@@ -70,7 +70,7 @@ namespace umfeld {
         SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, info.depth_buffer_depth);
         SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, info.stencil_buffer_depth);
 
-        if (antialiasing > 1) {
+        if (config.antialiasing() > 1) {
             // TODO query number of available buffers and samples code below this always returns 0 :(
             // GLint available_buffers, available_samples;
             // SDL_GL_GetAttribute(SDL_GL_MULTISAMPLEBUFFERS, &available_buffers);
@@ -79,8 +79,8 @@ namespace umfeld {
             // antialiasing = antialiasing > available_buffers ? available_buffers : antialiasing;
 
             SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, 1);
-            SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, antialiasing);
-            console(fl("antialiasing"), antialiasing, "x");
+            SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, config.antialiasing());
+            console(fl("antialiasing"), config.antialiasing(), "x");
         } else {
             console(fl("antialiasing"), "disabled ( set to < 2x )");
         }
@@ -110,7 +110,7 @@ namespace umfeld {
         }
 
         SDL_GL_MakeCurrent(window, gl_context);
-        SDL_GL_SetSwapInterval(vsync ? 1 : 0);
+        SDL_GL_SetSwapInterval(config.vsync() ? 1 : 0);
 
         /* display window */
 

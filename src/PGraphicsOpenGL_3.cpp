@@ -418,7 +418,7 @@ uint32_t PGraphicsOpenGL_3::pixel_format_to_gl_internal(const PixelFormat fmt) {
 }
 
 void PGraphicsOpenGL_3::init(uint32_t* pixels, const int width, const int height) {
-    const int msaa_samples = antialiasing; // TODO not cool to take this from Umfeld
+    const int msaa_samples = config.antialiasing();
 
     this->width        = width;
     this->height       = height;
@@ -605,7 +605,7 @@ void PGraphicsOpenGL_3::resize(const int new_width, const int new_height, PGraph
             glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, framebuffer.texture_id);
             GLint maxSamples;
             glGetIntegerv(GL_MAX_SAMPLES, &maxSamples);
-            const int samples = std::min(antialiasing, maxSamples);
+            const int samples = std::min(config.antialiasing(), maxSamples);
             glTexImage2DMultisample(GL_TEXTURE_2D_MULTISAMPLE,
                                     samples,
                                     internal_target_format,
