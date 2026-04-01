@@ -19,9 +19,8 @@
 
 #pragma once
 
-#include <cstdio>
-
 #include "UmfeldConstants.h"
+#include "UmfeldConsole.h"
 
 namespace umfeld {
 
@@ -50,7 +49,7 @@ namespace umfeld {
         bool                  _ignore_key_repeat                       = false;
 
         static void _warn(const char* name) {
-            fprintf(stderr, "UmfeldSettings: '%s' cannot be changed after initialization — call ignored.\n", name);
+            warning("UmfeldSettings: '", name, "' cannot be changed after initialization — call ignored.");
         }
 
     public:
