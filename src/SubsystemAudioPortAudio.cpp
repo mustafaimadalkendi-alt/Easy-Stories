@@ -626,7 +626,7 @@ namespace umfeld::subsystem {
         }
 
         const auto _device = new PAudio{device_info};
-        _device->unique_id = audio_unique_device_id++;
+        _device->unique_id = umfeld::config.next_audio_device_id();
         // ReSharper disable once CppDFAMemoryLeak
         const auto _audio = new PAudioPortAudio{_device};
         _audio->stop();

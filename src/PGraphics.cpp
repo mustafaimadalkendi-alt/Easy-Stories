@@ -531,7 +531,7 @@ void PGraphics::scale(const float x, const float y, const float z) {
 
 void PGraphics::strokeWeight(const float weight) {
     current_stroke_state.stroke_weight = weight;
-    if (stroke_weight_also_sets_point_size) {
+    if (umfeld::config.stroke_weight_also_sets_point_size()) {
         pointSize(weight);
     }
 }
@@ -882,7 +882,7 @@ void PGraphics::ellipse(const float a, const float b, const float c, const float
                                 !lights_enabled &&
                                 current_custom_shader == nullptr &&
                                 !shape_force_transparent &&
-                                !(interpret_textured_shapes_as_transparent && current_texture != nullptr) &&
+                                !(umfeld::config.interpret_textured_shapes_as_transparent() && current_texture != nullptr) &&
                                 color_fill.a >= 1.0f &&
                                 ellipse_detail == ELLIPSE_DETAIL_DEFAULT;
 
@@ -1255,7 +1255,7 @@ void PGraphics::rect(const float x, const float y, const float width, const floa
                                 !lights_enabled &&
                                 current_custom_shader == nullptr &&
                                 !shape_force_transparent &&
-                                !(interpret_textured_shapes_as_transparent && current_texture != nullptr) &&
+                                !(umfeld::config.interpret_textured_shapes_as_transparent() && current_texture != nullptr) &&
                                 color_fill.a >= 1.0f;
 
     if (fill_is_opaque) {
@@ -1848,7 +1848,7 @@ void PGraphics::submit_stroke_shape(const bool closed, const bool force_transpar
 }
 
 void PGraphics::submit_fill_shape(const bool closed, bool force_transparent) {
-    if (interpret_textured_shapes_as_transparent) {
+    if (umfeld::config.interpret_textured_shapes_as_transparent()) {
         if (current_texture != nullptr) {
             force_transparent = true;
         }

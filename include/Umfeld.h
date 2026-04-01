@@ -29,6 +29,7 @@
 #include "UmfeldFunctions.h"
 #include "UmfeldRecorder.h"
 #include "UmfeldFunctionsGraphics.h"
+#include "UmfeldSettings.h"
 #include "Subsystems.h"
 
 namespace umfeld {
@@ -36,32 +37,53 @@ namespace umfeld {
     /* public variables used for *initialization only*  */
 
     /* --- audio  --- */
+    [[deprecated("use config.audio_sample_acquisition_mode(SampleAcquisitionMode) instead")]]
     inline SampleAcquisitionMode audio_sample_acquisition_mode = AUDIO_BLOCK;
-    inline bool                  enable_audio                  = false;
-    inline int                   audio_unique_device_id        = 0x0010;
+    [[deprecated("use config.enable_audio(bool) instead")]]
+    inline bool enable_audio = false;
+    [[deprecated("use config.next_audio_device_id() instead")]]
+    inline int audio_unique_device_id = 0x0010;
     // inline int        audio_format       = 0; // TODO currently only supporting F32
 
     /* --- graphics --- */
-    inline bool enable_graphics                          = false;
-    inline int  antialiasing                             = DEFAULT;
-    inline int  display                                  = DEFAULT;
-    inline bool fullscreen                               = false;
-    inline bool borderless                               = false;
-    inline bool resizable                                = false;
-    inline bool retina_support                           = true;
-    inline bool always_on_top                            = false;
-    inline bool vsync                                    = true;
-    inline bool render_to_buffer                         = true;
-    inline int  save_image_jpeg_quality                  = 100;
-    inline int  save_frame_png_compression               = 8; // 0 = fastest/largest … 9 = slowest/smallest
+    [[deprecated("use config.enable_graphics(bool) instead")]]
+    inline bool enable_graphics = false;
+    [[deprecated("use config.antialiasing(int) instead")]]
+    inline int antialiasing = DEFAULT;
+    [[deprecated("use config.display(int) instead")]]
+    inline int display = DEFAULT;
+    [[deprecated("use config.fullscreen(bool) instead")]]
+    inline bool fullscreen = false;
+    [[deprecated("use config.borderless(bool) instead")]]
+    inline bool borderless = false;
+    [[deprecated("use config.resizable(bool) instead")]]
+    inline bool resizable = false;
+    [[deprecated("use config.retina_support(bool) instead")]]
+    inline bool retina_support = true;
+    [[deprecated("use config.always_on_top(bool) instead")]]
+    inline bool always_on_top = false;
+    [[deprecated("use config.vsync(bool) instead")]]
+    inline bool vsync = true;
+    [[deprecated("use config.render_to_buffer(bool) instead")]]
+    inline bool render_to_buffer = true;
+    [[deprecated("use config.save_image_jpeg_quality(int) instead")]]
+    inline int save_image_jpeg_quality = 100;
+    [[deprecated("use config.save_frame_png_compression(int) instead")]]
+    inline int save_frame_png_compression = 8; // 0 = fastest/largest … 9 = slowest/smallest
+    [[deprecated("use config.interpret_textured_shapes_as_transparent(bool) instead")]]
     inline bool interpret_textured_shapes_as_transparent = true;
-    inline bool stroke_weight_also_sets_point_size       = true;
+    [[deprecated("use config.stroke_weight_also_sets_point_size(bool) instead")]]
+    inline bool stroke_weight_also_sets_point_size = true;
 
     /* --- libraries + events --- */
-    inline bool enable_libraries     = true;
-    inline bool enable_events        = true;
+    [[deprecated("use config.enable_libraries(bool) instead")]]
+    inline bool enable_libraries = true;
+    [[deprecated("use config.enable_events(bool) instead")]]
+    inline bool enable_events = true;
+    [[deprecated("use config.run_update_in_thread(bool) instead")]]
     inline bool run_update_in_thread = DEFAULT_UPDATE_RUN_IN_THREAD;
-    inline bool ignore_key_repeat    = false;
+    [[deprecated("use config.ignore_key_repeat(bool) instead")]]
+    inline bool ignore_key_repeat = false;
 
     /* public variables ( updated by system ) */
 

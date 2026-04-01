@@ -41,7 +41,7 @@ namespace umfeld::subsystem {
                 key     = static_cast<int>(SDL_GetKeyFromScancode(event.key.scancode, event.key.mod, false));
                 // key          = static_cast<int>(event.key.key);
                 isKeyPressed = true;
-                if (!ignore_key_repeat || !event.key.repeat) {
+                if (!umfeld::config.ignore_key_repeat() || !event.key.repeat) {
                     run_keyPressed_callback();
                 }
                 break;
