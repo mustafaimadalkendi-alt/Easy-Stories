@@ -45,7 +45,7 @@ namespace umfeld {
             CENTER_OF_MASS,
         };
 
-        ~UShapeRendererOpenGL_3() override = default;
+        ~UShapeRendererOpenGL_3() override;
         void            init(PGraphics* g, const std::vector<PShader*>& shader_programs) override;
         void            submit_shape(UShape& s) override;
         void            flush(const glm::mat4& view_matrix, const glm::mat4& projection_matrix) override;
@@ -93,8 +93,6 @@ namespace umfeld {
             GLuint        cached_texture_id{UINT32_MAX};
             ShaderProgram cached_shader_program{.id = NO_SHADER_PROGRAM};
             bool          cached_transparent_shape_enabled{false};
-            bool          cached_require_buffer_resize{false};
-            uint32_t      cached_max_vertices_per_draw{0};
             uint32_t      draw_calls_per_frame{0};
             LightingState last_lighting_state{};
             bool          last_lighting_state_valid{false};
@@ -103,15 +101,14 @@ namespace umfeld {
                 cached_texture_id                = UINT32_MAX;
                 cached_shader_program            = {.id = NO_SHADER_PROGRAM};
                 cached_transparent_shape_enabled = false;
-                cached_require_buffer_resize     = false;
-                cached_max_vertices_per_draw     = 0;
                 draw_calls_per_frame             = 0;
                 last_lighting_state_valid        = false;
             }
         };
 
-        GLuint                     vbo         = 0;
-        GLuint                     ubo         = 0; // NOTE + FYI UBOs are supported in OpenGL ES 3.0+ and OpenGL 3.1+
+        GLuint                     vbo              = 0;
+        uint32_t                   vbo_max_vertices = 0; // high-water mark — persists across frames; orphan always uses this size
+        GLuint                     ubo              = 0; // NOTE + FYI UBOs are supported in OpenGL ES 3.0+ and OpenGL 3.1+
         GLuint                     default_vao = 0;
         ShaderProgram              shader_color{}; // TODO clean this up it … maybe merge into `PShader`
         ShaderProgram              shader_texture{};

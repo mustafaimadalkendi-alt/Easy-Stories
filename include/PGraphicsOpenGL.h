@@ -120,6 +120,7 @@ namespace umfeld {
         static void        OGL_disable_depth_testing();
         static void        OGL_enable_depth_buffer_writing();
         static void        OGL_disable_depth_buffer_writing();
+        bool               OGL_get_depth_mask_enabled() const { return depth_mask_enabled; }
         static int32_t     OGL_get_uniform_location(const uint32_t& id, const char* uniform_name);
         static bool        OGL_evaluate_shader_uniforms(const std::string& shader_name, const ShaderUniforms& uniforms);
 
@@ -129,6 +130,7 @@ namespace umfeld {
         static constexpr int OPENGL_PROFILE_CORE          = 1;
         static constexpr int OPENGL_PROFILE_COMPATIBILITY = 2;
         double               depth_range                  = 10000; // TODO this should be configurable … maybe in `reset_matrices()`
+        bool                 depth_mask_enabled           = true;  // cached GL_DEPTH_WRITEMASK state — avoids glGetBooleanv in background()
         UFont                debug_font;
     }; // class PGraphicsOpenGL
 } // namespace umfeld

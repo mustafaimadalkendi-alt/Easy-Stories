@@ -193,14 +193,14 @@ namespace umfeld::subsystem {
                 Pa_CloseStream(stream);
                 stream = nullptr;
             }
-            // TODO not entirely sure about the ownership of the 'audio'
+            // Ownership: PAudioPortAudio owns the PAudio it received (and its buffers).
+            // The PAudio and its buffers were allocated by the subsystem (register_audio_devices)
+            // and must be freed here during shutdown.
             if (audio != nullptr) {
                 delete[] audio->input_buffer;
-                delete[] audio->output_buffer;
                 audio->input_buffer  = nullptr;
+                delete[] audio->output_buffer;
                 audio->output_buffer = nullptr;
-            }
-            if (audio != nullptr) {
                 delete audio;
                 audio = nullptr;
             }

@@ -120,7 +120,8 @@ void VertexBuffer::init() {
             error("Failed to generate VAO");
             const GLuint _vbo_ = vbo;
             glDeleteBuffers(1, &_vbo_);
-            vbo = 0;
+            vbo          = 0;
+            vao_supported = false;
             return;
         }
         UMFELD_VERTEX_BUFFER_CHECK_ERROR("error generating VAO");

@@ -472,10 +472,15 @@ namespace umfeld::subsystem {
                 SDL_CloseAudioDevice(audio_device_sdl->logical_output_device_id);
                 SDL_DestroyAudioStream(audio_device_sdl->sdl_input_stream);
                 SDL_DestroyAudioStream(audio_device_sdl->sdl_output_stream);
-                // NOTE below needs to be handled by caller of `create_audio`
-                // delete(audio_device->audio_device);
-                // delete[] audio_device->audio_device->input_buffer;
-                // delete[] audio_device->audio_device->output_buffer;
+                // Free audio buffers and the PAudio object allocated in register_audio_devices()
+                if (audio_device_sdl->audio_device != nullptr) {
+                    delete[] audio_device_sdl->audio_device->input_buffer;
+                    audio_device_sdl->audio_device->input_buffer = nullptr;
+                    delete[] audio_device_sdl->audio_device->output_buffer;
+                    audio_device_sdl->audio_device->output_buffer = nullptr;
+                    delete audio_device_sdl->audio_device;
+                    audio_device_sdl->audio_device = nullptr;
+                }
                 delete audio_device_sdl;
             }
         }
@@ -703,6 +708,8 @@ namespace umfeld::subsystem {
                                                                      audio_device_sdl);
             if (audio_device_sdl->audio_thread_handle == nullptr) {
                 error("could not create audio update thread: ", SDL_GetError());
+                // Remove from vector before deleting to avoid a dangling pointer in shutdown()
+                _audio_devices.erase(std::remove(_audio_devices.begin(), _audio_devices.end(), audio_device_sdl), _audio_devices.end());
                 delete audio_device_sdl;
                 return false;
             }

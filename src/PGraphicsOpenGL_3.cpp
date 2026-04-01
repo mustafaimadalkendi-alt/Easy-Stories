@@ -60,6 +60,21 @@ PGraphicsOpenGL_3::PGraphicsOpenGL_3(const bool render_to_offscreen) : PImage(0,
 }
 
 PGraphicsOpenGL_3::~PGraphicsOpenGL_3() {
+    // delete shape renderer and the batch shaders it owns
+    delete shape_renderer;
+    shape_renderer = nullptr;
+    // delete fullscreen shader
+    delete shader_fullscreen_texture;
+    shader_fullscreen_texture = nullptr;
+    // delete depth/stencil renderbuffers (IDs tracked as members to avoid leaking on resize)
+    if (fbo_depth_buffer) {
+        glDeleteRenderbuffers(1, &fbo_depth_buffer);
+        fbo_depth_buffer = 0;
+    }
+    if (fbo_msaa_depth_buffer) {
+        glDeleteRenderbuffers(1, &fbo_msaa_depth_buffer);
+        fbo_msaa_depth_buffer = 0;
+    }
     if (resolve_fbo) {
         glDeleteFramebuffers(1, &resolve_fbo);
         resolve_fbo = 0;
@@ -433,7 +448,6 @@ void PGraphicsOpenGL_3::init(uint32_t* pixels, const int width, const int height
             console(format_label("Max supported MSAA samples"), maxSamples);
 
 #if !defined(OPENGL_ES_3_0) && !defined(OPENGL_ES_2_0)
-            GLuint    msaaDepthBuffer;
             const int samples = std::min(msaa_samples, maxSamples); // Number of MSAA samples
             console(format_label("number of used MSAA samples"), samples);
             glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, framebuffer.texture_id); // NOTE no need to use `OGL_bind_texture()`
@@ -450,9 +464,9 @@ void PGraphicsOpenGL_3::init(uint32_t* pixels, const int width, const int height
                                    GL_TEXTURE_2D_MULTISAMPLE,
                                    framebuffer.texture_id, 0);
             UMFELD_PGRAPHICS_OPENGL_3_CHECK_ERRORS("glFramebufferTexture2D");
-            // Create Multisampled Depth Buffer
-            glGenRenderbuffers(1, &msaaDepthBuffer);
-            glBindRenderbuffer(GL_RENDERBUFFER, msaaDepthBuffer);
+            // Create Multisampled Depth Buffer (ID stored in member to allow cleanup)
+            glGenRenderbuffers(1, &fbo_msaa_depth_buffer);
+            glBindRenderbuffer(GL_RENDERBUFFER, fbo_msaa_depth_buffer);
             glRenderbufferStorageMultisample(GL_RENDERBUFFER,
                                              samples,
                                              GL_DEPTH24_STENCIL8,
@@ -461,7 +475,7 @@ void PGraphicsOpenGL_3::init(uint32_t* pixels, const int width, const int height
             glFramebufferRenderbuffer(GL_FRAMEBUFFER,
                                       GL_DEPTH_ATTACHMENT,
                                       GL_RENDERBUFFER,
-                                      msaaDepthBuffer);
+                                      fbo_msaa_depth_buffer);
 #endif // !defined(OPENGL_ES_3_0) && !defined(OPENGL_ES_2_0)
         } else {
             glBindTexture(GL_TEXTURE_2D, framebuffer.texture_id); // NOTE no need to use `OGL_bind_texture()`
@@ -481,11 +495,11 @@ void PGraphicsOpenGL_3::init(uint32_t* pixels, const int width, const int height
                                    GL_TEXTURE_2D,
                                    framebuffer.texture_id,
                                    0);
-            GLuint depthBuffer;
-            glGenRenderbuffers(1, &depthBuffer);
-            glBindRenderbuffer(GL_RENDERBUFFER, depthBuffer);
+            // Create non-MSAA Depth Buffer (ID stored in member to allow cleanup)
+            glGenRenderbuffers(1, &fbo_depth_buffer);
+            glBindRenderbuffer(GL_RENDERBUFFER, fbo_depth_buffer);
             glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, framebuffer.width, framebuffer.height);
-            glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depthBuffer);
+            glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, fbo_depth_buffer);
         }
 
         if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
@@ -602,10 +616,13 @@ void PGraphicsOpenGL_3::resize(const int new_width, const int new_height, PGraph
                                    GL_COLOR_ATTACHMENT0,
                                    GL_TEXTURE_2D_MULTISAMPLE,
                                    framebuffer.texture_id, 0);
-            // Depth/stencil renderbuffer (recreate each resize)
-            GLuint msaaDepthBuffer;
-            glGenRenderbuffers(1, &msaaDepthBuffer);
-            glBindRenderbuffer(GL_RENDERBUFFER, msaaDepthBuffer);
+            // Depth/stencil renderbuffer: delete old one then recreate (ID tracked in member)
+            if (fbo_msaa_depth_buffer) {
+                glDeleteRenderbuffers(1, &fbo_msaa_depth_buffer);
+                fbo_msaa_depth_buffer = 0;
+            }
+            glGenRenderbuffers(1, &fbo_msaa_depth_buffer);
+            glBindRenderbuffer(GL_RENDERBUFFER, fbo_msaa_depth_buffer);
             glRenderbufferStorageMultisample(GL_RENDERBUFFER,
                                              samples,
                                              GL_DEPTH24_STENCIL8,
@@ -614,7 +631,7 @@ void PGraphicsOpenGL_3::resize(const int new_width, const int new_height, PGraph
             glFramebufferRenderbuffer(GL_FRAMEBUFFER,
                                       GL_DEPTH_ATTACHMENT,
                                       GL_RENDERBUFFER,
-                                      msaaDepthBuffer);
+                                      fbo_msaa_depth_buffer);
             glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, 0);
 #endif
         } else {
@@ -636,12 +653,15 @@ void PGraphicsOpenGL_3::resize(const int new_width, const int new_height, PGraph
                                    framebuffer.texture_id,
                                    0);
 
-            // Depth/stencil renderbuffer (recreate each resize)
-            GLuint depthBuffer;
-            glGenRenderbuffers(1, &depthBuffer);
-            glBindRenderbuffer(GL_RENDERBUFFER, depthBuffer);
+            // Depth/stencil renderbuffer: delete old one then recreate (ID tracked in member)
+            if (fbo_depth_buffer) {
+                glDeleteRenderbuffers(1, &fbo_depth_buffer);
+                fbo_depth_buffer = 0;
+            }
+            glGenRenderbuffers(1, &fbo_depth_buffer);
+            glBindRenderbuffer(GL_RENDERBUFFER, fbo_depth_buffer);
             glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, framebuffer.width, framebuffer.height);
-            glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depthBuffer);
+            glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, fbo_depth_buffer);
             glBindTexture(GL_TEXTURE_2D, 0);
         }
 

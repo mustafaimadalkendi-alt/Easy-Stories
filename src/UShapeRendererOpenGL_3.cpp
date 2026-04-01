@@ -38,6 +38,49 @@
 #include "VertexBuffer.h"
 
 namespace umfeld {
+    UShapeRendererOpenGL_3::~UShapeRendererOpenGL_3() {
+        for (PShader* shader: default_shader_programs) {
+            delete shader;
+        }
+        default_shader_programs.clear();
+        if (vbo) {
+            glDeleteBuffers(1, &vbo);
+            vbo = 0;
+        }
+        if (ubo) {
+            glDeleteBuffers(1, &ubo);
+            ubo = 0;
+        }
+        if (default_vao) {
+            glDeleteVertexArrays(1, &default_vao);
+            default_vao = 0;
+        }
+        if (rect_batch.geom_vao) {
+            glDeleteVertexArrays(1, &rect_batch.geom_vao);
+            rect_batch.geom_vao = 0;
+        }
+        if (rect_batch.geom_vbo) {
+            glDeleteBuffers(1, &rect_batch.geom_vbo);
+            rect_batch.geom_vbo = 0;
+        }
+        if (rect_batch.instance_vbo) {
+            glDeleteBuffers(1, &rect_batch.instance_vbo);
+            rect_batch.instance_vbo = 0;
+        }
+        if (ellipse_batch.geom_vao) {
+            glDeleteVertexArrays(1, &ellipse_batch.geom_vao);
+            ellipse_batch.geom_vao = 0;
+        }
+        if (ellipse_batch.geom_vbo) {
+            glDeleteBuffers(1, &ellipse_batch.geom_vbo);
+            ellipse_batch.geom_vbo = 0;
+        }
+        if (ellipse_batch.instance_vbo) {
+            glDeleteBuffers(1, &ellipse_batch.instance_vbo);
+            ellipse_batch.instance_vbo = 0;
+        }
+    }
+
     void UShapeRendererOpenGL_3::init(PGraphics* g, const std::vector<PShader*>& shader_programs) {
         graphics                = g;
         default_shader_programs = shader_programs;
@@ -1850,12 +1893,6 @@ namespace umfeld {
             return;
         }
 
-        /* resize VBO once per batch */
-        if (batch.max_vertices > frame_state_cache.cached_max_vertices_per_draw) {
-            frame_state_cache.cached_max_vertices_per_draw = batch.max_vertices;
-            frame_state_cache.cached_require_buffer_resize = true;
-        }
-
 #if UMFELD_DEBUG_RENDER_BATCH_WARNING_UNSUPPORTED_SHAPE_FEATURES
         for (size_t i = 0; i < shapes_to_render.size(); ++i) {
             const auto* s = shapes_to_render[i];
@@ -1949,19 +1986,6 @@ namespace umfeld {
             return;
         }
 
-        /* resize VBO once per batch */
-        uint32_t batch_max_vertices = 0;
-        for (size_t i = 0; i < line_shape_batch.size(); i++) {
-            const auto& s = line_shape_batch[i];
-            if (s.vertices.size() > batch_max_vertices) {
-                batch_max_vertices = s.vertices.size();
-            }
-        }
-        if (batch_max_vertices > frame_state_cache.cached_max_vertices_per_draw) {
-            frame_state_cache.cached_max_vertices_per_draw = batch_max_vertices;
-            frame_state_cache.cached_require_buffer_resize = true;
-        }
-
         /* process in chunks to respect MAX_TRANSFORMS limit */
         for (size_t offset = 0; offset < line_shape_batch.size(); offset += MAX_TRANSFORMS) {
             const size_t chunkSize = std::min(static_cast<size_t>(MAX_TRANSFORMS), line_shape_batch.size() - offset);
@@ -2008,20 +2032,18 @@ namespace umfeld {
     }
 
     void UShapeRendererOpenGL_3::OGL3_draw_vertex_buffer(const uint32_t opengl_shape_mode, const uint32_t vertex_count, const Vertex* vertex_data) {
-        /* adapt buffer size if necessary */
-        if (vertex_count > frame_state_cache.cached_max_vertices_per_draw) {
-            frame_state_cache.cached_max_vertices_per_draw = vertex_count;
-            frame_state_cache.cached_require_buffer_resize = true;
+        /* update high-water mark — vbo_max_vertices only grows, never shrinks */
+        if (vertex_count > vbo_max_vertices) {
+            vbo_max_vertices = vertex_count;
         }
-        /* draw vertex buffer */
-        CHECK_OPENGL_ERROR_FUNC(glBindBuffer(GL_ARRAY_BUFFER, vbo)); // NOTE explicitly binding VBO for data upload
-        if (frame_state_cache.cached_require_buffer_resize) {
-            frame_state_cache.cached_require_buffer_resize = false;
-            CHECK_OPENGL_ERROR_FUNC(glBufferData(GL_ARRAY_BUFFER,
-                                                 static_cast<GLsizeiptr>(frame_state_cache.cached_max_vertices_per_draw * sizeof(Vertex)),
-                                                 nullptr,
-                                                 GL_DYNAMIC_DRAW));
-        }
+        /* orphan the buffer every frame at the stable high-water-mark size to avoid GPU pipeline stalls.
+         * passing nullptr lets the driver discard the old storage (which the GPU may still be reading)
+         * and return a fresh allocation immediately, then we fill it with glBufferSubData. */
+        CHECK_OPENGL_ERROR_FUNC(glBindBuffer(GL_ARRAY_BUFFER, vbo));
+        CHECK_OPENGL_ERROR_FUNC(glBufferData(GL_ARRAY_BUFFER,
+                                             static_cast<GLsizeiptr>(vbo_max_vertices * sizeof(Vertex)),
+                                             nullptr,
+                                             GL_DYNAMIC_DRAW));
         CHECK_OPENGL_ERROR_FUNC(glBufferSubData(GL_ARRAY_BUFFER,
                                                 0,
                                                 static_cast<GLsizeiptr>(vertex_count * sizeof(Vertex)),

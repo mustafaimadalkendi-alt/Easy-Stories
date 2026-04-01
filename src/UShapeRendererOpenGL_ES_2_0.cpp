@@ -46,6 +46,19 @@
 #include "VertexBuffer.h"
 
 namespace umfeld {
+    UShapeRendererOpenGL_ES_2_0::~UShapeRendererOpenGL_ES_2_0() {
+        // Delete owned batch shaders
+        for (PShader* shader: default_shader_programs) {
+            delete shader;
+        }
+        default_shader_programs.clear();
+        // Delete VBO (ES2 has no VAO or UBO)
+        if (vbo) {
+            glDeleteBuffers(1, &vbo);
+            vbo = 0;
+        }
+    }
+
     void UShapeRendererOpenGL_ES_2_0::init(PGraphics* g, const std::vector<PShader*>& shader_programs) {
         graphics                = g;
         default_shader_programs = shader_programs;

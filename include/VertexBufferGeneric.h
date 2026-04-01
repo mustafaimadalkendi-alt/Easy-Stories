@@ -60,6 +60,10 @@ namespace umfeld {
             cleanup();
         }
 
+        // Non-copyable: copying would share GL handles and cause double-free
+        VertexBufferGeneric(const VertexBufferGeneric&)            = delete;
+        VertexBufferGeneric& operator=(const VertexBufferGeneric&) = delete;
+
         // Must be called once after GL context is ready (and after your loader is init)
         void init() {
 #if USE_VAO

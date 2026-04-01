@@ -137,6 +137,12 @@ namespace umfeld {
         int                       text_align_x{LEFT};
         int                       text_align_y{BASELINE};
 
+        // draw() cache — avoids re-splitting and re-shaping identical text every frame
+        std::string                            cached_draw_text;
+        float                                  cached_draw_size{-1.0f};
+        std::vector<std::string>               cached_lines;
+        std::vector<std::vector<TexturedQuad>> cached_line_quads;
+
 #ifdef PFONT_DEBUG_FONT
         void DEBUG_save_font_atlas(const FontData& font, const std::string& output_path) const;
         void DEBUG_save_text(const FontData& font, const char* text, const std::string& outputfile) const;
