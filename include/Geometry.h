@@ -649,6 +649,7 @@ namespace umfeld {
 
         std::vector<Vertex> triangles;
         const size_t        validQuadCount = quads.size() / 4; // only use full quads
+        triangles.reserve(validQuadCount * 6);
 
         for (size_t i = 0; i < validQuadCount * 4; i += 4) {
             // First triangle (0-1-2)
