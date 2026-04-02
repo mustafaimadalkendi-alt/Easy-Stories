@@ -96,14 +96,13 @@ namespace umfeld {
         return stream.str();
     }
 
-
     /**
      * assumes a normalized color range ( i.e [0...1] )
-     * @param color
-     * @param r
-     * @param g
-     * @param b
-     * @param a
+     * @param color the color value to unpack
+     * @param r range from 0 to 1
+     * @param g range from 0 to 1
+     * @param b range from 0 to 1
+     * @param a range from 0 to 1
      */
     void color_unpack_f(const color_t color, float& r, float& g, float& b, float& a) {
         a = static_cast<float>(color >> ALPHA_SHIFT & 0xFF) / 255.0f;
@@ -114,10 +113,10 @@ namespace umfeld {
 
     /**
      * assumes a normalized color range ( i.e [0...1] )
-     * @param r
-     * @param g
-     * @param b
-     * @param a
+     * @param r range from 0 to 1
+     * @param g range from 0 to 1
+     * @param b range from 0 to 1
+     * @param a range from 0 to 1
      * @return
      */
     color_t color_pack_f(const float r, const float g, const float b, const float a) {
@@ -132,11 +131,11 @@ namespace umfeld {
     }
     /**
      * unpacks a color value into integer components ( i.e [0...255] )
-     * @param color
-     * @param r
-     * @param g
-     * @param b
-     * @param a
+     * @param color the color value to unpack
+     * @param r range from 0 to 255
+     * @param g range from 0 to 255
+     * @param b range from 0 to 255
+     * @param a range from 0 to 255
      */
     void color_unpack_i(const color_t color, uint8_t& r, uint8_t& g, uint8_t& b, uint8_t& a) {
         a = color >> ALPHA_SHIFT & 0xFF;
@@ -147,10 +146,10 @@ namespace umfeld {
 
     /**
      * packs integer color components ( i.e [0...255] ) into a color value
-     * @param r
-     * @param g
-     * @param b
-     * @param a
+     * @param r range from 0 to 255
+     * @param g range from 0 to 255
+     * @param b range from 0 to 255
+     * @param a range from 0 to 255
      * @return
      */
     color_t color_pack_i(const uint8_t r, const uint8_t g, const uint8_t b, const uint8_t a) {
@@ -164,34 +163,61 @@ namespace umfeld {
                ia << ALPHA_SHIFT;
     }
 
+    /**
+     * packs integer color components ( i.e [0...255] ) into a color value with alpha set to 255
+     * @param r range from 0 to 255
+     * @param g range from 0 to 255
+     * @param b range from 0 to 255
+     * @return
+     */
     color_t color_pack_i(const uint8_t r, const uint8_t g, const uint8_t b) {
         return color_pack_i(r, g, b, 255);
     }
 
+    /**
+     * unpacks the red component of a color value into normalized float components ( i.e [0...1] )
+     * @param color the color value to unpack
+     * @return
+     */
     float red_f(const color_t color) {
         return static_cast<float>(color >> REDxx_SHIFT & 0xFF) / 255.0f;
     }
 
+    /**
+     * unpacks the green component of a color value into normalized float components ( i.e [0...1] )
+     * @param color the color value to unpack
+     * @return
+     */
     float green_f(const color_t color) {
         return static_cast<float>(color >> GREEN_SHIFT & 0xFF) / 255.0f;
     }
 
+    /**
+     * unpacks the blue component of a color value into normalized float components ( i.e [0...1] )
+     * @param color the color value to unpack
+     * @return
+     */
     float blue_f(const color_t color) {
         return static_cast<float>(color >> BLUEx_SHIFT & 0xFF) / 255.0f;
     }
 
+    /**
+     * unpacks the alpha component of a color value into normalized float components ( i.e [0...1] )
+     * @param color the color value to unpack
+     * @return
+     */
     float alpha_f(const color_t color) {
         return static_cast<float>(color >> ALPHA_SHIFT & 0xFF) / 255.0f;
     }
 
     /**
      * assumes a normalized color range ( i.e [0...1] )
-     * @param r
-     * @param g
-     * @param b
-     * @param h
-     * @param s
-     * @param v
+     * @param r range from 0 to 1
+     * @param g range from 0 to 1
+     * @param b range from 0 to 1
+     * @param h range from 0 to 360
+     * @param s range from 0 to 1
+     * @param v range from 0 to 1
      */
     void rgb_to_hsb_f(const float r, const float g, const float b, float& h, float& s, float& v) {
         const float max   = std::max(r, std::max(g, b));
@@ -220,12 +246,12 @@ namespace umfeld {
 
     /**
      * assumes a normalized color range ( i.e [0...1] )
-     * @param h
-     * @param s
-     * @param v
-     * @param r
-     * @param g
-     * @param b
+     * @param h range from 0 to 360
+     * @param s range from 0 to 1
+     * @param v range from 0 to 1
+     * @param r range from 0 to 1
+     * @param g range from 0 to 1
+     * @param b range from 0 to 1
      */
     void hsb_to_rgb_f(const float h, const float s, const float v, float& r, float& g, float& b) {
         const float c = v * s;

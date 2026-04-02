@@ -1161,11 +1161,9 @@ if (BUILD_TESTING)
 
     target_compile_definitions(umfeld-lib PRIVATE UMFELD_TESTING)
 
-    add_executable(umfeld-tests test/umfeld_test.cpp)
-    target_link_libraries(umfeld-tests umfeld-lib umfeld-lib-interface SDL3::SDL3 ${FFMPEG_LIBRARIES})
-    target_link_directories(umfeld-tests PRIVATE ${FFMPEG_LIBRARY_DIRS})
+    add_subdirectory(tests)
 
-    add_test(NAME UmfeldTest COMMAND umfeld-tests)
+    add_test(NAME UmfeldTests COMMAND umfeld-tests)
 endif ()
 
 ##########################################################################################################

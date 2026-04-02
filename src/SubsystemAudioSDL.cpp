@@ -18,8 +18,6 @@
  */
 
 #include <cstring>
-#include <thread>
-#include <chrono>
 
 #include "Umfeld.h"
 #include "Subsystems.h"
@@ -44,13 +42,12 @@
 namespace umfeld::subsystem {
     struct PAudioSDL {
         PAudio*                                        audio_device{nullptr};
-        int                                            logical_input_device_id{0};
+        SDL_AudioDeviceID                              logical_input_device_id{0};
         SDL_AudioStream*                               sdl_input_stream{nullptr};
-        int                                            logical_output_device_id{0};
+        SDL_AudioDeviceID                              logical_output_device_id{0};
         SDL_AudioStream*                               sdl_output_stream{nullptr};
         SDL_Thread*                                    audio_thread_handle{nullptr};
         bool                                           is_running{true};
-        std::chrono::high_resolution_clock::time_point next_time = std::chrono::high_resolution_clock::now();
     };
 
     struct AudioUnitInfoSDL : AudioUnitInfo {
@@ -325,7 +322,7 @@ namespace umfeld::subsystem {
                 if (!SDL_AudioStreamDevicePaused(_stream)) {
                     const int request_num_sample_frames = _device->audio_device->buffer_size;
                     if (SDL_GetAudioStreamQueued(_stream) < request_num_sample_frames) {
-                        acquire_audio_device_audio_buffer_samples(audio_device);
+                        acquire_audio_device_audio_buffer_samples(_device->audio_device);
                         const int    num_processed_bytes = static_cast<int>(_num_sample_frames) * _device->audio_device->output_channels * sizeof(float);
                         const float* buffer              = _device->audio_device->output_buffer;
                         if (buffer != nullptr) {
@@ -376,7 +373,7 @@ namespace umfeld::subsystem {
                 if (!SDL_AudioStreamDevicePaused(_stream)) {
                     const int request_num_sample_frames = _device->audio_device->buffer_size;
                     if (SDL_GetAudioStreamQueued(_stream) < request_num_sample_frames) {
-                        acquire_audio_device_audio_buffer_samples(audio_device);
+                        acquire_audio_device_audio_buffer_samples(_device->audio_device);
                         const int    num_processed_bytes = static_cast<int>(_num_sample_frames) * _device->audio_device->output_channels * sizeof(float);
                         const float* buffer              = _device->audio_device->output_buffer;
                         if (buffer != nullptr) {
@@ -441,8 +438,7 @@ namespace umfeld::subsystem {
         }
         while (audio_device_sdl->is_running) {
             const double frame_duration_ms = 1000.0 * audio_device_sdl->audio_device->buffer_size / audio_device_sdl->audio_device->sample_rate;
-            audio_device_sdl->next_time += std::chrono::microseconds(static_cast<int>(frame_duration_ms * 1000));
-            std::this_thread::sleep_until(audio_device_sdl->next_time);
+            SDL_DelayNS(static_cast<Uint64>(frame_duration_ms * 1000000.0));
             update_audio_streams(audio_device_sdl);
         }
         return 0;
@@ -606,9 +602,9 @@ namespace umfeld::subsystem {
             stream_specs.format              = UMFELD_SDL_AUDIO_FORMAT;
             stream_specs.freq                = device->sample_rate;
             stream_specs.channels            = device->input_channels;
-            _device->logical_input_device_id = static_cast<int>(SDL_OpenAudioDevice(_device->logical_input_device_id, nullptr));
+            _device->logical_input_device_id = SDL_OpenAudioDevice(_device->logical_input_device_id, nullptr);
             _device->sdl_input_stream        = SDL_CreateAudioStream(nullptr, &stream_specs);
-            if (_device->sdl_input_stream != nullptr && _device->logical_input_device_id > 0) {
+            if (_device->sdl_input_stream != nullptr && _device->logical_input_device_id != 0) {
                 console("created audio input: ", _device->logical_input_device_id);
                 /* --- */
                 if (SDL_BindAudioStream(_device->logical_input_device_id, _device->sdl_input_stream)) {
@@ -644,9 +640,9 @@ namespace umfeld::subsystem {
             stream_specs.format               = UMFELD_SDL_AUDIO_FORMAT;
             stream_specs.freq                 = device->sample_rate;
             stream_specs.channels             = device->output_channels;
-            _device->logical_output_device_id = static_cast<int>(SDL_OpenAudioDevice(_device->logical_output_device_id, nullptr));
+            _device->logical_output_device_id = SDL_OpenAudioDevice(_device->logical_output_device_id, nullptr);
             _device->sdl_output_stream        = SDL_CreateAudioStream(&stream_specs, nullptr);
-            if (_device->sdl_output_stream != nullptr && _device->logical_output_device_id > 0) {
+            if (_device->sdl_output_stream != nullptr && _device->logical_output_device_id != 0) {
                 console("created audio output: ", _device->logical_output_device_id);
                 /* --- */
                 if (SDL_BindAudioStream(_device->logical_output_device_id, _device->sdl_output_stream)) {
@@ -661,6 +657,8 @@ namespace umfeld::subsystem {
                     if (src_spec.freq != dst_spec.freq) {
                         warning("sample rate conversion from ", src_spec.freq, " to ", dst_spec.freq, " not working ... ATM");
                     }
+                } else {
+                    error("could not bind output stream to device: ", SDL_GetError());
                 }
                 /* --- */
             } else {

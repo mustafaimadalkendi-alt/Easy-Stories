@@ -196,7 +196,7 @@ float PGraphics::hue(const uint32_t color) const {
     color_unpack_f(color, r, g, b, a);
     float h, s, v;
     rgb_to_hsb_f(r, g, b, h, s, v);
-    h = map(h, 0.0, 1.0, 0.0, color_mode_state.range.r);
+    h = map(h, 0.0, 360.0, 0.0, color_mode_state.range.r);
     return h;
 }
 

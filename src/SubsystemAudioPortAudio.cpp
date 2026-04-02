@@ -338,8 +338,8 @@ namespace umfeld::subsystem {
                 console(fl("sanitized sample rate for input and output:"), audio->sample_rate);
             }
             if (audio->buffer_size == DEFAULT_AUDIO_BUFFER_SIZE) {
-                const int input_block_size  = static_cast<int>(_input_device_info->defaultHighInputLatency * audio->sample_rate + 0.5);
-                const int output_block_size = static_cast<int>(_output_device_info->defaultHighOutputLatency * audio->sample_rate + 0.5);
+                const int input_block_size  = static_cast<int>(_input_device_info->defaultLowInputLatency * audio->sample_rate + 0.5);
+                const int output_block_size = static_cast<int>(_output_device_info->defaultLowOutputLatency * audio->sample_rate + 0.5);
                 if (input_block_size != output_block_size) {
                     warning("input and output block size differ (", input_block_size, " != ", output_block_size, ") using max value");
                 }
@@ -351,7 +351,7 @@ namespace umfeld::subsystem {
 
             /* input */
 
-            constexpr PaTime         LATENCY_SCALER                 = 2.0;
+            constexpr PaTime         LATENCY_SCALER                 = 1.0;
             constexpr PaSampleFormat SAMPLE_FORMAT                  = paFloat32;                                             // TODO maybe also support other formats? if e.g `paInt16` is supported remove `paDitherOff` flag
             constexpr PaStreamFlags  STREAM_FLAGS_NON_BLOCKING_MODE = paDitherOff | paPrimeOutputBuffersUsingStreamCallback; // NOTE not using `paClipOff`
             constexpr PaStreamFlags  STREAM_FLAGS_BLOCKING_MODE     = paDitherOff;

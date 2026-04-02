@@ -39,7 +39,7 @@ namespace umfeld {
                 audio_device->output_buffer[i + 1] = right;
             }
         } else {
-            warning_in_function("currently only stereo output (2 channels) is supported");
+            warning_in_function_once("currently only stereo output (2 channels) is supported");
         }
     }
 
@@ -58,7 +58,7 @@ namespace umfeld {
                     input_right = audio_device->input_buffer[i + 1];
                 } else if (audio_device->input_channels == 1) {
                     warning_in_function_once("detected mono input. duplicating input for right channel");
-                    input_left  = audio_device->input_buffer[i / 2 + 0];
+                    input_left  = audio_device->input_buffer[i / num_output_channels]; // mono input: index by sample position
                     input_right = input_left; // NOTE duplicating input for right channel
                 } else {
                     warning_in_function_once("currently only mono or stere input is supported");
