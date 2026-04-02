@@ -25,8 +25,7 @@
 
 #include <iostream>
 #include <portaudio.h>
-#include <chrono>
-#include <thread>
+
 
 #include "SubsystemAudio.h"
 #include "UmfeldFunctionsAdditional.h"
@@ -63,14 +62,10 @@ namespace umfeld::subsystem {
                 console_in_function("PAudioPortAudio: threaded audio processing disabled");
             }
 
-            console_in_function("PAudioPortAudio: update interval: ", update_interval.count(), "ms");
-
             if (!init()) {
                 error_in_function("PAudioPortAudio: could not initialize");
                 return;
             }
-
-            update_interval = std::chrono::milliseconds(audio->buffer_size * 1000 / (audio->sample_rate * 4));
 
             if (audio->input_channels > 0 && audio->buffer_size > 0) {
                 audio->input_buffer = new float[audio->buffer_size * audio->input_channels]{0};
@@ -138,23 +133,16 @@ namespace umfeld::subsystem {
                 return;
             }
 
-            const auto now = std::chrono::high_resolution_clock::now();
-            if (now - last_audio_update < update_interval) {
-                return;
-            }
-
             // Input availability
             const long availIn = Pa_GetStreamReadAvailable(stream);
             if (availIn < 0) {
                 error("Pa_GetStreamReadAvailable failed: ", Pa_GetErrorText(availIn));
-                last_audio_update = now;
                 return;
             }
             if (audio->input_channels > 0 && availIn >= audio->buffer_size) {
                 const PaError err = Pa_ReadStream(stream, audio->input_buffer, audio->buffer_size);
                 if (err != paNoError) {
                     error("Error reading from stream: ", Pa_GetErrorText(err));
-                    last_audio_update = now;
                     return;
                 }
             }
@@ -163,7 +151,6 @@ namespace umfeld::subsystem {
             const long availOut = Pa_GetStreamWriteAvailable(stream);
             if (availOut < 0) {
                 error("Pa_GetStreamWriteAvailable failed: ", Pa_GetErrorText(availOut));
-                last_audio_update = now;
                 return;
             }
 
@@ -179,8 +166,6 @@ namespace umfeld::subsystem {
                     error("Error writing to stream: ", Pa_GetErrorText(err));
                 }
             }
-
-            last_audio_update = now;
         }
 
         void shutdown() {
@@ -212,14 +197,11 @@ namespace umfeld::subsystem {
                 error("Failed to start stream: ", Pa_GetErrorText(result), "");
                 return false;
             }
-            last_audio_update = std::chrono::high_resolution_clock::now();
             return true;
         }
 
     private:
-        bool                                                        isPaused = false;
-        std::chrono::milliseconds                                   update_interval;
-        std::chrono::time_point<std::chrono::high_resolution_clock> last_audio_update;
+        bool isPaused = false;
 
         static int find_logical_device_id_by_name(const std::vector<AudioDevice>& devices, const std::string& name) {
             for (int i = 0; i < devices.size(); i++) {
