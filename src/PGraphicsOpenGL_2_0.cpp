@@ -26,6 +26,7 @@
 #include "PGraphicsOpenGL.h"
 #include "PGraphicsOpenGL_2_0.h"
 #include "PFont.h"
+#include "PShader.h"
 #include "UmfeldFunctions.h"
 #include "UmfeldFunctionsAdditional.h"
 
@@ -222,17 +223,17 @@ void PGraphicsOpenGL_2_0::line(const float x1, const float y1, const float z1, c
 
 void PGraphicsOpenGL_2_0::triangle(const float x1, const float y1, const float z1, const float x2, const float y2, const float z2, const float x3, const float y3, const float z3) {
     if (render_mode == RENDER_MODE_IMMEDIATE) {
-        if (!color_stroke.active) {
-            glColor4f(color_stroke.r, color_stroke.g, color_stroke.b, color_stroke.a);
+        if (color_fill.active) {
+            glColor4f(color_fill.r, color_fill.g, color_fill.b, color_fill.a);
             glBegin(GL_TRIANGLES);
             glVertex3f(x1, y1, z1);
             glVertex3f(x2, y2, z2);
             glVertex3f(x3, y3, z3);
             glEnd();
         }
-        if (!color_fill.active) {
-            glColor4f(color_fill.r, color_fill.g, color_fill.b, color_stroke.a);
-            glBegin(GL_TRIANGLES);
+        if (color_stroke.active) {
+            glColor4f(color_stroke.r, color_stroke.g, color_stroke.b, color_stroke.a);
+            glBegin(GL_LINE_LOOP);
             glVertex3f(x1, y1, z1);
             glVertex3f(x2, y2, z2);
             glVertex3f(x3, y3, z3);
@@ -608,6 +609,12 @@ void PGraphicsOpenGL_2_0::init(uint32_t* pixels,
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, framebuffer.texture_id, 0);
+
+        glGenRenderbuffers(1, &fbo_depth_buffer);
+        glBindRenderbuffer(GL_RENDERBUFFER, fbo_depth_buffer);
+        glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, framebuffer.width, framebuffer.height);
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, fbo_depth_buffer);
+
         if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
             std::cerr << "ERROR Framebuffer is not complete!" << std::endl;
         }
@@ -645,12 +652,119 @@ void PGraphicsOpenGL_2_0::hint(const uint16_t property) {
     }
 }
 
-void PGraphicsOpenGL_2_0::upload_texture(PImage* img, const uint32_t* pixel_data, int width, int height, int offset_x, int offset_y) {
-    error("`upload_texture` not implemented ( might be called from `PImage`, `Capture` ,or `Movie` )");
+void PGraphicsOpenGL_2_0::upload_texture(PImage* img, const uint32_t* pixel_data, const int width, const int height, const int offset_x, const int offset_y) {
+    if (img == nullptr) { error_in_function("image is nullptr."); return; }
+    if (pixel_data == nullptr) { error_in_function("pixel data is nullptr"); return; }
+    if (width <= 0 || height <= 0) { error_in_function("invalid width or height"); return; }
+    if (offset_x < 0 || offset_y < 0 || offset_x + width > img->width || offset_y + height > img->height) {
+        error_in_function("parameters exceed image dimensions");
+        return;
+    }
+
+    if (img->texture_id < TEXTURE_VALID_ID) {
+        OGL_generate_and_upload_image_as_texture(img);
+        console_in_function(": texture not yet initialized, uploading now");
+        if (img->texture_id < TEXTURE_VALID_ID) { error_in_function("failed to create texture"); return; }
+        return;
+    }
+
+    const int tmp_bound_texture = get_current_texture_id();
+    OGL_bind_texture(img->texture_id);
+
+    if (offset_x > 0 || offset_y > 0 || width < static_cast<int>(img->width) || height < static_cast<int>(img->height)) {
+        glPixelStorei(GL_UNPACK_ROW_LENGTH,  static_cast<GLint>(img->width));
+        glPixelStorei(GL_UNPACK_SKIP_ROWS,   offset_y);
+        glPixelStorei(GL_UNPACK_SKIP_PIXELS, offset_x);
+    }
+
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, offset_x, offset_y, width, height,
+                    UMFELD_DEFAULT_EXTERNAL_PIXEL_FORMAT, UMFELD_DEFAULT_TEXTURE_PIXEL_TYPE, pixel_data);
+
+    glPixelStorei(GL_UNPACK_ROW_LENGTH,  0);
+    glPixelStorei(GL_UNPACK_SKIP_ROWS,   0);
+    glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+
+    if (img->get_auto_generate_mipmap()) {
+        glGenerateMipmap(GL_TEXTURE_2D);
+    }
+
+    OGL_bind_texture(tmp_bound_texture);
 }
 
 void PGraphicsOpenGL_2_0::download_texture(PImage* img) {
-    error("`download_texture` not implemented ( might be called from `PImage`, `Capture` ,or `Movie` )");
+    if (img == nullptr) { error_in_function("image is nullptr"); return; }
+    if (img->pixels == nullptr) { error_in_function("pixel data is nullptr"); return; }
+    if (img->texture_id < TEXTURE_VALID_ID) { error_in_function("texture has not been initialized yet"); return; }
+
+    const int tmp_bound_texture = get_current_texture_id();
+    OGL_bind_texture(img->texture_id);
+    glPixelStorei(GL_PACK_ALIGNMENT, 4);
+    glGetTexImage(GL_TEXTURE_2D, 0, UMFELD_DEFAULT_EXTERNAL_PIXEL_FORMAT, UMFELD_DEFAULT_TEXTURE_PIXEL_TYPE, img->pixels);
+    OGL_bind_texture(tmp_bound_texture);
+}
+
+void PGraphicsOpenGL_2_0::OGL2_flip_pixels(uint32_t* pixels, const int w, const int h) {
+    const size_t row_bytes = w * sizeof(uint32_t);
+    const auto   tmp       = static_cast<uint32_t*>(alloca(row_bytes));
+    for (int y = 0; y < h / 2; ++y) {
+        uint32_t* top = pixels + y * w;
+        uint32_t* bot = pixels + (h - 1 - y) * w;
+        memcpy(tmp, top, row_bytes);
+        memcpy(top, bot, row_bytes);
+        memcpy(bot, tmp, row_bytes);
+    }
+}
+
+void PGraphicsOpenGL_2_0::OGL2_read_pixels(const int w, const int h, void* dst) const {
+    glPixelStorei(GL_PACK_ALIGNMENT, 4);
+    glReadPixels(0, 0, w, h, UMFELD_DEFAULT_EXTERNAL_PIXEL_FORMAT, UMFELD_DEFAULT_TEXTURE_PIXEL_TYPE, dst);
+}
+
+void PGraphicsOpenGL_2_0::upload_colorbuffer(uint32_t* pixels) {
+    if (pixels == nullptr) { error_in_function("pixels pointer is null."); return; }
+
+    if (render_to_offscreen) {
+        OGL2_flip_pixels(pixels, framebuffer.width, framebuffer.height);
+
+        push_texture_id();
+        OGL_bind_texture(framebuffer.texture_id);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0,
+                        framebuffer.width, framebuffer.height,
+                        UMFELD_DEFAULT_EXTERNAL_PIXEL_FORMAT, UMFELD_DEFAULT_TEXTURE_PIXEL_TYPE, pixels);
+        pop_texture_id();
+
+        OGL2_flip_pixels(pixels, framebuffer.width, framebuffer.height); // restore caller's buffer
+    } else {
+        push_texture_id();
+        OGL_bind_texture(texture_id);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0,
+                        framebuffer.width, framebuffer.height,
+                        UMFELD_DEFAULT_EXTERNAL_PIXEL_FORMAT, UMFELD_DEFAULT_TEXTURE_PIXEL_TYPE, pixels);
+        pop_texture_id();
+    }
+}
+
+void PGraphicsOpenGL_2_0::download_colorbuffer(uint32_t* pixels, const bool /*immediate*/) {
+    if (pixels == nullptr) { error_in_function("pixels pointer is null."); return; }
+
+    if (render_to_offscreen) {
+        glBindFramebuffer(GL_FRAMEBUFFER, framebuffer.id);
+    } else {
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    }
+    OGL2_read_pixels(framebuffer.width, framebuffer.height, pixels);
+    if (render_to_offscreen) { glBindFramebuffer(GL_FRAMEBUFFER, framebuffer.id); }
+    OGL2_flip_pixels(pixels, framebuffer.width, framebuffer.height);
+}
+
+void PGraphicsOpenGL_2_0::download_colorbuffer(uint32_t* pixels, const int logical_w, const int logical_h, const bool immediate) {
+    if (pixels == nullptr) { error_in_function("pixels pointer is null."); return; }
+    if (logical_w != framebuffer.width || logical_h != framebuffer.height) {
+        warning_in_function("OpenGL 2.0 does not support GPU-side downscale; reading at physical size");
+    }
+    download_colorbuffer(pixels, immediate);
 }
 
 void PGraphicsOpenGL_2_0::render_framebuffer_to_screen(bool use_blit) {
@@ -744,6 +858,52 @@ void PGraphicsOpenGL_2_0::restore_mvp_matrices() {
     glPopMatrix();
     glMatrixMode(GL_MODELVIEW);
     glPopMatrix();
+}
+
+void PGraphicsOpenGL_2_0::resize(const int new_width, const int new_height, PGraphics* /*graphics*/) {
+    if (new_width <= 0 || new_height <= 0) {
+        error_in_function("invalid size: ", new_width, " x ", new_height);
+        return;
+    }
+
+    if (render_to_offscreen) { store_fbo_state(); }
+
+    this->width        = new_width;
+    this->height       = new_height;
+    framebuffer.width  = new_width;
+    framebuffer.height = new_height;
+
+    if (render_to_offscreen) {
+        if (framebuffer.id == 0) { glGenFramebuffers(1, &framebuffer.id); }
+        glBindFramebuffer(GL_FRAMEBUFFER, framebuffer.id);
+
+        if (framebuffer.texture_id == 0) { glGenTextures(1, &framebuffer.texture_id); }
+        glBindTexture(GL_TEXTURE_2D, framebuffer.texture_id);
+        glTexImage2D(GL_TEXTURE_2D, 0, UMFELD_DEFAULT_INTERNAL_PIXEL_FORMAT,
+                     framebuffer.width, framebuffer.height, 0,
+                     UMFELD_DEFAULT_EXTERNAL_PIXEL_FORMAT, UMFELD_DEFAULT_TEXTURE_PIXEL_TYPE, nullptr);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, framebuffer.texture_id, 0);
+
+        if (fbo_depth_buffer == 0) { glGenRenderbuffers(1, &fbo_depth_buffer); }
+        glBindRenderbuffer(GL_RENDERBUFFER, fbo_depth_buffer);
+        glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, framebuffer.width, framebuffer.height);
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, fbo_depth_buffer);
+        glBindTexture(GL_TEXTURE_2D, 0);
+
+        if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+            error_in_function("framebuffer is not complete after resize!");
+        }
+
+        glViewport(0, 0, framebuffer.width, framebuffer.height);
+        glClearColor(0, 0, 0, 0);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        texture_id = framebuffer.texture_id;
+        restore_fbo_state();
+    }
 }
 
 void PGraphicsOpenGL_2_0::beginDraw() {
@@ -988,4 +1148,199 @@ void PGraphicsOpenGL_2_0::ortho(const float left, const float right, const float
 void PGraphicsOpenGL_2_0::perspective(const float fovy, const float aspect, const float near, const float far) {
     PGraphics::perspective(fovy, aspect, near, far);
 }
+
+/* --- shaders --- */
+
+PShader* PGraphicsOpenGL_2_0::loadShader(const std::string& vertex_code, const std::string& fragment_code, const std::string& geometry_code) {
+    const auto shader = new PShader();
+    const bool result = shader->load(vertex_code, fragment_code, geometry_code);
+    if (!result) {
+        error_in_function("failed to load shader");
+        delete shader;
+        return nullptr;
+    }
+    return shader;
+}
+
+void PGraphicsOpenGL_2_0::shader(PShader* shader) {
+    if (shader != nullptr) {
+        glUseProgram(shader->get_program_id());
+    }
+    PGraphics::shader(shader);
+}
+
+void PGraphicsOpenGL_2_0::resetShader() {
+    PGraphics::resetShader();
+    glUseProgram(0);
+}
+
+void PGraphicsOpenGL_2_0::pass(PShader* sh) {
+    if (sh == nullptr) { return; }
+    sh->use();
+    glPushAttrib(GL_ALL_ATTRIB_BITS);
+    glDisable(GL_DEPTH_TEST);
+    glMatrixMode(GL_PROJECTION);
+    glPushMatrix();
+    glLoadIdentity();
+    glMatrixMode(GL_MODELVIEW);
+    glPushMatrix();
+    glLoadIdentity();
+    glBegin(GL_QUADS);
+    glTexCoord2f(0.0f, 0.0f); glVertex2f(-1.0f, -1.0f);
+    glTexCoord2f(1.0f, 0.0f); glVertex2f( 1.0f, -1.0f);
+    glTexCoord2f(1.0f, 1.0f); glVertex2f( 1.0f,  1.0f);
+    glTexCoord2f(0.0f, 1.0f); glVertex2f(-1.0f,  1.0f);
+    glEnd();
+    glMatrixMode(GL_PROJECTION);
+    glPopMatrix();
+    glMatrixMode(GL_MODELVIEW);
+    glPopMatrix();
+    glPopAttrib();
+    glUseProgram(0);
+}
+
+/* --- lighting (fixed-function pipeline) --- */
+
+void PGraphicsOpenGL_2_0::lights() {
+    lights_enabled = true;
+    glEnable(GL_LIGHTING);
+    glEnable(GL_NORMALIZE);
+    glEnable(GL_COLOR_MATERIAL);
+    glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE);
+    current_light_index = 0;
+    lightFalloff(1, 0, 0);
+    lightSpecular(0, 0, 0);
+    ambientLight(128, 128, 128);
+    directionalLight(128, 128, 128, 0, 0, -1);
+}
+
+void PGraphicsOpenGL_2_0::noLights() {
+    lights_enabled = false;
+    for (int i = 0; i < current_light_index; ++i) {
+        glDisable(GL_LIGHT0 + i);
+    }
+    current_light_index = 0;
+    glDisable(GL_LIGHTING);
+}
+
+void PGraphicsOpenGL_2_0::ambientLight(const float r, const float g, const float b, const float x, const float y, const float z) {
+    lights_enabled = true;
+    if (current_light_index >= 8) { return; }
+    glm::vec4 c;
+    interpret_color_mode(c, r, g, b, color_mode_state.range.a);
+    const GLenum light = GL_LIGHT0 + current_light_index;
+    const GLfloat amb[]  = {c.r, c.g, c.b, 1.0f};
+    const GLfloat none[] = {0.0f, 0.0f, 0.0f, 1.0f};
+    const GLfloat pos[]  = {x, y, z, 1.0f};
+    glLightfv(light, GL_AMBIENT,  amb);
+    glLightfv(light, GL_DIFFUSE,  none);
+    glLightfv(light, GL_SPECULAR, none);
+    glLightfv(light, GL_POSITION, pos);
+    glEnable(light);
+    ++current_light_index;
+}
+
+void PGraphicsOpenGL_2_0::directionalLight(const float r, const float g, const float b, const float nx, const float ny, const float nz) {
+    lights_enabled = true;
+    if (current_light_index >= 8) { return; }
+    glm::vec4 c;
+    interpret_color_mode(c, r, g, b, color_mode_state.range.a);
+    const GLenum  light  = GL_LIGHT0 + current_light_index;
+    const GLfloat diff[] = {c.r, c.g, c.b, 1.0f};
+    const GLfloat spec[] = {current_light_specular_color.r, current_light_specular_color.g, current_light_specular_color.b, 1.0f};
+    const GLfloat none[] = {0.0f, 0.0f, 0.0f, 1.0f};
+    // w=0 → directional (direction vector, not position)
+    const GLfloat dir[]  = {-nx, -ny, -nz, 0.0f};
+    glLightfv(light, GL_AMBIENT,  none);
+    glLightfv(light, GL_DIFFUSE,  diff);
+    glLightfv(light, GL_SPECULAR, spec);
+    glLightfv(light, GL_POSITION, dir);
+    glEnable(light);
+    ++current_light_index;
+}
+
+void PGraphicsOpenGL_2_0::pointLight(const float r, const float g, const float b, const float x, const float y, const float z) {
+    lights_enabled = true;
+    if (current_light_index >= 8) { return; }
+    glm::vec4 c;
+    interpret_color_mode(c, r, g, b, color_mode_state.range.a);
+    const GLenum  light  = GL_LIGHT0 + current_light_index;
+    const GLfloat diff[] = {c.r, c.g, c.b, 1.0f};
+    const GLfloat spec[] = {current_light_specular_color.r, current_light_specular_color.g, current_light_specular_color.b, 1.0f};
+    const GLfloat none[] = {0.0f, 0.0f, 0.0f, 1.0f};
+    const GLfloat pos[]  = {x, y, z, 1.0f};
+    glLightfv(light, GL_AMBIENT,  none);
+    glLightfv(light, GL_DIFFUSE,  diff);
+    glLightfv(light, GL_SPECULAR, spec);
+    glLightfv(light, GL_POSITION, pos);
+    glLightf(light, GL_CONSTANT_ATTENUATION,  current_light_falloff.x);
+    glLightf(light, GL_LINEAR_ATTENUATION,    current_light_falloff.y);
+    glLightf(light, GL_QUADRATIC_ATTENUATION, current_light_falloff.z);
+    glEnable(light);
+    ++current_light_index;
+}
+
+void PGraphicsOpenGL_2_0::spotLight(const float r, const float g, const float b,
+                                    const float x, const float y, const float z,
+                                    const float nx, const float ny, const float nz,
+                                    const float angle, const float concentration) {
+    lights_enabled = true;
+    if (current_light_index >= 8) { return; }
+    glm::vec4 c;
+    interpret_color_mode(c, r, g, b, color_mode_state.range.a);
+    const GLenum  light  = GL_LIGHT0 + current_light_index;
+    const GLfloat diff[] = {c.r, c.g, c.b, 1.0f};
+    const GLfloat spec[] = {current_light_specular_color.r, current_light_specular_color.g, current_light_specular_color.b, 1.0f};
+    const GLfloat none[] = {0.0f, 0.0f, 0.0f, 1.0f};
+    const GLfloat pos[]  = {x, y, z, 1.0f};
+    const GLfloat dir[]  = {nx, ny, nz};
+    glLightfv(light, GL_AMBIENT,        none);
+    glLightfv(light, GL_DIFFUSE,        diff);
+    glLightfv(light, GL_SPECULAR,       spec);
+    glLightfv(light, GL_POSITION,       pos);
+    glLightfv(light, GL_SPOT_DIRECTION, dir);
+    glLightf(light, GL_SPOT_CUTOFF,    degrees(angle));
+    glLightf(light, GL_SPOT_EXPONENT,  concentration);
+    glLightf(light, GL_CONSTANT_ATTENUATION,  current_light_falloff.x);
+    glLightf(light, GL_LINEAR_ATTENUATION,    current_light_falloff.y);
+    glLightf(light, GL_QUADRATIC_ATTENUATION, current_light_falloff.z);
+    glEnable(light);
+    ++current_light_index;
+}
+
+void PGraphicsOpenGL_2_0::lightFalloff(const float constant, const float linear, const float quadratic) {
+    current_light_falloff = glm::vec3(constant, linear, quadratic);
+}
+
+void PGraphicsOpenGL_2_0::lightSpecular(const float r, const float g, const float b) {
+    glm::vec4 c;
+    interpret_color_mode(c, r, g, b, color_mode_state.range.a);
+    current_light_specular_color = glm::vec3(c.r, c.g, c.b);
+}
+
+void PGraphicsOpenGL_2_0::ambient(const float r, const float g, const float b) {
+    glm::vec4 c;
+    interpret_color_mode(c, r, g, b, color_mode_state.range.a);
+    const GLfloat mat[] = {c.r, c.g, c.b, 1.0f};
+    glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT, mat);
+}
+
+void PGraphicsOpenGL_2_0::specular(const float r, const float g, const float b) {
+    glm::vec4 c;
+    interpret_color_mode(c, r, g, b, color_mode_state.range.a);
+    const GLfloat mat[] = {c.r, c.g, c.b, 1.0f};
+    glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, mat);
+}
+
+void PGraphicsOpenGL_2_0::emissive(const float r, const float g, const float b) {
+    glm::vec4 c;
+    interpret_color_mode(c, r, g, b, color_mode_state.range.a);
+    const GLfloat mat[] = {c.r, c.g, c.b, 1.0f};
+    glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, mat);
+}
+
+void PGraphicsOpenGL_2_0::shininess(const float s) {
+    glMaterialf(GL_FRONT_AND_BACK, GL_SHININESS, std::min(s, 128.0f));
+}
+
 #endif // OPENGL_2_0

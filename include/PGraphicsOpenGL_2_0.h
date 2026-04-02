@@ -37,6 +37,11 @@ namespace umfeld {
 
         void upload_texture(PImage* img, const uint32_t* pixel_data, int width, int height, int offset_x, int offset_y) override;
         void download_texture(PImage* img) override;
+        void upload_colorbuffer(uint32_t* pixels) override;
+        void download_colorbuffer(uint32_t* pixels, bool immediate = false) override;
+        void download_colorbuffer(uint32_t* pixels, int logical_w, int logical_h, bool immediate = false) override;
+
+        void resize(int new_width, int new_height, PGraphics* graphics = nullptr) override;
 
         void beginDraw() override;
         void endDraw() override;
@@ -46,6 +51,28 @@ namespace umfeld {
 
         void        init(uint32_t* pixels, int width, int height) override;
         std::string name() override { return "PGraphicsOpenGL_2_0"; }
+
+        /* --- shaders --- */
+
+        PShader* loadShader(const std::string& vertex_code, const std::string& fragment_code, const std::string& geometry_code = "") override;
+        void     shader(PShader* shader) override;
+        void     resetShader() override;
+        void     pass(PShader* shader) override;
+
+        /* --- lighting --- */
+
+        void lights() override;
+        void noLights() override;
+        void ambientLight(float r, float g, float b, float x = 0, float y = 0, float z = 0) override;
+        void directionalLight(float r, float g, float b, float nx, float ny, float nz) override;
+        void pointLight(float r, float g, float b, float x, float y, float z) override;
+        void spotLight(float r, float g, float b, float x, float y, float z, float nx, float ny, float nz, float angle, float concentration) override;
+        void lightFalloff(float constant, float linear, float quadratic) override;
+        void lightSpecular(float r, float g, float b) override;
+        void ambient(float r, float g, float b) override;
+        void specular(float r, float g, float b) override;
+        void emissive(float r, float g, float b) override;
+        void shininess(float s) override;
 
         /* --- standard drawing functions --- */
 
@@ -97,5 +124,12 @@ namespace umfeld {
         bool                enabled_texture_in_shape{false};
         std::vector<Vertex> outline_vertices;
         GLint               previously_bound_FBO{0};
+        GLuint              fbo_depth_buffer{0};
+        int                 current_light_index{0};
+        glm::vec3           current_light_falloff{1.0f, 0.0f, 0.0f};
+        glm::vec3           current_light_specular_color{0.0f, 0.0f, 0.0f};
+
+        static void OGL2_flip_pixels(uint32_t* pixels, int w, int h);
+        void        OGL2_read_pixels(int w, int h, void* dst) const;
     };
 } // namespace umfeld
