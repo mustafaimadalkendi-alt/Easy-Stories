@@ -409,26 +409,26 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
 
     DISABLE_WARNING_PUSH
     DISABLE_WARNING_DEPRECATED
-    umfeld::config.audio_sample_acquisition_mode(umfeld::audio_sample_acquisition_mode);
-    umfeld::config.enable_audio(umfeld::enable_audio);
-    umfeld::config.enable_graphics(umfeld::enable_graphics);
-    umfeld::config.antialiasing(umfeld::antialiasing);
-    umfeld::config.display(umfeld::display);
-    umfeld::config.fullscreen(umfeld::fullscreen);
-    umfeld::config.borderless(umfeld::borderless);
-    umfeld::config.resizable(umfeld::resizable);
-    umfeld::config.retina_support(umfeld::retina_support);
-    umfeld::config.always_on_top(umfeld::always_on_top);
-    umfeld::config.vsync(umfeld::vsync);
-    umfeld::config.render_to_buffer(umfeld::render_to_buffer);
-    umfeld::config.save_image_jpeg_quality(umfeld::save_image_jpeg_quality);
-    umfeld::config.save_frame_png_compression(umfeld::save_frame_png_compression);
-    umfeld::config.interpret_textured_shapes_as_transparent(umfeld::interpret_textured_shapes_as_transparent);
-    umfeld::config.stroke_weight_also_sets_point_size(umfeld::stroke_weight_also_sets_point_size);
-    umfeld::config.enable_libraries(umfeld::enable_libraries);
-    umfeld::config.enable_events(umfeld::enable_events);
-    umfeld::config.run_update_in_thread(umfeld::run_update_in_thread);
-    umfeld::config.ignore_key_repeat(umfeld::ignore_key_repeat);
+    if (!umfeld::config.audio_sample_acquisition_mode_is_set())           umfeld::config.audio_sample_acquisition_mode(umfeld::audio_sample_acquisition_mode);
+    if (!umfeld::config.enable_audio_is_set())                            umfeld::config.enable_audio(umfeld::enable_audio);
+    if (!umfeld::config.enable_graphics_is_set())                         umfeld::config.enable_graphics(umfeld::enable_graphics);
+    if (!umfeld::config.antialiasing_is_set())                            umfeld::config.antialiasing(umfeld::antialiasing);
+    if (!umfeld::config.display_is_set())                                 umfeld::config.display(umfeld::display);
+    if (!umfeld::config.fullscreen_is_set())                              umfeld::config.fullscreen(umfeld::fullscreen);
+    if (!umfeld::config.borderless_is_set())                              umfeld::config.borderless(umfeld::borderless);
+    if (!umfeld::config.resizable_is_set())                               umfeld::config.resizable(umfeld::resizable);
+    if (!umfeld::config.retina_support_is_set())                          umfeld::config.retina_support(umfeld::retina_support);
+    if (!umfeld::config.always_on_top_is_set())                           umfeld::config.always_on_top(umfeld::always_on_top);
+    if (!umfeld::config.vsync_is_set())                                   umfeld::config.vsync(umfeld::vsync);
+    if (!umfeld::config.render_to_buffer_is_set())                        umfeld::config.render_to_buffer(umfeld::render_to_buffer);
+    if (!umfeld::config.save_image_jpeg_quality_is_set())                 umfeld::config.save_image_jpeg_quality(umfeld::save_image_jpeg_quality);
+    if (!umfeld::config.save_frame_png_compression_is_set())              umfeld::config.save_frame_png_compression(umfeld::save_frame_png_compression);
+    if (!umfeld::config.interpret_textured_shapes_as_transparent_is_set()) umfeld::config.interpret_textured_shapes_as_transparent(umfeld::interpret_textured_shapes_as_transparent);
+    if (!umfeld::config.stroke_weight_also_sets_point_size_is_set())      umfeld::config.stroke_weight_also_sets_point_size(umfeld::stroke_weight_also_sets_point_size);
+    if (!umfeld::config.enable_libraries_is_set())                        umfeld::config.enable_libraries(umfeld::enable_libraries);
+    if (!umfeld::config.enable_events_is_set())                           umfeld::config.enable_events(umfeld::enable_events);
+    if (!umfeld::config.run_update_in_thread_is_set())                    umfeld::config.run_update_in_thread(umfeld::run_update_in_thread);
+    if (!umfeld::config.ignore_key_repeat_is_set())                       umfeld::config.ignore_key_repeat(umfeld::ignore_key_repeat);
     DISABLE_WARNING_POP
 
     umfeld::config.lock();
