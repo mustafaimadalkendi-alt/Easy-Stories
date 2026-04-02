@@ -1291,8 +1291,6 @@ void PGraphicsOpenGL_3::OGL3_pbo_readback(uint32_t* dst, const int w, const int 
     glReadPixels(0, 0, w, h, UMFELD_DEFAULT_EXTERNAL_PIXEL_FORMAT, UMFELD_DEFAULT_TEXTURE_PIXEL_TYPE, nullptr);
     glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
 
-    if (render_to_offscreen) { glBindFramebuffer(GL_FRAMEBUFFER, framebuffer.id); }
-
     // map the read-side PBO (written last frame — DMA guaranteed complete after 1 frame)
     const size_t buf_size = static_cast<size_t>(w) * h * DEFAULT_BYTES_PER_PIXELS;
     const int    row_bytes = w * DEFAULT_BYTES_PER_PIXELS;
@@ -1310,7 +1308,8 @@ void PGraphicsOpenGL_3::OGL3_pbo_readback(uint32_t* dst, const int w, const int 
         }
         glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
     } else {
-        // first call only: synchronous read, apply flip, seed both PBO slots
+        // first call only: synchronous read from the FBO bound by OGL3_prepare_read_fbo
+        // (logical_fbo for retina d>1, framebuffer for d=1) — must NOT re-bind framebuffer.id before this
         std::vector<uint32_t> tmp(static_cast<size_t>(w) * h);
         glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
         OGL3_read_pixels(w, h, tmp.data());
@@ -1325,6 +1324,9 @@ void PGraphicsOpenGL_3::OGL3_pbo_readback(uint32_t* dst, const int w, const int 
         }
         glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
     }
+
+    // restore FBO binding after all reads are complete
+    if (render_to_offscreen) { glBindFramebuffer(GL_FRAMEBUFFER, framebuffer.id); }
 
     pack_pbo_pending = true;
     pack_pbo_index   = read_idx;
