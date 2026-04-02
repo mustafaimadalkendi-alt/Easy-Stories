@@ -80,7 +80,7 @@ namespace umfeld {
         if (audio_device == nullptr) {
             return;
         }
-        switch (audio_sample_acquisition_mode) {
+        switch (config.audio_sample_acquisition_mode()) {
             case AUDIO_PER_SAMPLE_NO_INPUT:
                 acquire_audio_buffer_per_sample_no_input(audio_device);
                 break;

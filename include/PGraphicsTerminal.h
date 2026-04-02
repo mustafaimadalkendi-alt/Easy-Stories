@@ -113,7 +113,7 @@ namespace umfeld {
     class PGraphicsTerminal final : public PGraphics {
     public:
         static void enable_graphics_subsystem() {
-            enable_graphics    = true;
+            config.enable_graphics(true);
             subsystem_graphics = umfeld_create_subsystem_graphics_terminal();
         }
 

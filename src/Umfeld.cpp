@@ -406,6 +406,31 @@ SDL_AppResult SDL_AppInit(void** appstate, const int argc, char* argv[]) {
     umfeld::console(umfeld::separator(false));
     handle_arguments(argc, argv);
     umfeld::run_settings_callback();
+
+    DISABLE_WARNING_PUSH
+    DISABLE_WARNING_DEPRECATED
+    umfeld::config.audio_sample_acquisition_mode(umfeld::audio_sample_acquisition_mode);
+    umfeld::config.enable_audio(umfeld::enable_audio);
+    umfeld::config.enable_graphics(umfeld::enable_graphics);
+    umfeld::config.antialiasing(umfeld::antialiasing);
+    umfeld::config.display(umfeld::display);
+    umfeld::config.fullscreen(umfeld::fullscreen);
+    umfeld::config.borderless(umfeld::borderless);
+    umfeld::config.resizable(umfeld::resizable);
+    umfeld::config.retina_support(umfeld::retina_support);
+    umfeld::config.always_on_top(umfeld::always_on_top);
+    umfeld::config.vsync(umfeld::vsync);
+    umfeld::config.render_to_buffer(umfeld::render_to_buffer);
+    umfeld::config.save_image_jpeg_quality(umfeld::save_image_jpeg_quality);
+    umfeld::config.save_frame_png_compression(umfeld::save_frame_png_compression);
+    umfeld::config.interpret_textured_shapes_as_transparent(umfeld::interpret_textured_shapes_as_transparent);
+    umfeld::config.stroke_weight_also_sets_point_size(umfeld::stroke_weight_also_sets_point_size);
+    umfeld::config.enable_libraries(umfeld::enable_libraries);
+    umfeld::config.enable_events(umfeld::enable_events);
+    umfeld::config.run_update_in_thread(umfeld::run_update_in_thread);
+    umfeld::config.ignore_key_repeat(umfeld::ignore_key_repeat);
+    DISABLE_WARNING_POP
+
     umfeld::config.lock();
 
     /* create/check graphics subsystem */

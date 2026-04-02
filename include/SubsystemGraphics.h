@@ -121,18 +121,18 @@ namespace umfeld {
 
     inline void center_display(SDL_Window* window) {
         int mDisplayLocation;
-        if (display == DEFAULT) {
+        if (config.display() == DEFAULT) {
             mDisplayLocation = SDL_WINDOWPOS_CENTERED;
         } else {
             int mNumDisplays = 0;
             SDL_GetDisplays(&mNumDisplays);
-            if (display >= mNumDisplays) {
-                error("display index '", display, "' out of range. ",
+            if (config.display() >= mNumDisplays) {
+                error("display index '", config.display(), "' out of range. ",
                       mNumDisplays, " display", mNumDisplays > 1 ? "s are" : " is",
                       " available. using default display.");
                 mDisplayLocation = SDL_WINDOWPOS_CENTERED;
             } else {
-                mDisplayLocation = SDL_WINDOWPOS_CENTERED_DISPLAY(display);
+                mDisplayLocation = SDL_WINDOWPOS_CENTERED_DISPLAY(config.display());
             }
         }
         SDL_SetWindowPosition(window, mDisplayLocation, mDisplayLocation);
