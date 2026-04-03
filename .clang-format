@@ -1,7 +1,7 @@
 # umfeld C/C++ Code style
 BasedOnStyle: LLVM
 AccessModifierOffset: -4
-AlignAfterOpenBracket: Align
+AlignAfterOpenBracket: true
 AlignConsecutiveAssignments: Consecutive
 AlignConsecutiveDeclarations: Consecutive
 AlignOperands: Align
@@ -48,7 +48,7 @@ NamespaceIndentation: All
 ObjCSpaceAfterProperty: false
 ObjCSpaceBeforeProtocolList: true
 PointerAlignment: Left
-ReflowComments: false
+ReflowComments: IndentOnly
 SortIncludes: Never
 SpaceAfterCStyleCast: true
 SpaceAfterLogicalNot: false

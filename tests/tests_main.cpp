@@ -17,5 +17,6 @@
 // Integration tests
 #include "integration/test_pgraphics.cpp"
 #include "integration/test_callbacks.cpp"
+#include "integration/test_renderers.cpp"
 
 TEST_MAIN()
