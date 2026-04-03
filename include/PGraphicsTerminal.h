@@ -256,7 +256,7 @@ namespace umfeld {
         }
 
         void image(PImage* img, float x, float y, float w, float h) override {
-            if (!color_fill.active) {
+            if (!tint_state.active && !color_fill.active) {
                 return;
             }
 

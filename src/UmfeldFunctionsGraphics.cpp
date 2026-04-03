@@ -504,6 +504,36 @@ namespace umfeld {
         g->image(img, x, y);
     }
 
+    void tint(const float gray) {
+        if (g == nullptr) { return; }
+        g->tint(gray);
+    }
+
+    void tint(const float gray, const float alpha) {
+        if (g == nullptr) { return; }
+        g->tint(gray, alpha);
+    }
+
+    void tint(const float v1, const float v2, const float v3) {
+        if (g == nullptr) { return; }
+        g->tint(v1, v2, v3);
+    }
+
+    void tint(const float v1, const float v2, const float v3, const float alpha) {
+        if (g == nullptr) { return; }
+        g->tint(v1, v2, v3, alpha);
+    }
+
+    void tint(const color_t color) {
+        if (g == nullptr) { return; }
+        g->tint(color);
+    }
+
+    void noTint() {
+        if (g == nullptr) { return; }
+        g->noTint();
+    }
+
     void texture(PImage* img) {
         if (g == nullptr) { return; }
         g->texture(img);

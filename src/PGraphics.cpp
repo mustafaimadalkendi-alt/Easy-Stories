@@ -26,12 +26,12 @@
 #include <glm/gtc/type_ptr.hpp>
 
 #ifdef __clang__
-#  pragma clang diagnostic push
-#  pragma clang diagnostic ignored "-Wnan-infinity-disabled"
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wnan-infinity-disabled"
 #endif
 #include "earcut.hpp"
 #ifdef __clang__
-#  pragma clang diagnostic pop
+#pragma clang diagnostic pop
 #endif
 #include "polypartition.h"
 #include "clipper2/clipper.h"
@@ -447,6 +447,39 @@ void PGraphics::stroke_f(const float gray, const float alpha) {
 void PGraphics::stroke_color(const color_t c) {
     color_unpack_f(c, color_stroke.r, color_stroke.g, color_stroke.b, color_stroke.a);
     color_stroke.active = true;
+}
+
+void PGraphics::tint(const float gray) {
+    tint_state.r      = gray;
+    tint_state.g      = gray;
+    tint_state.b      = gray;
+    tint_state.a      = color_mode_state.range.a;
+    tint_state.active = true;
+}
+
+void PGraphics::tint(const float gray, const float alpha) {
+    tint_state.r      = gray;
+    tint_state.g      = gray;
+    tint_state.b      = gray;
+    tint_state.a      = alpha;
+    tint_state.active = true;
+}
+
+void PGraphics::tint(const float v1, const float v2, const float v3) {
+    interpret_color_mode(tint_state, v1, v2, v3, color_mode_state.range.a);
+}
+
+void PGraphics::tint(const float v1, const float v2, const float v3, const float alpha) {
+    interpret_color_mode(tint_state, v1, v2, v3, alpha);
+}
+
+void PGraphics::tint(const color_t c) {
+    color_unpack_f(c, tint_state.r, tint_state.g, tint_state.b, tint_state.a);
+    tint_state.active = true;
+}
+
+void PGraphics::noTint() {
+    tint_state.active = false;
 }
 
 void PGraphics::noStroke() {
@@ -942,7 +975,7 @@ void PGraphics::ellipse(const float a, const float b, const float c, const float
 }
 
 void PGraphics::image(PImage* img, const float x, const float y, float w, float h) {
-    if (!color_fill.active) {
+    if (!tint_state.active && !color_fill.active) {
         return;
     }
 
@@ -1656,8 +1689,8 @@ void PGraphics::camera() {
 }
 
 void PGraphics::frustum(const float left, const float right, const float bottom, const float top, const float near, const float far) {
-    glm::mat4 proj  = glm::frustum(left, right, bottom, top, near, far);
-    proj[1][1]      *= -1.0f; // Y-flip: maintain Processing Y-down convention (Y=0 at top)
+    glm::mat4 proj = glm::frustum(left, right, bottom, top, near, far);
+    proj[1][1] *= -1.0f; // Y-flip: maintain Processing Y-down convention (Y=0 at top)
     if (in_camera_block) {
         temp_projection_matrix = proj;
     } else {
@@ -1670,8 +1703,8 @@ void PGraphics::ortho() {
 }
 
 void PGraphics::ortho(const float left, const float right, const float bottom, const float top, const float near, const float far) {
-    glm::mat4 proj  = glm::ortho(left, right, bottom, top, near, far);
-    proj[1][1]      *= -1.0f; // Y-flip: maintain Processing Y-down convention (Y=0 at top)
+    glm::mat4 proj = glm::ortho(left,right, bottom, top, near, far);
+    proj[1][1] *= -1.0f; // Y-flip: maintain Processing Y-down convention (Y=0 at top)
     if (in_camera_block) {
         temp_projection_matrix = proj;
     } else {
@@ -1687,8 +1720,8 @@ void PGraphics::perspective() {
 }
 
 void PGraphics::perspective(const float fovy, const float aspect, const float near, const float far) {
-    glm::mat4 proj  = glm::perspective(fovy, aspect, near, far);
-    proj[1][1]      *= -1.0f; // Y-flip: maintain Processing Y-down convention (Y=0 at top)
+    glm::mat4 proj = glm::perspective(fovy, aspect, near, far);
+    proj[1][1] *= -1.0f; // Y-flip: maintain Processing Y-down convention (Y=0 at top)
     if (in_camera_block) {
         temp_projection_matrix = proj;
     } else {

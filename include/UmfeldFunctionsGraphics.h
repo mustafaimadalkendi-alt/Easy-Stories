@@ -155,6 +155,12 @@ namespace umfeld {
     void     ellipseDetail(int detail);
     void     image(PImage* img, float x, float y, float w, float h);
     void     image(PImage* img, float x, float y);
+    void     tint(float gray);
+    void     tint(float gray, float alpha);
+    void     tint(float v1, float v2, float v3);
+    void     tint(float v1, float v2, float v3, float alpha);
+    void     tint(color_t color);
+    void     noTint();
     void     texture(PImage* img = nullptr);
     void     line(float x1, float y1, float x2, float y2);
     void     line(float x1, float y1, float z1, float x2, float y2, float z2);
