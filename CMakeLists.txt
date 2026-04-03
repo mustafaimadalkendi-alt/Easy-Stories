@@ -646,6 +646,23 @@ define_option_macro(DISABLE_SERIAL "DISABLING     : disable Serial/UART")
 define_option_macro(DISABLE_NATIVE_FILE_DIALOGS "DISABLING     : disable tiny file dialogs")
 
 ##########################################################################################################
+### GPUBridge: zero-copy Vulkan/GL interop (Linux only, auto-detected)                                ###
+##########################################################################################################
+
+if (UNIX AND NOT APPLE AND NOT EMSCRIPTEN)
+    find_package(Vulkan QUIET)
+    if (Vulkan_FOUND)
+        message(STATUS "ENABLING      : GPUBridge zero-copy (Vulkan found at ${Vulkan_INCLUDE_DIRS})")
+        target_compile_definitions(umfeld-lib-interface INTERFACE ENABLE_ZEROCOPY)
+        target_compile_definitions(umfeld-lib PUBLIC ENABLE_ZEROCOPY)
+        target_include_directories(umfeld-lib PUBLIC ${Vulkan_INCLUDE_DIRS})
+        target_link_libraries(umfeld-lib PUBLIC ${Vulkan_LIBRARIES})
+    else ()
+        message(STATUS "GPUBridge     : Vulkan not found — zero-copy disabled, CPU PBO fallback active")
+    endif ()
+endif ()
+
+##########################################################################################################
 ### OPEN_GL VERSION + GLAD (vendored)                                                                  ###
 ##########################################################################################################
 
@@ -1162,8 +1179,6 @@ if (BUILD_TESTING)
     target_compile_definitions(umfeld-lib PRIVATE UMFELD_TESTING)
 
     add_subdirectory(tests)
-
-    add_test(NAME UmfeldTests COMMAND umfeld-tests)
 endif ()
 
 ##########################################################################################################
