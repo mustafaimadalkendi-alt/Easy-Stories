@@ -66,7 +66,7 @@ PGraphics::~PGraphics() {
     }
 }
 
-PGraphics::PGraphics(bool skip_init) : PImage(0, 0), debug_font(nullptr) {
+PGraphics::PGraphics(const bool skip_init) : PImage(0, 0), debug_font(nullptr) {
     // Lightweight constructor for embedded/custom platforms
     // Skips font atlas generation and geometry generation
     flip_y_texcoords = true;
@@ -317,7 +317,7 @@ void PGraphics::background_f(const float a, const float b, const float c, const 
     }
 }
 
-void PGraphics::clear(color_t background) {
+void PGraphics::clear(const color_t background) {
     background_color(background);
     // PImage::clear(this, background);
 }
@@ -375,7 +375,7 @@ void PGraphics::fill_f(const float r, const float g, const float b, const float 
     static bool emitted_warning = false;
     if (!emitted_warning) {
         if (r < 0 || r > 1 || g < 0 || g > 1 || b < 0 || b > 1 || alpha < 0 || alpha > 1) {
-            warning("`fill_f()` values should be in range [0, 1].");
+            warning_in_function("values should be in range [0, 1].");
         }
         emitted_warning = true;
     }
@@ -416,7 +416,7 @@ void PGraphics::stroke_f(const float r, const float g, const float b, const floa
     static bool emitted_warning = false;
     if (!emitted_warning) {
         if (r < 0 || r > 1 || g < 0 || g > 1 || b < 0 || b > 1 || alpha < 0 || alpha > 1) {
-            warning("`stroke_f()` values should be in range [0, 1].");
+            warning_in_function("values should be in range [0, 1].");
         }
         emitted_warning = true;
     }
@@ -432,7 +432,7 @@ void PGraphics::stroke_f(const float gray, const float alpha) {
     static bool emitted_warning = false;
     if (!emitted_warning) {
         if (gray < 0 || gray > 1 || alpha < 0 || alpha > 1) {
-            warning("`stroke()` values should be in range [0, 1].");
+            warning_in_function("values should be in range [0, 1].");
         }
         emitted_warning = true;
     }
@@ -450,31 +450,54 @@ void PGraphics::stroke_color(const color_t c) {
 }
 
 void PGraphics::tint(const float gray) {
-    tint_state.r      = gray;
-    tint_state.g      = gray;
-    tint_state.b      = gray;
-    tint_state.a      = color_mode_state.range.a;
-    tint_state.active = true;
+    tint(gray, gray, gray, color_mode_state.range.a);
 }
 
 void PGraphics::tint(const float gray, const float alpha) {
-    tint_state.r      = gray;
-    tint_state.g      = gray;
-    tint_state.b      = gray;
-    tint_state.a      = alpha;
-    tint_state.active = true;
+    tint(gray, gray, gray, alpha);
 }
 
 void PGraphics::tint(const float v1, const float v2, const float v3) {
-    interpret_color_mode(tint_state, v1, v2, v3, color_mode_state.range.a);
+    tint(v1, v2, v3, color_mode_state.range.a);
 }
 
 void PGraphics::tint(const float v1, const float v2, const float v3, const float alpha) {
     interpret_color_mode(tint_state, v1, v2, v3, alpha);
+    tint_state.active = true;
 }
 
-void PGraphics::tint(const color_t c) {
-    color_unpack_f(c, tint_state.r, tint_state.g, tint_state.b, tint_state.a);
+void PGraphics::tint(const color_t color) {
+    color_unpack_f(color, tint_state.r, tint_state.g, tint_state.b, tint_state.a);
+    tint_state.active = true;
+}
+
+void PGraphics::tint_f(const float r, const float g, const float b, const float alpha) {
+    static bool emitted_warning = false;
+    if (!emitted_warning) {
+        if (r < 0 || r > 1 || g < 0 || g > 1 || b < 0 || b > 1 || alpha < 0 || alpha > 1) {
+            warning_in_function("values should be in range [0, 1].");
+        }
+        emitted_warning = true;
+    }
+    tint_state.r      = r;
+    tint_state.g      = g;
+    tint_state.b      = b;
+    tint_state.a      = alpha;
+    tint_state.active = true;
+}
+
+void PGraphics::tint_f(const float gray, const float alpha) {
+    static bool emitted_warning = false;
+    if (!emitted_warning) {
+        if (gray < 0 || gray > 1 || alpha < 0 || alpha > 1) {
+            warning_in_function("values should be in range [0, 1].");
+        }
+        emitted_warning = true;
+    }
+    tint_state.r      = gray;
+    tint_state.g      = gray;
+    tint_state.b      = gray;
+    tint_state.a      = alpha;
     tint_state.active = true;
 }
 
@@ -975,9 +998,9 @@ void PGraphics::ellipse(const float a, const float b, const float c, const float
 }
 
 void PGraphics::image(PImage* img, const float x, const float y, float w, float h) {
-    if (!tint_state.active && !color_fill.active) {
-        return;
-    }
+    // if (!tint_state.active && !color_fill.active) {
+    //     return;
+    // }
 
     if (img == nullptr) {
         error_in_function("image is null");
@@ -991,15 +1014,22 @@ void PGraphics::image(PImage* img, const float x, const float y, float w, float 
         h = img->height;
     }
 
-    const bool _stroke_active = color_stroke.active;
+    const bool       _stroke_active = color_stroke.active;
+    const ColorState _color_fill    = color_fill;
     noStroke();
+    if (!tint_state.active) {
+        fill_f(1, 1, 1, 1);
+    } else {
+        fill_f(tint_state.r, tint_state.g, tint_state.b, tint_state.a);
+    }
     push_texture_id();
     push_force_transparent();
-    shape_force_transparent = true;
+    shape_force_transparent = true; // TODO this could be a PImage property instead of global state e.g all PNGs force transparency.
     texture(img);
     rect(x, y, w, h, img->flip_y_texcoords);
     pop_texture_id();
     pop_force_transparent();
+    color_fill          = _color_fill;
     color_stroke.active = _stroke_active;
 }
 
@@ -1703,7 +1733,7 @@ void PGraphics::ortho() {
 }
 
 void PGraphics::ortho(const float left, const float right, const float bottom, const float top, const float near, const float far) {
-    glm::mat4 proj = glm::ortho(left,right, bottom, top, near, far);
+    glm::mat4 proj = glm::ortho(left, right, bottom, top, near, far);
     proj[1][1] *= -1.0f; // Y-flip: maintain Processing Y-down convention (Y=0 at top)
     if (in_camera_block) {
         temp_projection_matrix = proj;

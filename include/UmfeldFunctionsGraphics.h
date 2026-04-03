@@ -135,82 +135,86 @@ namespace umfeld {
 
     // ## Shape
 
-    void     beginShape(int shape = POLYGON);
-    void     curveVertex(float x, float y, float z);
-    void     curveVertex(float x, float y);
-    void     endShape(bool close_shape = false);
-    void     bezier(float x1, float y1,
-                    float x2, float y2,
-                    float x3, float y3,
-                    float x4, float y4);
-    void     bezier(float x1, float y1, float z1,
-                    float x2, float y2, float z2,
-                    float x3, float y3, float z3,
-                    float x4, float y4, float z4);
-    void     bezierDetail(int detail);
-    void     pointSize(float point_size);
-    void     arc(float x, float y, float width, float height, float start, float stop, int mode = PIE);
-    void     circle(float x, float y, float diameter);
-    void     ellipse(float x, float y, float width, float height);
-    void     ellipseDetail(int detail);
-    void     image(PImage* img, float x, float y, float w, float h);
-    void     image(PImage* img, float x, float y);
-    void     tint(float gray);
-    void     tint(float gray, float alpha);
-    void     tint(float v1, float v2, float v3);
-    void     tint(float v1, float v2, float v3, float alpha);
-    void     tint(color_t color);
-    void     noTint();
-    void     texture(PImage* img = nullptr);
-    void     line(float x1, float y1, float x2, float y2);
-    void     line(float x1, float y1, float z1, float x2, float y2, float z2);
-    void     triangle(float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3);
-    void     quad(float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3, float x4, float y4, float z4);
-    void     point(float x, float y, float z = 0.0);
-    void     rect(float x, float y, float width, float height);
-    void     square(float x, float y, float extent);
-    void     strokeWeight(float weight);
-    void     strokeJoin(int join);
-    void     strokeCap(int cap);
-    void     vertex(float x, float y, float z = 0.0);
-    void     vertex(float x, float y, float u, float v);
-    void     vertex(float x, float y, float z, float u, float v);
-    void     textFont(PFont* font);
-    void     textSize(float size);
-    void     text(const std::string& text, float x, float y, float z = 0.0f);
-    void     text(const char* value, float x, float y, float z = 0.0f);
-    float    textWidth(const std::string& text);
-    float    textWidth(char c);
-    void     textAlign(int alignX, int alignY = BASELINE);
-    float    textAscent();
-    float    textDescent();
-    void     textLeading(float leading);
-    void     popMatrix();
-    void     pushMatrix();
-    void     popStyle();
-    void     pushStyle();
-    void     translate(float x, float y, float z = 0);
-    void     rotateX(float angle);
-    void     rotateY(float angle);
-    void     rotateZ(float angle);
-    void     rotate(float angle);
-    void     rotate(float angle, float x, float y, float z);
-    void     scale(float x);
-    void     scale(float x, float y);
-    void     scale(float x, float y, float z);
-    void     pixelDensity(int density);
-    void     blendMode(BlendMode mode);
-    void     rectMode(int mode);
-    void     ellipseMode(int mode);
-    void     box(float size);
-    void     box(float width, float height, float depth);
-    void     sphere(float size);
-    void     sphere(float width, float height, float depth);
-    void     sphereDetail(int ures, int vres);
-    void     sphereDetail(int res);
-    void     mesh(VertexBuffer* mesh_shape = nullptr);
-    void     shader(PShader* shader = nullptr);
-    PShader* loadShader(const std::string& vertex_code, const std::string& fragment_code, const std::string& geometry_code = "");
+    void        beginShape(int shape = POLYGON);
+    void        curveVertex(float x, float y, float z);
+    void        curveVertex(float x, float y);
+    void        endShape(bool close_shape = false);
+    void        bezier(float x1, float y1,
+                       float x2, float y2,
+                       float x3, float y3,
+                       float x4, float y4);
+    void        bezier(float x1, float y1, float z1,
+                       float x2, float y2, float z2,
+                       float x3, float y3, float z3,
+                       float x4, float y4, float z4);
+    void        bezierDetail(int detail);
+    void        pointSize(float point_size);
+    void        arc(float x, float y, float width, float height, float start, float stop, int mode = PIE);
+    void        circle(float x, float y, float diameter);
+    void        ellipse(float x, float y, float width, float height);
+    void        ellipseDetail(int detail);
+    void        image(PImage* img, float x, float y, float w, float h);
+    void        image(PImage* img, float x, float y);
+    void        tint(color_t color);
+    void        tint(float gray);
+    inline void tint(const int gray) { tint(static_cast<float>(gray)); }
+    inline void tint(const double gray) { tint(static_cast<float>(gray)); }
+    void        tint(float gray, float alpha);
+    void        tint(float v1, float v2, float v3);
+    void        tint(float v1, float v2, float v3, float alpha);
+    void        tint_f(float r, float g, float b, float alpha = 1.0f);
+    void        tint_f(float gray, float alpha = 1.0f);
+    void        noTint();
+    void        texture(PImage* img = nullptr);
+    void        line(float x1, float y1, float x2, float y2);
+    void        line(float x1, float y1, float z1, float x2, float y2, float z2);
+    void        triangle(float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3);
+    void        quad(float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3, float x4, float y4, float z4);
+    void        point(float x, float y, float z = 0.0);
+    void        rect(float x, float y, float width, float height);
+    void        square(float x, float y, float extent);
+    void        strokeWeight(float weight);
+    void        strokeJoin(int join);
+    void        strokeCap(int cap);
+    void        vertex(float x, float y, float z = 0.0);
+    void        vertex(float x, float y, float u, float v);
+    void        vertex(float x, float y, float z, float u, float v);
+    void        textFont(PFont* font);
+    void        textSize(float size);
+    void        text(const std::string& text, float x, float y, float z = 0.0f);
+    void        text(const char* value, float x, float y, float z = 0.0f);
+    float       textWidth(const std::string& text);
+    float       textWidth(char c);
+    void        textAlign(int alignX, int alignY = BASELINE);
+    float       textAscent();
+    float       textDescent();
+    void        textLeading(float leading);
+    void        popMatrix();
+    void        pushMatrix();
+    void        popStyle();
+    void        pushStyle();
+    void        translate(float x, float y, float z = 0);
+    void        rotateX(float angle);
+    void        rotateY(float angle);
+    void        rotateZ(float angle);
+    void        rotate(float angle);
+    void        rotate(float angle, float x, float y, float z);
+    void        scale(float x);
+    void        scale(float x, float y);
+    void        scale(float x, float y, float z);
+    void        pixelDensity(int density);
+    void        blendMode(BlendMode mode);
+    void        rectMode(int mode);
+    void        ellipseMode(int mode);
+    void        box(float size);
+    void        box(float width, float height, float depth);
+    void        sphere(float size);
+    void        sphere(float width, float height, float depth);
+    void        sphereDetail(int ures, int vres);
+    void        sphereDetail(int res);
+    void        mesh(VertexBuffer* mesh_shape = nullptr);
+    void        shader(PShader* shader = nullptr);
+    PShader*    loadShader(const std::string& vertex_code, const std::string& fragment_code, const std::string& geometry_code = "");
     struct ShaderSource;
     PShader* loadShader(const ShaderSource& shader_source);
     void     normal(float x, float y, float z, float w = 0);

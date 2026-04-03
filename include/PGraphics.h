@@ -233,11 +233,15 @@ namespace umfeld {
         virtual void stroke_f(float r, float g, float b, float alpha = 1.0f);
         virtual void stroke_f(float gray, float alpha = 1.0f);
         virtual void stroke_color(uint32_t c);
+        virtual void tint(color_t color);
         virtual void tint(float gray);
+        virtual void tint(const int gray) { tint(static_cast<float>(gray)); }
+        virtual void tint(const double gray) { tint(static_cast<float>(gray)); }
         virtual void tint(float gray, float alpha);
         virtual void tint(float v1, float v2, float v3);
         virtual void tint(float v1, float v2, float v3, float alpha);
-        virtual void tint(color_t color);
+        virtual void tint_f(float r, float g, float b, float alpha = 1.0f);
+        virtual void tint_f(float gray, float alpha = 1.0f);
         virtual void noTint();
 
         // ## Transform

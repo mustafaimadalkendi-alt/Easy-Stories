@@ -504,6 +504,11 @@ namespace umfeld {
         g->image(img, x, y);
     }
 
+    void tint(const color_t color) {
+        if (g == nullptr) { return; }
+        g->tint(color);
+    }
+
     void tint(const float gray) {
         if (g == nullptr) { return; }
         g->tint(gray);
@@ -524,9 +529,14 @@ namespace umfeld {
         g->tint(v1, v2, v3, alpha);
     }
 
-    void tint(const color_t color) {
+    void tint_f(const float r, const float g, const float b, const float alpha) {
+        if (umfeld::g == nullptr) { return; }
+        umfeld::g->tint_f(r, g, b, alpha);
+    }
+
+    void tint_f(const float gray, const float alpha) {
         if (g == nullptr) { return; }
-        g->tint(color);
+        g->tint_f(gray, alpha);
     }
 
     void noTint() {
