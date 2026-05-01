@@ -62,6 +62,7 @@ out vec4 FragColor;
 
 uniform sampler2D u_texture_unit;
 uniform float u_spread; // e.g., 1.0/16.0 for 4x4 Bayer
+uniform float u_amount; // 0..1 animated amount controlling darkness
 
 // 4x4 Bayer Matrix
 float bayer4(vec2 p) {
@@ -105,14 +106,30 @@ void main() {
     // Convert to grayscale/brightness
     float gray = dot(col.rgb, vec3(0.299, 0.587, 0.114));
 
-    // Apply Bayer dither
+    // Use Bayer dither (8x8 provides finer patterning)
     float threshold = bayer8(gl_FragCoord.xy);
 
-    // Simple binary dither
-    float output_gray = gray > threshold ? 1.0 : 0.0;
-    vec3 output_color = vec3(vColor.r * output_gray, vColor.g * output_gray, vColor.b * output_gray);
+    // Quantize into 4 levels (0..3) with dithering
+    float v = gray * 4.0 + (threshold - 0.5);
+    int idx = int(clamp(floor(v), 0.0, 3.0));
 
-    FragColor = vec4(output_color, col.a);
+    // Palette (normalized RGB) for: #081820, #346856, #83ba70, #e0f8d0
+    const vec3 palette[4] = vec3[4](
+        vec3(0.03137255, 0.09411765, 0.1254902),
+        vec3(0.20392157, 0.40784314, 0.3372549),
+        vec3(0.51372549, 0.72941176, 0.43921569),
+        vec3(0.87843137, 0.97254902, 0.81568627)
+    );
+
+    vec3 paletteCol = palette[idx];
+
+    // Apply darkness controlled by u_amount; cap darkening so that at peak the
+    // output remains 60% bright (i.e., max darkening = 40%)
+    float max_darkening = 0.4; // 0..1, 0.4 means the palette is reduced to 60% of original at peak
+    float darkness = clamp(u_amount, 0.0, 1.0) * max_darkening;
+    vec3 outCol = paletteCol * (1.0 - darkness);
+
+    FragColor = vec4(outCol, col.a);
 }
         )"};
 }

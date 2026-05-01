@@ -13,6 +13,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <GLES2/gl2ext.h>
 
 using namespace std::chrono;
 
@@ -528,9 +529,9 @@ void GPUBridge::render_cpu(float t) {
 
     const void* gpu_pixels = SDL_MapGPUTransferBuffer(m_sdl_device, m_transfer_buf, false);
     glBindBuffer(GL_PIXEL_UNPACK_BUFFER, m_pbos[write_idx]);
-    void* pbo_ptr = glMapBuffer(GL_PIXEL_UNPACK_BUFFER, GL_WRITE_ONLY);
+    void* pbo_ptr = glMapBufferOES(GL_PIXEL_UNPACK_BUFFER, GL_WRITE_ONLY_OES);
     if (pbo_ptr && gpu_pixels) memcpy(pbo_ptr, gpu_pixels, (size_t)(m_w * m_h * 4));
-    glUnmapBuffer(GL_PIXEL_UNPACK_BUFFER);
+    glUnmapBufferOES(GL_PIXEL_UNPACK_BUFFER);
     glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
     SDL_UnmapGPUTransferBuffer(m_sdl_device, m_transfer_buf);
     m_upload_ms = duration<double, std::milli>(high_resolution_clock::now() - t1).count();
